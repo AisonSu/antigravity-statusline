@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { evaluateQuotaRates } from '../src/rate-engine.mjs';
+
+const HOUR_MS = 3600_000;
+const DAY_MS = 86400_000;
+
+test('rate-engine: /compact causes zero ETA jitter & preserves cross-window consistency', () => {
+  const store = {};
+  const t0 = new Date('2026-12-01T10:00:00').getTime();
+  let rem5 = 1.0;
+
+  for (let m = 5; m <= 40; m += 5) {
+    rem5 -= 0.015;
+    evaluateQuotaRates(
+      store,
+      { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - m * 60 } } },
+      { sessionId: 'win-a', agentState: 'working', model: { id: 'gemini-4-neon-high' }, ctxTokens: 600_000, cacheHitRatio: 0.9 },
+      t0 + m * 60_000,
+    );
+  }
+
+  const beforeCompact = evaluateQuotaRates(
+    store,
+    { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - 41 * 60 } } },
+    { sessionId: 'win-a', agentState: 'working', model: { id: 'gemini-4-neon-high' }, ctxTokens: 600_000, cacheHitRatio: 0.9 },
+    t0 + 41 * 60_000,
+  );
+  const afterCompact = evaluateQuotaRates(
+    store,
+    { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - 41 * 60 - 5 } } },
+    { sessionId: 'win-a', agentState: 'working', model: { id: 'gemini-4-neon-high' }, ctxTokens: 40_000, cacheHitRatio: 0.9 },
+    t0 + 41 * 60_000 + 5000,
+  );
+
+  assert.ok(beforeCompact.fiveH.etaSec > 0);
+  const relDiff = Math.abs(afterCompact.fiveH.etaSec - beforeCompact.fiveH.etaSec) / beforeCompact.fiveH.etaSec;
+  assert.ok(relDiff < 0.05, `Expected <5% diff across /compact, got ${(relDiff * 100).toFixed(2)}%`);
+});
+
+test('rate-engine: 1st cache miss is damped as lump-sum, repeated misses lift damping', () => {
+  const store = {};
+  const t0 = new Date('2026-12-01T10:00:00').getTime();
+  let rem5 = 1.0;
+
+  for (let m = 5; m <= 40; m += 5) {
+    rem5 -= 0.012;
+    evaluateQuotaRates(
+      store,
+      { fiveH: { key: '3p-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - m * 60 } } },
+      { sessionId: 'c1', agentState: 'working', model: { id: 'claude-opus-5-5-high' }, ctxTokens: 700_000, cacheHitRatio: 0.92 },
+      t0 + m * 60_000,
+    );
+  }
+  const rateBefore = store['3p-5h'].medBurn / store['3p-5h'].medSec;
+
+  // 1st cache miss (-6% lump sum)
+  rem5 -= 0.06;
+  evaluateQuotaRates(
+    store,
+    { fiveH: { key: '3p-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - 45 * 60 } } },
+    { sessionId: 'c1', agentState: 'working', model: { id: 'claude-opus-5-5-high' }, ctxTokens: 700_000, cacheHitRatio: 0.05 },
+    t0 + 45 * 60_000,
+  );
+  const rateAfter1 = store['3p-5h'].medBurn / store['3p-5h'].medSec;
+  assert.equal(store['3p-5h'].consecutiveCacheMisses, 1);
+  assert.ok(rateAfter1 < rateBefore * 1.4, '1st cache miss should be strongly damped');
+
+  // 2nd & 3rd consecutive cache misses lift damping
+  rem5 -= 0.06;
+  evaluateQuotaRates(
+    store,
+    { fiveH: { key: '3p-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - 55 * 60 } } },
+    { sessionId: 'c1', agentState: 'working', model: { id: 'claude-opus-5-5-high' }, ctxTokens: 700_000, cacheHitRatio: 0.05 },
+    t0 + 55 * 60_000,
+  );
+  rem5 -= 0.06;
+  evaluateQuotaRates(
+    store,
+    { fiveH: { key: '3p-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - 65 * 60 } } },
+    { sessionId: 'c1', agentState: 'working', model: { id: 'claude-opus-5-5-high' }, ctxTokens: 700_000, cacheHitRatio: 0.05 },
+    t0 + 65 * 60_000,
+  );
+  const rateAfter3 = store['3p-5h'].medBurn / store['3p-5h'].medSec;
+  assert.equal(store['3p-5h'].consecutiveCacheMisses, 3);
+  assert.ok(rateAfter3 > rateAfter1 * 1.15, 'Repeated cache misses should lift damping and raise rate');
+});
+
+test('rate-engine: /swarm 4 workers scales rate immediately & ignores coordinator cold cache', () => {
+  const store = {};
+  const t0 = new Date('2026-12-01T10:00:00').getTime();
+  let rem5 = 1.0;
+
+  for (let m = 5; m <= 30; m += 5) {
+    rem5 -= 0.008;
+    evaluateQuotaRates(
+      store,
+      { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - m * 60 } } },
+      { sessionId: 'coord', agentState: 'working', model: { id: 'gemini-4-neon-high' }, runningSubagents: 0 },
+      t0 + m * 60_000,
+    );
+  }
+  const preSwarm = evaluateQuotaRates(
+    store,
+    { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - 31 * 60 } } },
+    { sessionId: 'coord', agentState: 'working', model: { id: 'gemini-4-neon-high' }, runningSubagents: 0 },
+    t0 + 31 * 60_000,
+  );
+
+  // Coordinator is idle waiting on 4 subagents that burn 12% in 10m; coordinator has cold cache
+  rem5 -= 0.12;
+  const duringSwarm = evaluateQuotaRates(
+    store,
+    { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - 41 * 60 } } },
+    { sessionId: 'coord', agentState: 'idle', model: { id: 'gemini-4-neon-high' }, runningSubagents: 4, ctxTokens: 200_000, cacheHitRatio: 0.05 },
+    t0 + 41 * 60_000,
+  );
+  const postSwarm = evaluateQuotaRates(
+    store,
+    { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - 42 * 60 } } },
+    { sessionId: 'coord', agentState: 'idle', model: { id: 'gemini-4-neon-high' }, runningSubagents: 0 },
+    t0 + 42 * 60_000,
+  );
+
+  assert.equal(store['gemini-5h'].consecutiveCacheMisses, 0);
+  assert.ok(duringSwarm.fiveH.ratePerHourPct > preSwarm.fiveH.ratePerHourPct * 2, 'Swarm rate should surge');
+  assert.ok(duringSwarm.fiveH.etaSec < preSwarm.fiveH.etaSec * 0.5, 'Swarm ETA should tighten promptly');
+  assert.ok(postSwarm.fiveH.etaSec > duringSwarm.fiveH.etaSec * 1.4, 'ETA should relax once swarm ends');
+});
+
+test('rate-engine: stale multi-window snapshot & plan tier upgrade handled safely', () => {
+  const store = {};
+  const t0 = new Date('2026-12-01T10:00:00').getTime();
+  const cycleEnd = new Date(t0 + 4 * HOUR_MS).toISOString();
+
+  evaluateQuotaRates(
+    store,
+    { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: 0.8, reset_time: cycleEnd } } },
+    { sessionId: 'w1', agentState: 'working', model: { id: 'gemini-4-neon-high' }, planTier: 'Pro' },
+    t0,
+  );
+  evaluateQuotaRates(
+    store,
+    { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: 0.65, reset_time: cycleEnd } } },
+    { sessionId: 'w1', agentState: 'working', model: { id: 'gemini-4-neon-high' }, planTier: 'Pro' },
+    t0 + 10 * 60_000,
+  );
+  // Stale window w2 reports 0.78 from the same reset cycle -> must be ignored!
+  evaluateQuotaRates(
+    store,
+    { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: 0.78, reset_time: cycleEnd } } },
+    { sessionId: 'w2', agentState: 'idle', model: { id: 'gemini-4-neon-high' }, planTier: 'Pro' },
+    t0 + 11 * 60_000,
+  );
+  assert.equal(store['gemini-5h'].lastRem, 0.65);
+
+  // Plan tier upgrade Pro -> Ultra resets history cleanly
+  evaluateQuotaRates(
+    store,
+    { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: 0.99, reset_time: new Date(t0 + 5 * HOUR_MS).toISOString() } } },
+    { sessionId: 'w1', agentState: 'idle', model: { id: 'gemini-4-neon-high' }, planTier: 'Ultra' },
+    t0 + 12 * 60_000,
+  );
+  assert.equal(store._meta.planTier, 'Ultra');
+  assert.equal(store['gemini-5h'].totalBurn, 0);
+});
+
+test('rate-engine: single-agent /goal overnight run expands horizon without subagents', () => {
+  const store = {};
+  const night0 = new Date('2026-12-02T01:00:00').getTime();
+  let rem5 = 0.9;
+  let remW = 0.3;
+
+  for (let m = 3; m <= 45; m += 3) {
+    rem5 -= 0.015;
+    remW -= 0.0033;
+    evaluateQuotaRates(
+      store,
+      {
+        fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 4.5 * 3600 - m * 60 } },
+        weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: remW, reset_in_seconds: 3 * DAY_MS / 1000 } },
+      },
+      { sessionId: 'goal-main', agentState: 'working', model: { id: 'gemini-4-neon-high' }, runningSubagents: 0, taskCount: 0 },
+      night0 + m * 60_000,
+    );
+  }
+
+  assert.equal(store['gemini-5h'].autoStartTs, night0 + 3 * 60_000, 'Should track continuous autonomous run start');
+});

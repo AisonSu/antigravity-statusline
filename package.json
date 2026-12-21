@@ -1,0 +1,31 @@
+{
+  "name": "agy-statusline",
+  "version": "0.1.0",
+  "description": "Adaptive, zero-dependency status line and dynamic terminal title for Google Antigravity CLI (agy), with first-principles quota rate & ETA estimation.",
+  "type": "module",
+  "license": "LicenseRef-MITNC-1.0-Strict",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "agy-statusline": "./src/statusline.mjs",
+    "agy-title": "./src/title.mjs",
+    "agy-statusline-setup": "./src/setup.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "config": "node src/setup.mjs",
+    "setup": "node src/setup.mjs",
+    "preview": "node src/preview.mjs --all",
+    "benchmark": "node benchmarks/benchmark.mjs"
+  },
+  "keywords": [
+    "antigravity",
+    "agy",
+    "statusline",
+    "cli",
+    "tui",
+    "terminal",
+    "quota"
+  ]
+}

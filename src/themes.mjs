@@ -1,0 +1,271 @@
+// Color themes (ANSI-16 + 24-bit TrueColor), progress bar styles, separators, and presets.
+
+export const R = '\x1b[0m';
+export const B = '\x1b[1m';
+export const DIM = '\x1b[2m';
+
+function fgRgb(r, g, b) {
+  return `\x1b[38;2;${r};${g};${b}m`;
+}
+function bgRgb(r, g, b) {
+  return `\x1b[48;2;${r};${g};${b}m`;
+}
+
+export const THEMES = {
+  ansi: {
+    name: 'ANSI 16 (Terminal Native)',
+    fg: {
+      muted: '\x1b[90m',
+      text: '\x1b[97m',
+      ok: '\x1b[92m',
+      info: '\x1b[96m',
+      warn: '\x1b[93m',
+      danger: '\x1b[91m',
+      accent: '\x1b[95m',
+      dir: '\x1b[94m',
+      branch: '\x1b[96m',
+      cost: '\x1b[93m',
+    },
+    powerlineBg: [
+      { bg: '\x1b[42m', fg: '\x1b[30m', edge: '\x1b[32m' },
+      { bg: '\x1b[45m', fg: '\x1b[97m', edge: '\x1b[35m' },
+      { bg: '\x1b[44m', fg: '\x1b[97m', edge: '\x1b[34m' },
+      { bg: '\x1b[100m', fg: '\x1b[97m', edge: '\x1b[90m' },
+    ],
+  },
+  // Okabe-Ito colorblind-safe palette (distinguishable under deuteranopia, protanopia, tritanopia)
+  colorblind: {
+    name: 'Colorblind-Safe (Okabe-Ito)',
+    fg: {
+      muted: fgRgb(138, 146, 158),
+      text: fgRgb(236, 240, 244),
+      ok: fgRgb(0, 158, 115), // bluish green
+      info: fgRgb(86, 180, 233), // sky blue
+      warn: fgRgb(230, 159, 0), // orange
+      danger: fgRgb(213, 94, 0), // vermilion
+      accent: fgRgb(204, 121, 167), // reddish purple
+      dir: fgRgb(86, 180, 233),
+      branch: fgRgb(240, 228, 66), // yellow
+      cost: fgRgb(230, 159, 0),
+    },
+    powerlineBg: [
+      { bg: bgRgb(0, 114, 178), fg: fgRgb(255, 255, 255), edge: fgRgb(0, 114, 178) },
+      { bg: bgRgb(204, 121, 167), fg: fgRgb(20, 20, 24), edge: fgRgb(204, 121, 167) },
+      { bg: bgRgb(0, 158, 115), fg: fgRgb(15, 20, 20), edge: fgRgb(0, 158, 115) },
+      { bg: bgRgb(58, 66, 78), fg: fgRgb(236, 240, 244), edge: fgRgb(58, 66, 78) },
+    ],
+  },
+  'tokyo-night': {
+    name: 'Tokyo Night',
+    fg: {
+      muted: fgRgb(86, 95, 137),
+      text: fgRgb(192, 202, 245),
+      ok: fgRgb(158, 206, 106),
+      info: fgRgb(125, 207, 255),
+      warn: fgRgb(224, 175, 104),
+      danger: fgRgb(247, 118, 142),
+      accent: fgRgb(187, 154, 247),
+      dir: fgRgb(122, 162, 247),
+      branch: fgRgb(115, 218, 202),
+      cost: fgRgb(255, 158, 100),
+    },
+    powerlineBg: [
+      { bg: bgRgb(65, 72, 104), fg: fgRgb(192, 202, 245), edge: fgRgb(65, 72, 104) },
+      { bg: bgRgb(122, 162, 247), fg: fgRgb(26, 27, 38), edge: fgRgb(122, 162, 247) },
+      { bg: bgRgb(187, 154, 247), fg: fgRgb(26, 27, 38), edge: fgRgb(187, 154, 247) },
+      { bg: bgRgb(41, 46, 66), fg: fgRgb(192, 202, 245), edge: fgRgb(41, 46, 66) },
+    ],
+  },
+  catppuccin: {
+    name: 'Catppuccin Mocha',
+    fg: {
+      muted: fgRgb(108, 112, 134),
+      text: fgRgb(205, 214, 244),
+      ok: fgRgb(166, 227, 161),
+      info: fgRgb(137, 220, 235),
+      warn: fgRgb(249, 226, 175),
+      danger: fgRgb(243, 139, 168),
+      accent: fgRgb(203, 166, 247),
+      dir: fgRgb(137, 180, 250),
+      branch: fgRgb(148, 226, 213),
+      cost: fgRgb(250, 179, 135),
+    },
+    powerlineBg: [
+      { bg: bgRgb(69, 71, 90), fg: fgRgb(205, 214, 244), edge: fgRgb(69, 71, 90) },
+      { bg: bgRgb(203, 166, 247), fg: fgRgb(30, 30, 46), edge: fgRgb(203, 166, 247) },
+      { bg: bgRgb(137, 180, 250), fg: fgRgb(30, 30, 46), edge: fgRgb(137, 180, 250) },
+      { bg: bgRgb(49, 50, 68), fg: fgRgb(205, 214, 244), edge: fgRgb(49, 50, 68) },
+    ],
+  },
+  gruvbox: {
+    name: 'Gruvbox Dark',
+    fg: {
+      muted: fgRgb(146, 131, 116),
+      text: fgRgb(235, 219, 178),
+      ok: fgRgb(184, 187, 38),
+      info: fgRgb(131, 165, 152),
+      warn: fgRgb(250, 189, 47),
+      danger: fgRgb(251, 73, 52),
+      accent: fgRgb(211, 134, 155),
+      dir: fgRgb(131, 165, 152),
+      branch: fgRgb(142, 192, 124),
+      cost: fgRgb(254, 128, 25),
+    },
+    powerlineBg: [
+      { bg: bgRgb(80, 73, 69), fg: fgRgb(235, 219, 178), edge: fgRgb(80, 73, 69) },
+      { bg: bgRgb(215, 153, 33), fg: fgRgb(40, 40, 40), edge: fgRgb(215, 153, 33) },
+      { bg: bgRgb(104, 157, 106), fg: fgRgb(40, 40, 40), edge: fgRgb(104, 157, 106) },
+      { bg: bgRgb(60, 56, 54), fg: fgRgb(235, 219, 178), edge: fgRgb(60, 56, 54) },
+    ],
+  },
+  nord: {
+    name: 'Nord Frost',
+    fg: {
+      muted: fgRgb(108, 122, 146),
+      text: fgRgb(229, 233, 240),
+      ok: fgRgb(163, 190, 140),
+      info: fgRgb(136, 192, 208),
+      warn: fgRgb(235, 203, 139),
+      danger: fgRgb(191, 97, 106),
+      accent: fgRgb(180, 142, 173),
+      dir: fgRgb(129, 161, 193),
+      branch: fgRgb(143, 188, 187),
+      cost: fgRgb(208, 135, 112),
+    },
+    powerlineBg: [
+      { bg: bgRgb(67, 76, 94), fg: fgRgb(236, 239, 244), edge: fgRgb(67, 76, 94) },
+      { bg: bgRgb(94, 129, 172), fg: fgRgb(236, 239, 244), edge: fgRgb(94, 129, 172) },
+      { bg: bgRgb(136, 192, 208), fg: fgRgb(46, 52, 64), edge: fgRgb(136, 192, 208) },
+      { bg: bgRgb(59, 66, 82), fg: fgRgb(229, 233, 240), edge: fgRgb(59, 66, 82) },
+    ],
+  },
+  monochrome: {
+    name: 'Monochrome Minimal',
+    fg: {
+      muted: '\x1b[90m',
+      text: '\x1b[37m',
+      ok: '\x1b[97m',
+      info: '\x1b[37m',
+      warn: '\x1b[93m',
+      danger: '\x1b[91m',
+      accent: '\x1b[97m',
+      dir: '\x1b[37m',
+      branch: '\x1b[90m',
+      cost: '\x1b[37m',
+    },
+    powerlineBg: [
+      { bg: '\x1b[100m', fg: '\x1b[97m', edge: '\x1b[90m' },
+      { bg: '\x1b[47m', fg: '\x1b[30m', edge: '\x1b[37m' },
+      { bg: '\x1b[100m', fg: '\x1b[97m', edge: '\x1b[90m' },
+      { bg: '\x1b[40m', fg: '\x1b[37m', edge: '\x1b[30m' },
+    ],
+  },
+};
+
+export const VALID_THEMES = Object.keys(THEMES);
+
+export const BAR_STYLES = {
+  line: { fill: '━', empty: '─' },
+  block: { fill: '█', empty: '░' },
+  pill: { fill: '▰', empty: '▱' },
+  braille: { steps: ['⠀', '⣀', '⣤', '⣶', '⣿'] },
+  dots: { fill: '●', empty: '○' },
+  none: null,
+};
+
+export const VALID_BAR_STYLES = Object.keys(BAR_STYLES);
+
+export const SEPARATOR_STYLES = {
+  dot: ' · ',
+  pipe: ' │ ',
+  slash: ' ╱ ',
+  powerline: '',
+  space: '  ',
+};
+
+export const VALID_SEPARATORS = Object.keys(SEPARATOR_STYLES);
+
+export const PRESETS = {
+  clean: {
+    description: 'Balanced 1-line flex HUD (default)',
+    theme: 'ansi',
+    barStyle: 'line',
+    separator: 'dot',
+    layout: 'auto', // 'auto' | 'two-line'
+    styleMode: 'plain', // 'plain' | 'powerline' | 'capsule'
+    leftWidgets: ['state', 'model', 'agent', 'mode', 'vim', 'sandbox', 'vcs'],
+    rightWidgets: ['context', 'cache', 'quota', 'cost', 'subagents', 'artifacts', 'queued', 'custom'],
+  },
+  minimal: {
+    description: 'Ultra-clean, low-noise essentials only',
+    theme: 'monochrome',
+    barStyle: 'none',
+    separator: 'space',
+    layout: 'auto',
+    styleMode: 'plain',
+    leftWidgets: ['state', 'model', 'vcs'],
+    rightWidgets: ['context', 'quota'],
+  },
+  powerline: {
+    description: 'Segmented Nerd-Font Powerline arrows',
+    theme: 'tokyo-night',
+    barStyle: 'pill',
+    separator: 'powerline',
+    layout: 'auto',
+    styleMode: 'powerline',
+    leftWidgets: ['state', 'model', 'mode', 'vcs'],
+    rightWidgets: ['context', 'cache', 'quota', 'subagents', 'queued'],
+  },
+  capsule: {
+    description: 'Bracketed HUD pills with braille progress',
+    theme: 'catppuccin',
+    barStyle: 'braille',
+    separator: 'space',
+    layout: 'auto',
+    styleMode: 'capsule',
+    leftWidgets: ['state', 'model', 'mode', 'vim', 'vcs'],
+    rightWidgets: ['context', 'cache', 'quota', 'cost', 'subagents', 'queued'],
+  },
+  'hud-2line': {
+    description: 'Dedicated balanced 2-row telemetry cockpit',
+    theme: 'tokyo-night',
+    barStyle: 'line',
+    separator: 'dot',
+    layout: 'two-line',
+    styleMode: 'plain',
+    leftWidgets: ['state', 'model', 'agent', 'mode', 'vim', 'sandbox', 'vcs', 'subagents', 'artifacts', 'queued'],
+    rightWidgets: ['context', 'cache', 'quota', 'cost', 'custom'],
+  },
+};
+
+export const VALID_PRESETS = Object.keys(PRESETS);
+
+export function getTheme(name) {
+  return THEMES[name] || THEMES.ansi;
+}
+
+export function renderProgressBar(pct, len, barStyle = 'line', fillColor = '', emptyColor = '') {
+  const style = BAR_STYLES[barStyle];
+  if (!style || len <= 0) return '';
+  const clamped = Math.max(0, Math.min(100, pct));
+
+  if (style.steps) {
+    // Sub-cell braille bar (4 levels per cell -> high visual precision in small width!)
+    const totalSub = len * 4;
+    let filledSub = Math.round((clamped / 100) * totalSub);
+    if (clamped > 0 && clamped < 100 && filledSub >= totalSub) filledSub = totalSub - 1;
+    let out = '';
+    for (let i = 0; i < len; i++) {
+      const cell = Math.max(0, Math.min(4, filledSub - i * 4));
+      out += cell > 0 ? `${fillColor}${style.steps[cell]}` : `${emptyColor}${style.steps[0]}`;
+    }
+    return `${out}${R}`;
+  }
+
+  let filled = Math.round((clamped / 100) * len);
+  if (len >= 4 && clamped > 0 && clamped < 100) {
+    filled = Math.min(len - 1, filled);
+  }
+  const empty = Math.max(0, len - filled);
+  return `${fillColor}${style.fill.repeat(filled)}${emptyColor}${style.empty.repeat(empty)}${R}`;
+}

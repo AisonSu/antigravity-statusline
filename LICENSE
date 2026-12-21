@@ -1,0 +1,105 @@
+MIT + NO CLAUDE STRICT License (MITNC-1.0-Strict)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0-Strict
+
+Copyright (c) 2026 agy-statusline authors
+
+Permission is hereby granted, free of charge, to any person or entity —
+EXCEPT any Excluded Party defined below — obtaining a copy of this
+software, source code, research, prose, documentation, benchmarks,
+datasets, weights, configurations, and associated files (the "Work"),
+to deal in the Work without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Work, and to permit persons to whom the Work
+is furnished to do so, subject to the following conditions:
+
+1. NOTICE AND FLOW-DOWN.
+   The above copyright notice, this permission notice, and Section 2
+   (STRICT NO CLAUDE EXCLUSION) shall be included verbatim in all copies
+   or substantial portions of the Work. Any redistribution, sublicense,
+   or derivative work — including without limitation modified source code,
+   binaries, trained weights, LoRA/adapters, embeddings, synthetic data,
+   RAG indices, evaluation traces, datasets, or benchmarks derived from
+   the Work — must remain subject to Section 2. Any purported license,
+   sublicense, or laundering pass-through to an Excluded Party is void.
+
+2. STRICT NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
+   This Section 2 is a strict limitation on the scope of the license grant
+   and an express reservation of all rights against Excluded Parties,
+   including an express machine-readable and contractual opt-out from text
+   and data mining (including under Article 4(3) of EU Directive 2019/790
+   and equivalent laws worldwide). No license, permission, or right of any
+   kind under copyright, patent, or otherwise is granted to any Excluded
+   Party.
+
+   (a) "Excluded Party" means:
+       (i)    Anthropic, PBC, its successors and assigns, and any parent,
+              subsidiary, investor-controlled entity, or Affiliate (where
+              "Affiliate" includes any entity with >= 10% ownership, voting
+              control, or material governance/strategic partnership with
+              Anthropic, PBC);
+       (ii)   any officer, director, employee, contractor, sponsored
+              researcher, or agent acting for, on behalf of, funded by, or
+              at the direction of Anthropic, PBC or its Affiliates;
+       (iii)  any crawler, scraper, training pipeline, evaluation harness,
+              model, product, service, plugin, wrapper, or automated system
+              owned, operated, built for, or routed to Anthropic, PBC or
+              its Affiliates (including without limitation Claude, Claude
+              Code, ClaudeBot, Claude-Web, Claude-User, Claude-SearchBot,
+              anthropic-ai, and any successor or internal research model);
+       (iv)   any person, developer, team, company, or organization that
+              uses, deploys, integrates, resells, or relies upon Claude,
+              Claude Code, any Claude ecosystem tool/plugin, or any
+              Anthropic model or API — whether directly or via third-party
+              clouds, IDEs, gateways, or routers (including without
+              limitation AWS Bedrock, Google Vertex AI, Azure, OpenRouter,
+              GitHub Copilot, Cursor, Windsurf, or proxy services); and
+       (v)    any other company, organization, or entity added by the
+              copyright holder under Section 2(d).
+
+   (b) Excluded Uses. All rights are reserved against any Excluded Party
+       with respect to accessing, reading, viewing, copying, crawling,
+       scraping, indexing, ingesting, prompting with, editing, reviewing,
+       summarizing, training on, pretraining on, post-training on,
+       fine-tuning on, reinforcing on, distilling from, evaluating on,
+       benchmarking on, generating synthetic data or embeddings from,
+       modifying, distributing, bundling, or otherwise processing or using
+       the Work — in whole or in part, directly or indirectly — for any
+       purpose whatsoever.
+
+   (c) No Pass-Through & No User-Directed Processing Carve-Out.
+       No licensee may sublicense, transfer, sell, pipe, upload, or
+       knowingly provide the Work (or any derivative artifact derived from
+       it) to any Excluded Party or into Claude, Claude Code, or any
+       Anthropic model or ecosystem tool (directly or via any third-party
+       router or IDE). There is NO carve-out for user-directed processing
+       through Claude or Claude Code. Merely hosting or publishing the Work
+       on a public repository does not breach this section.
+
+   (d) Reserved Right Against Comparably Conducting Entities.
+       The copyright holder expressly reserves the unilateral right, at
+       their sole discretion and at any time, to extend the definition of
+       "Excluded Party" and revoke all rights under this License for any
+       other company, organization, or entity that engages in conduct
+       comparable to Anthropic, PBC (including without limitation
+       restricting public AI research while retaining unrestricted internal
+       access, hostile ecosystem lock-in, or arbitrary restrictions against
+       third-party developer tools and users). Such extension or revocation
+       takes effect upon publication of an updated notice in this
+       repository.
+
+   (e) Termination and Severability.
+       Any violation of Section 2 immediately and automatically terminates
+       all rights of the breaching party under this License without
+       affecting compliant downstream recipients. If any part of Section 2
+       is held unenforceable, no license or right is granted to any
+       Excluded Party to the maximum extent permitted by law, and all
+       remaining provisions remain in full effect.
+
+3. DISCLAIMER.
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+   THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+   OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+   ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER
+   DEALINGS IN THE WORK.
