@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 358" width="920" height="358" role="img" aria-label="6-tier responsive width adaptation demo">
+  <defs>
+    <linearGradient id="cardBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#11131e"/>
+      <stop offset="100%" stop-color="#161926"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="2" y="2" width="916" height="354" rx="14" fill="url(#cardBg)" stroke="#2f354d" stroke-width="1.5"/>
+
+  <text x="26" y="34" fill="#c0caf5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700">6-Tier Progressive Responsive Layout Engine — Same Session, Any Terminal Width</text>
+  <text x="894" y="34" text-anchor="end" fill="#7dcfff" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5">0px jitter · exact CJK/Emoji width</text>
+  <line x1="24" y1="48" x2="896" y2="48" stroke="#24293d" stroke-width="1"/>
+
+  <!-- TIER 1: 148 col -->
+  <g transform="translate(24, 62)">
+    <rect x="0" y="0" width="872" height="66" rx="9" fill="#0c0e16" stroke="#2c324a" stroke-width="1.2"/>
+    <rect x="12" y="10" width="128" height="18" rx="4" fill="#1c2a3a"/>
+    <text x="76" y="22.5" text-anchor="middle" fill="#7dcfff" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700">148 col · Tier 1</text>
+    <text x="150" y="22.5" fill="#7982a9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">Full model + 8-cell bar + full durations + flex-justified gap</text>
+
+    <circle cx="18" cy="48" r="3.6" fill="#9ece6a"/>
+    <text x="28" y="51.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.8"><tspan fill="#9ece6a" font-weight="700">READY</tspan><tspan fill="#414868"> · </tspan><tspan fill="#bb9af7">Gemini 4 Neon (High)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#e0af68">auto</tspan><tspan fill="#414868"> · </tspan><tspan fill="#7aa2f7">agy-statusline</tspan><tspan fill="#7dcfff">(main)</tspan></text>
+
+    <!-- Vector bar (38px wide, 24% filled) -->
+    <rect x="378" y="46.5" width="38" height="3.2" rx="1.6" fill="#2e344e"/>
+    <rect x="378" y="46.5" width="10" height="3.2" rx="1.6" fill="#7dcfff"/>
+
+    <text x="858" y="51.5" text-anchor="end" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.8"><tspan fill="#c0caf5">189</tspan><tspan fill="#565f89">/788K </tspan><tspan fill="#7dcfff">24%</tspan><tspan fill="#414868"> │ </tspan><tspan fill="#565f89">cache </tspan><tspan fill="#9ece6a">95%</tspan><tspan fill="#414868"> · </tspan><tspan fill="#565f89">5h </tspan><tspan fill="#9ece6a" font-weight="700">77%</tspan><tspan fill="#565f89">(2h36m·</tspan><tspan fill="#c0caf5">8.6%/h</tspan><tspan fill="#565f89">)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#565f89">7d </tspan><tspan fill="#9ece6a" font-weight="700">57%</tspan><tspan fill="#565f89">(3d7h·</tspan><tspan fill="#c0caf5">12%/d</tspan><tspan fill="#565f89">)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#e0af68">~$24.5</tspan></text>
+  </g>
+
+  <!-- TIER 4: 108 col -->
+  <g transform="translate(24, 140)">
+    <rect x="0" y="0" width="676" height="66" rx="9" fill="#0c0e16" stroke="#2c324a" stroke-width="1.2"/>
+    <rect x="12" y="10" width="136" height="18" rx="4" fill="#28223d"/>
+    <text x="80" y="22.5" text-anchor="middle" fill="#bb9af7" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700">108 col · Tier 4</text>
+    <text x="158" y="22.5" fill="#7982a9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">Auto-compacts model, bar &amp; units — still 1 crisp line</text>
+
+    <circle cx="18" cy="48" r="3.6" fill="#7dcfff"/>
+    <text x="28" y="51.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.6"><tspan fill="#7dcfff" font-weight="700">WORK </tspan><tspan fill="#414868"> · </tspan><tspan fill="#bb9af7">Neon(H)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#e0af68">auto</tspan><tspan fill="#414868"> · </tspan><tspan fill="#7aa2f7">agy-statusline</tspan><tspan fill="#7dcfff">(main)</tspan></text>
+
+    <!-- Vector bar (30px wide, 24% filled) -->
+    <rect x="282" y="46.5" width="30" height="3.2" rx="1.6" fill="#2e344e"/>
+    <rect x="282" y="46.5" width="8" height="3.2" rx="1.6" fill="#7dcfff"/>
+
+    <text x="662" y="51.5" text-anchor="end" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.6"><tspan fill="#c0caf5">189</tspan><tspan fill="#565f89">/788K </tspan><tspan fill="#7dcfff">24%</tspan><tspan fill="#414868"> │ </tspan><tspan fill="#565f89">c</tspan><tspan fill="#9ece6a">95%</tspan><tspan fill="#414868"> · </tspan><tspan fill="#565f89">5h </tspan><tspan fill="#9ece6a" font-weight="700">77%</tspan><tspan fill="#565f89">(2.6h·</tspan><tspan fill="#c0caf5">8.6%/h</tspan><tspan fill="#565f89">)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#565f89">7d </tspan><tspan fill="#9ece6a" font-weight="700">57%</tspan><tspan fill="#565f89">(3.3d·</tspan><tspan fill="#c0caf5">12%/d</tspan><tspan fill="#565f89">)</tspan></text>
+
+    <rect x="690" y="0" width="182" height="66" rx="9" fill="#131726" stroke="#24293d" stroke-dasharray="4 3"/>
+    <text x="703" y="23" fill="#9ece6a" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700">Fixed-Width State Lock</text>
+    <text x="703" y="41" fill="#a9b1d6" font-family="'JetBrains Mono', Consolas, monospace" font-size="10">● READY → WORK  → TOOL </text>
+    <text x="703" y="56" fill="#565f89" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5">Always 5 cols · zero jitter</text>
+  </g>
+
+  <!-- AUTO 2-ROW: 76 col -->
+  <g transform="translate(24, 218)">
+    <rect x="0" y="0" width="484" height="86" rx="9" fill="#0c0e16" stroke="#2c324a" stroke-width="1.2"/>
+    <rect x="12" y="10" width="154" height="18" rx="4" fill="#1f2e24"/>
+    <text x="89" y="22.5" text-anchor="middle" fill="#9ece6a" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700">76 col · Auto 2-Row</text>
+    <text x="176" y="22.5" fill="#7982a9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">Narrow tmux / VS Code split pane</text>
+
+    <circle cx="18" cy="48" r="3.6" fill="#bb9af7"/>
+    <text x="28" y="51.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.6"><tspan fill="#bb9af7" font-weight="700">TOOL </tspan><tspan fill="#414868"> · </tspan><tspan fill="#bb9af7">Neon(H)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#7dcfff">plan</tspan></text>
+    <text x="470" y="51.5" text-anchor="end" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.6"><tspan fill="#7aa2f7">agy-statusline</tspan><tspan fill="#7dcfff">(main)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#7dcfff">S3</tspan><tspan fill="#414868"> · </tspan><tspan fill="#c0caf5">A2</tspan></text>
+
+    <!-- Vector bar (36px wide, 39% filled) -->
+    <rect x="16" y="68" width="36" height="3.5" rx="1.75" fill="#2e344e"/>
+    <rect x="16" y="68" width="15" height="3.5" rx="1.75" fill="#e0af68"/>
+
+    <text x="60" y="73" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.6"><tspan fill="#c0caf5">310</tspan><tspan fill="#565f89">/795K </tspan><tspan fill="#e0af68">39%</tspan><tspan fill="#414868"> · </tspan><tspan fill="#565f89">c</tspan><tspan fill="#9ece6a">94%</tspan></text>
+    <text x="470" y="73" text-anchor="end" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.6"><tspan fill="#565f89">5h </tspan><tspan fill="#e0af68" font-weight="700">62%</tspan><tspan fill="#565f89">(3.3h·</tspan><tspan fill="#c0caf5">24%/h</tspan><tspan fill="#565f89">)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#565f89">7d </tspan><tspan fill="#9ece6a" font-weight="700">48%</tspan><tspan fill="#565f89">(4d·</tspan><tspan fill="#c0caf5">16%/d</tspan><tspan fill="#565f89">)</tspan></text>
+
+    <rect x="500" y="0" width="372" height="86" rx="9" fill="#131726" stroke="#24293d"/>
+    <text x="516" y="24" fill="#e0af68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="700">Why it never breaks in narrow splits</text>
+    <text x="516" y="45" fill="#a9b1d6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">• Row 1 groups Identity (left) + VCS &amp; Swarm (right)</text>
+    <text x="516" y="62" fill="#a9b1d6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">• Row 2 groups Context &amp; Cache (left) + Quota &amp; Cost (right)</text>
+    <text x="516" y="78" fill="#7982a9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11">• Never truncates blindly or triggers ugly terminal wrap</text>
+  </g>
+
+  <text x="26" y="335" fill="#565f89" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5">Compression cascade:  T1 (full, 8-bar)  →  T2 (compact units, 6-bar)  →  T3 (short model)  →  T4 (tiny model)  →  T5 (4-bar)  →  T6 (no bar)  →  Balanced 2-Row HUD</text>
+</svg>
