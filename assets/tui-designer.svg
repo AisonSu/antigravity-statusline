@@ -1,81 +1,89 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 342" width="920" height="342" role="img" aria-label="Zero-dependency bilingual TUI and visual multi-row layout designer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 356" width="920" height="356" role="img" aria-label="Zero-dependency bilingual 2-column split-pane TUI and visual multi-row layout designer">
   <defs>
     <linearGradient id="tuiBg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#10121c"/>
-      <stop offset="100%" stop-color="#161926"/>
+      <stop offset="0%" stop-color="#0e111b"/>
+      <stop offset="100%" stop-color="#131724"/>
     </linearGradient>
   </defs>
 
-  <rect x="2" y="2" width="916" height="338" rx="14" fill="url(#tuiBg)" stroke="#2f354d" stroke-width="1.5"/>
+  <rect x="2" y="2" width="916" height="352" rx="14" fill="url(#tuiBg)" stroke="#2f354d" stroke-width="1.5"/>
 
-  <!-- Header -->
-  <text x="26" y="33" fill="#c0caf5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700">Zero-Dependency Bilingual TUI &amp; Visual Multi-Row Layout Designer</text>
-  <text x="894" y="33" text-anchor="end" fill="#9ece6a" font-family="'JetBrains Mono', Consolas, monospace" font-size="11">Zero-flicker redraws · 0 React/Ink bloat</text>
-  <line x1="24" y1="47" x2="896" y2="47" stroke="#24293d" stroke-width="1"/>
+  <!-- Top Brand Header (exact 1:1 with real TUI) -->
+  <text x="26" y="30" fill="#7dcfff" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" font-weight="700">antigravity-statusline · Interactive Configurator</text>
+  <text x="894" y="30" text-anchor="end" fill="#9ece6a" font-family="'JetBrains Mono', Consolas, monospace" font-size="11">Zero-Flicker Live TUI</text>
 
-  <!-- LEFT PANE: Main Configurator -->
-  <g transform="translate(24, 62)">
-    <rect x="0" y="0" width="424" height="256" rx="10" fill="#0b0d14" stroke="#2a314a" stroke-width="1.2"/>
-    <rect x="0" y="0" width="424" height="28" rx="10" fill="#141827"/>
-    <rect x="0" y="18" width="424" height="10" fill="#141827"/>
-    <text x="14" y="18" fill="#7dcfff" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="700">Live Configurator  (npx antigravity-statusline)</text>
+  <!-- Scene + Tab Title bar -->
+  <text x="26" y="50" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.2"><tspan fill="#565f89">Preview [p]: </tspan><tspan fill="#e8eeff">Normal (126 col)</tspan></text>
+  <text x="652" y="50" text-anchor="end" fill="#565f89" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.2">Tab Title:</text>
+  <rect x="658" y="37" width="236" height="18" rx="4" fill="#1c2136"/>
+  <circle cx="670" cy="46" r="3.4" fill="#9ece6a"/>
+  <text x="680" y="49.5" fill="#e8eeff" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.8">agy-statusline · Build TUI</text>
 
-    <!-- Live preview mini-box -->
-    <rect x="12" y="36" width="400" height="26" rx="5" fill="#111522" stroke="#2c344f"/>
-    <text x="22" y="52.5" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5"><tspan fill="#9ece6a" font-weight="700">● READY</tspan><tspan fill="#414868"> · </tspan><tspan fill="#bb9af7">Neon(H)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#7aa2f7">app(main*)</tspan></text>
-    <text x="402" y="52.5" text-anchor="end" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5"><tspan fill="#c0caf5">189/788K </tspan><tspan fill="#7dcfff">24%</tspan><tspan fill="#414868"> · </tspan><tspan fill="#9ece6a">77%</tspan><tspan fill="#565f89">(8.6%/h)</tspan></text>
+  <!-- Rounded Live Preview Card -->
+  <rect x="24" y="60" width="872" height="60" rx="8" fill="#090b12" stroke="#3a4466" stroke-width="1.2"/>
+  <g font-family="'JetBrains Mono', Consolas, monospace" font-size="9.8">
+    <!-- Row 1: Smooth dark rounded pills -->
+    <rect x="38" y="70" width="68" height="18" rx="9" fill="#20273e"/>
+    <text x="72" y="82.5" text-anchor="middle" fill="#9ece6a" font-weight="700">● READY</text>
+    <rect x="114" y="70" width="138" height="18" rx="9" fill="#20273e"/>
+    <text x="183" y="82.5" text-anchor="middle" fill="#ff79c6">Gemini 4 Neon (High)</text>
+    <rect x="260" y="70" width="42" height="18" rx="9" fill="#20273e"/>
+    <text x="281" y="82.5" text-anchor="middle" fill="#e0af68">auto</text>
 
-    <!-- Settings rows -->
-    <g font-family="'JetBrains Mono', Consolas, monospace" font-size="10">
-      <rect x="10" y="70" width="404" height="19" rx="4" fill="#1b2136"/>
-      <text x="18" y="83" fill="#7dcfff" font-weight="700">▸</text>
-      <text x="30" y="83" fill="#ffffff" font-weight="700">Preset</text><text x="132" y="83" fill="#e0af68">hud-2line (clean | minimal | powerline…)</text>
-      <text x="30" y="102" fill="#565f89">Theme</text><text x="132" y="102" fill="#c0caf5">tokyo-night — Tokyo Night</text>
-      <text x="30" y="120" fill="#565f89">Layout</text><text x="132" y="120" fill="#c0caf5">custom (auto | two-line | custom)</text>
-      <text x="30" y="138" fill="#565f89">Quota Mode</text><text x="132" y="138" fill="#c0caf5">hybrid (rate | eta | hybrid | off)</text>
-      <text x="30" y="156" fill="#565f89">Language</text><text x="132" y="156" fill="#c0caf5">en (zh | en)  ← instant UI switch</text>
-      <text x="30" y="174" fill="#565f89">Cost Rollup</text><text x="132" y="174" fill="#c0caf5">session+today (session | +today | all)</text>
-      <text x="30" y="192" fill="#565f89">Git Dirty</text><text x="132" y="192"><tspan fill="#9ece6a">on</tspan><tspan fill="#565f89">  ·  VCS Path: </tspan><tspan fill="#c0caf5">name | parent</tspan></text>
-      <text x="30" y="212" fill="#bb9af7">[v] Layout...</text><text x="132" y="212" fill="#7982a9">1-3 rows, reorder, Left ↔ Right</text>
-      <text x="30" y="229" fill="#7dcfff">[w] Widgets...</text><text x="132" y="229" fill="#7982a9">18 built-in widgets + #RRGGBB colors</text>
-    </g>
+    <rect x="618" y="70" width="154" height="18" rx="9" fill="#20273e"/>
+    <text x="695" y="82.5" text-anchor="middle"><tspan fill="#7aa2f7">code/agy-sl</tspan><tspan fill="#7dcfff">(main</tspan><tspan fill="#e0af68">*</tspan><tspan fill="#9ece6a">↑1</tspan><tspan fill="#7dcfff">)</tspan></text>
+    <rect x="780" y="70" width="102" height="18" rx="9" fill="#20273e"/>
+    <text x="831" y="82.5" text-anchor="middle" fill="#8be9fd">edit×6·run×4</text>
 
-    <line x1="12" y1="238" x2="412" y2="238" stroke="#1d2236"/>
-    <text x="212" y="250" text-anchor="middle" fill="#565f89" font-family="'JetBrains Mono', Consolas, monospace" font-size="9">[↑/↓] Move  [←/→] Change  [v] Layout  [p] Scene  [s] Save  [q] Quit</text>
+    <!-- Row 2: Clean plain telemetry (smart layered, zero vertical adhesion) -->
+    <rect x="40" y="102.5" width="44" height="3.2" rx="1.6" fill="#2e344e"/>
+    <rect x="40" y="102.5" width="11" height="3.2" rx="1.6" fill="#7dcfff"/>
+    <text x="92" y="107" fill="#c0caf5">189<tspan fill="#565f89">/788K </tspan><tspan fill="#7dcfff">24%</tspan><tspan fill="#414868"> · </tspan><tspan fill="#565f89">cache </tspan><tspan fill="#9ece6a">95%</tspan></text>
+    <text x="880" y="107" text-anchor="end"><tspan fill="#565f89">5h </tspan><tspan fill="#9ece6a" font-weight="700">77%</tspan><tspan fill="#565f89">(2h39m·</tspan><tspan fill="#c0caf5">8.9%/h</tspan><tspan fill="#565f89">)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#565f89">7d </tspan><tspan fill="#9ece6a" font-weight="700">57%</tspan><tspan fill="#565f89">(3d7h·</tspan><tspan fill="#c0caf5">12%/d</tspan><tspan fill="#565f89">)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#ffb86c">~$12.4</tspan></text>
   </g>
 
-  <!-- RIGHT PANE: Visual Multi-Row Layout Designer -->
-  <g transform="translate(464, 62)">
-    <rect x="0" y="0" width="432" height="256" rx="10" fill="#0b0d14" stroke="#2a314a" stroke-width="1.2"/>
-    <rect x="0" y="0" width="432" height="28" rx="10" fill="#18162b"/>
-    <rect x="0" y="18" width="432" height="10" fill="#18162b"/>
-    <text x="14" y="18" fill="#bb9af7" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="700">Visual Layout Designer [v]  ·  1–3 Rows + Per-Widget Colors</text>
+  <!-- LEFT COLUMN: Borderless Space-Between Settings -->
+  <g transform="translate(24, 140)" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.2">
+    <text x="8" y="12" fill="#7dcfff" font-weight="700">Settings</text>
+    <text x="410" y="12" text-anchor="end" fill="#565f89" font-size="9.5">←/→ change</text>
+    <line x1="0" y1="20" x2="418" y2="20" stroke="#3a4466" stroke-width="1"/>
 
-    <!-- Row 1 visual bar -->
-    <text x="14" y="48" fill="#7dcfff" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.2" font-weight="700">Row 1</text>
-    <text x="58" y="48" fill="#565f89" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5">[LEFT] state · model · mode   ║   [RIGHT] vcs · activity · duration</text>
+    <text x="14" y="38" fill="#8b95bf">Preset</text><text x="408" y="38" text-anchor="end" fill="#e0af68">hud-2line</text>
+    <text x="14" y="57" fill="#8b95bf">Theme</text><text x="408" y="57" text-anchor="end" fill="#e0af68">tokyo-night</text>
 
-    <g font-family="'JetBrains Mono', Consolas, monospace" font-size="10">
-      <rect x="14" y="56" width="404" height="19" rx="4" fill="#1e1b33"/>
-      <text x="22" y="69" fill="#7dcfff" font-weight="700">▸</text>
-      <text x="34" y="69" fill="#7dcfff">R1·L</text><text x="68" y="69" fill="#9ece6a">●</text><text x="82" y="69" fill="#ffffff" font-weight="700">model</text><text x="174" y="69"><tspan fill="#ff79c6">■ #ff79c6</tspan><tspan fill="#565f89">  (TrueColor override)</tspan></text>
-      <text x="34" y="88" fill="#7dcfff">R1·L</text><text x="68" y="88" fill="#9ece6a">●</text><text x="82" y="88" fill="#c0caf5">state</text><text x="174" y="88" fill="#565f89">theme</text>
-      <text x="34" y="106" fill="#e0af68">R1·R</text><text x="68" y="106" fill="#9ece6a">●</text><text x="82" y="106" fill="#c0caf5">vcs</text><text x="174" y="106" fill="#565f89">theme</text>
-      <text x="34" y="124" fill="#e0af68">R1·R</text><text x="68" y="124" fill="#9ece6a">●</text><text x="82" y="124" fill="#c0caf5">activity</text><text x="174" y="124" fill="#8be9fd">■ #8be9fd</text>
-    </g>
+    <!-- Full-row highlight bar with cyan accent -->
+    <rect x="0" y="64" width="418" height="20" rx="3" fill="#1b233a"/>
+    <rect x="0" y="64" width="3" height="20" rx="1.5" fill="#7dcfff"/>
+    <text x="14" y="77.5" fill="#ffffff" font-weight="700">Style Mode</text>
+    <text x="408" y="77.5" text-anchor="end" fill="#e0af68" font-weight="700">◂ pill ▸</text>
 
-    <!-- Row 2 visual bar -->
-    <text x="14" y="150" fill="#9ece6a" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.2" font-weight="700">Row 2</text>
-    <text x="58" y="150" fill="#565f89" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5">[LEFT] context · cache        ║   [RIGHT] quota · cost · clock</text>
+    <text x="14" y="97" fill="#8b95bf">Caps / Arrows</text><text x="408" y="97" text-anchor="end" fill="#e0af68">round (Nerd)</text>
+    <text x="14" y="116" fill="#8b95bf">Progress Bar</text><text x="408" y="116" text-anchor="end" fill="#e0af68">line</text>
 
-    <g font-family="'JetBrains Mono', Consolas, monospace" font-size="10">
-      <text x="34" y="169" fill="#7dcfff">R2·L</text><text x="68" y="169" fill="#9ece6a">●</text><text x="82" y="169" fill="#c0caf5">context</text><text x="174" y="169" fill="#565f89">theme</text>
-      <text x="34" y="187" fill="#e0af68">R2·R</text><text x="68" y="187" fill="#9ece6a">●</text><text x="82" y="187" fill="#c0caf5">quota</text><text x="174" y="187" fill="#565f89">theme</text>
-      <text x="34" y="205" fill="#e0af68">R2·R</text><text x="68" y="205" fill="#9ece6a">●</text><text x="82" y="205" fill="#c0caf5">cost</text><text x="174" y="205" fill="#ffb86c">■ #ffb86c</text>
-      <text x="34" y="223" fill="#e0af68">R2·R</text><text x="68" y="223" fill="#9ece6a">●</text><text x="82" y="223" fill="#bb9af7">plugin:mem</text><text x="174" y="223"><tspan fill="#50fa7b">■ #50fa7b</tspan><tspan fill="#565f89">  (JS plugin slot)</tspan></text>
-    </g>
-
-    <line x1="12" y1="238" x2="420" y2="238" stroke="#1d2236"/>
-    <text x="216" y="250" text-anchor="middle" fill="#565f89" font-family="'JetBrains Mono', Consolas, monospace" font-size="9">[[/]] Reorder  [←/→/Tab] L↔R  [1/2/3] Row  [a/d] Add/Del  [c] Color</text>
+    <!-- Section breathing gap -->
+    <text x="14" y="142" fill="#8b95bf">Layout</text><text x="408" y="142" text-anchor="end" fill="#e0af68">two-line</text>
+    <text x="14" y="161" fill="#8b95bf">Quota Mode</text><text x="408" y="161" text-anchor="end" fill="#e0af68">hybrid</text>
+    <text x="14" y="180" fill="#8b95bf">Language</text><text x="408" y="180" text-anchor="end" fill="#e0af68">en · English</text>
   </g>
+
+  <!-- RIGHT COLUMN: Borderless Visual Layout Designer -->
+  <g transform="translate(476, 140)" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.2">
+    <text x="8" y="12" fill="#bb9af7" font-weight="700">Visual Layout Designer [v]</text>
+    <text x="412" y="12" text-anchor="end" fill="#565f89" font-size="9.5">[w] Widgets</text>
+    <line x1="0" y1="20" x2="420" y2="20" stroke="#2a324e" stroke-width="1"/>
+
+    <text x="8" y="38" fill="#7dcfff" font-weight="700">Row 1</text><text x="412" y="38" text-anchor="end" fill="#565f89" font-size="9.5">L:6 · R:7</text>
+    <text x="14" y="57"><tspan fill="#7dcfff">R1·L</tspan><tspan fill="#9ece6a">  ● </tspan><tspan fill="#8b95bf">state</tspan></text><text x="412" y="57" text-anchor="end" fill="#565f89">theme</text>
+    <text x="14" y="76"><tspan fill="#7dcfff">R1·L</tspan><tspan fill="#9ece6a">  ● </tspan><tspan fill="#e8eeff" font-weight="700">model</tspan></text><text x="412" y="76" text-anchor="end" fill="#ff79c6">■ #ff79c6</text>
+    <text x="14" y="95"><tspan fill="#e0af68">R1·R</tspan><tspan fill="#9ece6a">  ● </tspan><tspan fill="#8b95bf">vcs</tspan></text><text x="412" y="95" text-anchor="end" fill="#565f89">theme</text>
+    <text x="14" y="114"><tspan fill="#e0af68">R1·R</tspan><tspan fill="#9ece6a">  ● </tspan><tspan fill="#8b95bf">activity</tspan></text><text x="412" y="114" text-anchor="end" fill="#8be9fd">■ #8be9fd</text>
+
+    <text x="8" y="142" fill="#9ece6a" font-weight="700">Row 2</text><text x="412" y="142" text-anchor="end" fill="#565f89" font-size="9.5">L:2 · R:3</text>
+    <text x="14" y="161"><tspan fill="#7dcfff">R2·L</tspan><tspan fill="#9ece6a">  ● </tspan><tspan fill="#8b95bf">context</tspan></text><text x="412" y="161" text-anchor="end" fill="#565f89">theme</text>
+    <text x="14" y="180"><tspan fill="#e0af68">R2·R</tspan><tspan fill="#9ece6a">  ● </tspan><tspan fill="#8b95bf">cost</tspan></text><text x="412" y="180" text-anchor="end" fill="#ffb86c">■ #ffb86c</text>
+  </g>
+
+  <!-- Footer help bar -->
+  <line x1="24" y1="330" x2="896" y2="330" stroke="#2a324e" stroke-width="1"/>
+  <text x="26" y="345" fill="#565f89" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5">[↑/↓] Move   [←/→] Change   [Tab / v / w] Right Pane   [p] Scene   [s] Save   [r] Reset   [q] Quit</text>
 </svg>
