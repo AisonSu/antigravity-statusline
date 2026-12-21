@@ -48,13 +48,24 @@
   },
   "keywords": [
     "antigravity",
+    "antigravity-cli",
+    "google-antigravity",
     "agy",
+    "gemini",
     "statusline",
+    "status-bar",
+    "powerline",
+    "ai-coding-agent",
+    "ai-agent",
+    "observability",
+    "quota",
+    "rate-limit",
     "cli",
     "tui",
     "terminal",
-    "hud",
-    "quota",
+    "terminal-hud",
+    "developer-tools",
+    "zero-dependency",
     "plugins"
   ]
 }
