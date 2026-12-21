@@ -39,7 +39,7 @@
     "antigravity-statusline-setup": "./src/setup.mjs"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test",
     "config": "node src/setup.mjs",
     "setup": "node src/setup.mjs",
     "doctor": "node src/doctor.mjs",

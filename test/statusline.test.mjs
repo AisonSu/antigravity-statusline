@@ -78,9 +78,10 @@ function makeStore(rate5hPerHr = 10, rateDayPct = 12) {
   };
 }
 
+const sampleDir = path.resolve('code', 'agy-statusline');
 const samplePayload = {
   model: { display_name: 'Gemini 4 Neon (High)' },
-  workspace: { current_dir: 'D:\\code\\agy-statusline' },
+  workspace: { current_dir: sampleDir },
   context_window: { total_input_tokens: 189000, context_window_size: 1048576, used_percentage: 24 },
   quota: {
     'gemini-5h': { remaining_fraction: 0.77, reset_in_seconds: 2 * 3600 + 39 * 60 },
@@ -162,20 +163,20 @@ test('statusline: fixed-width state across all agent states (zh and en)', () => 
 
 test('title: formats emoji states, templates, and truncates long titles', () => {
   assert.equal(
-    renderTitle({ workspace: { current_dir: 'D:\\code\\agy-statusline' }, conversation_title: 'Fix bug', agent_state: 'idle' }, { language: 'zh', titleTemplate: TITLE_PRESETS.default }).trim(),
+    renderTitle({ workspace: { current_dir: sampleDir }, conversation_title: 'Fix bug', agent_state: 'idle' }, { language: 'zh', titleTemplate: TITLE_PRESETS.default }).trim(),
     '🟢 agy-statusline · Fix bug',
   );
   assert.equal(
-    renderTitle({ workspace: { current_dir: 'D:\\code\\agy-statusline' }, tool_confirmation_pending: true }, { language: 'zh', titleTemplate: TITLE_PRESETS.default }).trim(),
+    renderTitle({ workspace: { current_dir: sampleDir }, tool_confirmation_pending: true }, { language: 'zh', titleTemplate: TITLE_PRESETS.default }).trim(),
     '⚠️ 确认! agy-statusline',
   );
   assert.equal(
-    renderTitle({ workspace: { current_dir: 'D:\\code\\agy-statusline' }, tool_confirmation_pending: true }, { language: 'en', titleTemplate: TITLE_PRESETS.default }).trim(),
+    renderTitle({ workspace: { current_dir: sampleDir }, tool_confirmation_pending: true }, { language: 'en', titleTemplate: TITLE_PRESETS.default }).trim(),
     '⚠️ Confirm! agy-statusline',
   );
   assert.equal(
     renderTitle(
-      { workspace: { current_dir: 'D:\\code\\agy-statusline' }, conversation_title: 'Auth', context_window: { used_percentage: 42 }, agent_state: 'working' },
+      { workspace: { current_dir: sampleDir }, conversation_title: 'Auth', context_window: { used_percentage: 42 }, agent_state: 'working' },
       { language: 'en', titleTemplate: TITLE_PRESETS.telemetry },
     ).trim(),
     '⚡ agy-statusline (42%) · Auth',
@@ -269,8 +270,11 @@ test('statusline: custom 3-row layout, inline text, per-widget hex colors, and n
     widgetColors: { model: '#ff79c6', 'text:PROD': 'danger' },
     widgetOptions: { costScope: 'all', vcsDirty: true, vcsPathStyle: 'parent', globalBold: false },
   };
+  const repoSubdir = path.join(process.cwd(), 'src');
+  const expectedParentDir = `${path.basename(process.cwd())}/src`;
   const payload = {
     ...samplePayload,
+    workspace: { current_dir: repoSubdir },
     cost: { total_usd: 12.4, today_usd: 68.5, month_usd: 1460, estimated: true },
     activity: { edit: 6, run: 4 },
     session_duration_sec: 42 * 60,
@@ -283,7 +287,7 @@ test('statusline: custom 3-row layout, inline text, per-widget hex colors, and n
   assert.equal(lines.length, 3, 'Custom 3-row layout should render 3 lines');
   assert.ok(raw.includes('\x1b[38;2;255;121;198m'), 'Hex color override #ff79c6 should emit 24-bit ANSI');
   assert.match(lines[0], /PROD/);
-  assert.match(lines[0], /code\/agy-statusline/);
+  assert.ok(lines[0].includes(expectedParentDir), `Expected "${expectedParentDir}" in "${lines[0]}"`);
   assert.match(lines[0], /\*↑1/);
   assert.match(lines[0], /edit×6/);
   assert.match(lines[1], /~\$12\.4\(今日 \$68\.5·30d \$1\.5K\)/);

@@ -150,7 +150,7 @@ export function createPreviewScenes(now = Date.now()) {
       store: makeStore(8.5, 12, 0.77, 0.57),
       payload: {
         model: { display_name: 'Gemini 4 Neon (High)' },
-        workspace: { current_dir: 'D:\\code\\agy-statusline' },
+        workspace: { current_dir: process.cwd() },
         conversation_title: 'Build interactive TUI',
         context_window: {
           total_input_tokens: 189000, context_window_size: 1048576, used_percentage: 24,
@@ -174,7 +174,7 @@ export function createPreviewScenes(now = Date.now()) {
       store: makeStore(29, 22, 0.38, 0.24),
       payload: {
         model: { display_name: 'Gemini 4 Neon (XHigh)' },
-        workspace: { current_dir: 'D:\\code\\agy-statusline' },
+        workspace: { current_dir: process.cwd() },
         conversation_title: 'Debug production latency',
         context_window: {
           total_input_tokens: 709000, context_window_size: 1048576, used_percentage: 90,
@@ -199,7 +199,7 @@ export function createPreviewScenes(now = Date.now()) {
       store: makeStore(24, 16, 0.62, 0.48),
       payload: {
         model: { display_name: 'Gemini 4 Neon (High)' },
-        workspace: { current_dir: 'D:\\code\\agy-statusline' },
+        workspace: { current_dir: process.cwd() },
         conversation_title: 'Refactor auth middleware',
         context_window: {
           total_input_tokens: 310000, context_window_size: 1048576, used_percentage: 39,
@@ -230,7 +230,7 @@ export function createPreviewScenes(now = Date.now()) {
       store: makeStore(8.5, 12, 0.77, 0.57),
       payload: {
         model: { display_name: 'Gemini 4 Neon (High)' },
-        workspace: { current_dir: 'D:\\code\\agy-statusline' },
+        workspace: { current_dir: process.cwd() },
         conversation_title: 'Split terminal view',
         context_window: {
           total_input_tokens: 189000, context_window_size: 1048576, used_percentage: 24,
