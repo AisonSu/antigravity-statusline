@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/banner-zh.svg" alt="antigravity-statusline — 专为 Google Antigravity CLI 打造的零依赖自适应终端 HUD 与第一性原理配额速率引擎" width="100%" />
+<img src="./assets/banner-zh.svg" alt="antigravity-statusline — 专为 Google Antigravity CLI 打造的零依赖自适应状态栏与精准配额预估工具" width="100%" />
 
 <br />
 
@@ -14,13 +14,13 @@
 
 [English](./README.md) · **简体中文**
 
-[一键上手](#一键上手) · [视觉画廊](#视觉画廊与动态标签页标题) · [自适应排版](#零抖动-6-档渐进自适应宽度引擎) · [L3 速率引擎](#第一性原理配额速率引擎l3) · [实时 TUI](#零依赖双语-tui-与可视化多行排版设计器) · [18 项遥测](#antigravity-原生深度遥测18-个内置挂件) · [插件与扩展](#轻量扩展插件json-主题与-headless---json) · [算法博客](./docs/DESIGN.zh-CN.md)
+[一键上手](#一键上手) · [视觉画廊](#视觉画廊与动态标签页标题) · [自适应排版](#零抖动-6-档自适应宽度引擎) · [精准配额预估](#精准配额速率与耗尽预估) · [实时 TUI](#零依赖双语-tui-与可视化多行排版设计器) · [18 项遥测](#antigravity-原生深度遥测18-个内置挂件) · [插件与扩展](#轻量扩展插件json-主题与-headless---json) · [算法原理详解](./docs/DESIGN.zh-CN.md)
 
 </div>
 
 ---
 
-> **专为 Google Antigravity CLI (`agy`) 原生打造的零依赖终端可观测 HUD、6 档自适应排版引擎、双语零闪烁 TUI、动态标签页标题与 L3 第一性原理配额速率引擎。**
+> **专为 Google Antigravity CLI (`agy`) 原生打造的零依赖自适应状态栏、双语零闪烁 TUI、动态标签页标题与更准的配额速率预估工具。**
 
 ### 一键上手
 
@@ -36,9 +36,9 @@ npx antigravity-statusline
 
 | 维度 | `antigravity-hud` / `agy-powerline` / `weby-homelab` | 普通 L1–L2 脚本 | **`antigravity-statusline`** |
 | :--- | :--- | :--- | :--- |
-| **配额速率与预估** | 静态倒计时或 L1 线性配速标记 | 线性除法或 5m OLS（`5h` 突击滞后、高压周偏大） | **L3 第一性原理引擎（$\Phi$-Reg）**（4 组真实 `5h`/`周` 误差**全榜第一** + 冷启动第一） |
-| **自适应宽度与防抖** | 固定多行或基础折叠 | 窄分屏爆行折断，300ms 切状态整行抽搐 | **6 档无损压缩 + 窄屏对称双行 + 0px 等宽零抖动**，精确中英文/Emoji 列宽 |
-| **交互配置与排版** | Powerline 换肤或纯脚本配置 | 手改脚本或引入笨重 React/Ink | **0 依赖双语 DEC-2026 零闪烁 TUI + 1～3 行自由排版设计器 + `#RRGGBB` 配色** |
+| **配额速率与预估** | 静态倒计时或简单线性配速 | 线性除法或 5m 直线拟合（`5h` 滞后、高压周偏大） | **懂作息、抗突发的精准预估**（14,260 次真实调用：常规/高压 `5h` 与 `周` 误差**全榜第一** + 新用户冷启动第一） |
+| **自适应宽度与防抖** | 固定多行或基础折叠 | 窄分屏爆行折断，300ms 切状态整行抽搐 | **6 档自适应压缩 + 窄屏对称双行 + 0px 刷新零抖动**，精确中英文/Emoji 列宽 |
+| **交互配置与排版** | Powerline 换肤或纯脚本配置 | 手改脚本或引入笨重 React/Ink | **0 依赖双语零闪烁 TUI + 1～3 行可视化自由排版 + `#RRGGBB` 独立配色** |
 | **零网络与隐私边界** | 本地离线解析（零网络） | 常直接调无保护 `git` 或外网轮询 | **CI 强校验零网络/零敏感文件读取**（`protocol.allow=never`、`core.fsmonitor=false`、`--no-optional-locks`） |
 | **遥测聚焦与纯净度** | HUD 统计、主题或 Homelab 运维杂项 | 基础模型 + Git 分支 | **18 个 AI 专注挂件 + 动态窗口标题**；运维/系统指标留给 **JS 插件或 TTL 外部命令**，内核保持纯净 |
 
@@ -54,7 +54,7 @@ npx antigravity-statusline
 
 ---
 
-## 零抖动 6 档渐进自适应宽度引擎
+## 零抖动 6 档自适应宽度引擎
 
 无论你在 4K 宽屏写代码，还是在 76 列窄分屏里调试，排版引擎绝不粗暴截断右侧配额，而是按 **6 档无损级联**平滑瘦身，实在放不下时无缝折叠为左右对称双行驾驶舱——**哪怕你在排版设计器里自定义了 1～3 行布局，每一行依然独立享有这套自适应保护**。
 
@@ -82,40 +82,40 @@ npx antigravity-statusline
 
 ---
 
-## 第一性原理配额速率引擎（L3）
+## 精准配额速率与耗尽预估
 
-传统线性除法与短窗口滚动平均套在真实 AI Agent 上必然翻车：上午冲刺两小时周配额就亮红灯吓你 **`~10h 完`**，午休回来冷缓存一击直接把速度吹爆 5 倍。
+传统“已用 ÷ 经过时间”或短窗口滑动平均套在真实 AI Agent 上很容易翻车：上午冲刺两小时周配额就亮红灯吓你 **`~10h 完`**，午休回来冷缓存失效一次直接把速度吹爆 5 倍。
 
 <p align="center">
-  <img src="./assets/quota-engine-zh.svg" alt="第一性原理配额速率引擎 3 种模式与 30 天实测对比" width="100%" />
+  <img src="./assets/quota-engine-zh.svg" alt="精准配额速率 3 种模式与 30 天实测对比" width="100%" />
 </p>
 
-### 原生攻克 AI Agent 6 大真实复杂情境
+### 针对 AI Agent 6 大真实使用情境专门优化
 
-| 真实使用情境 | 传统 L1–L2 工具翻车点 | `antigravity-statusline`（L3）解法 |
+| 真实使用情境 | 普通脚本为什么会算错 | `antigravity-statusline` 的解法 |
 | :--- | :--- | :--- |
-| **睡觉、吃饭、隔天用** | 把白天活跃速度外推到 24 小时 → 疯狂误报周红灯 | **时间均匀昼夜坐标系回归（$\Phi$-Reg）** + 同坐标系前向 NHPP（彻底消除半夜重置偏置与昼夜混叠） |
-| **多窗口与 `/swarm`** | 漏算后台 Worker 或把 `gemini`/`3p` 混为一谈 | **按配额池隔离的心跳注册表**（`gemini` vs `3p`）+ 亚线性 $K_{\text{eff}}^{0.65}$ 并发归一化 |
-| **多窗混用模型 & `/compact`** | 按单窗模型/长度缩放导致 `Helium` 与 `Neon` 窗口速率打架 | 纯**池级全局实测消耗**：混开多模型天然反映真实综合速率，跨窗口 100% 一致，`/compact` 零抖动 |
-| **无人值守 `/goal` 通宵** | 仍按人类作息假设很快停手 → 低估连续烧额 | 识别 `≥ 20m` 无停顿连续运行，平滑拉长 `5h` 续航时长 $\tau_{\text{续航}}$ |
-| **700K 冷缓存暴跌** | 单次缓存失效把速率吹高 5 倍污染整小时 | **冷缓存状态机**：对大上下文（`≥ 80K`）首次突降做 Huber 强阻尼；连续 `≥ 2` 次失效立刻解除 |
-| **冲刺周 ↔ 轻松周切换** | 固定均线迟钝滞后好几天 | **24h 完整昼夜双向 CUSUM 变点检测** + **48h Online Hedge** 在线融合 + 亚秒跳变防线 |
+| **睡觉、吃饭、隔天用** | 把白天高强度速度外推到 24 小时 → 疯狂误报周红灯 | **按个人 24 小时作息对齐预测** — 自动跳过半夜重置空白，不被白天/夜晚比例带偏，周预估沉稳不恐慌 |
+| **多窗口与 `/swarm`** | 漏算后台 Worker 或把 `gemini`/`3p` 混为一谈 | **多窗口实时共享并发状态**（`gemini` 与 `3p` 严格分池）— 开 Swarm 立刻响应、结束立刻回落 |
+| **多窗混用模型 & `/compact`** | 按单窗模型/上下文长度缩放，导致 `Helium` 与 `Neon` 窗口速率打架 | **按配额池实测真实综合消耗** — 混开多模型各窗口口径 100% 一致，`/compact` 零抖动 |
+| **无人值守 `/goal` 通宵** | 仍按人类作息假设很快停手 → 低估连续烧额 | 自动识别 `≥ 20 分钟` 无停顿连续运行，动态拉长 `5h` 续航预期 |
+| **700K 冷缓存暴跌** | 午休回来首轮缓存失效把均速吹高 5 倍污染整小时 | **冷缓存突降防误判**：首次大上下文（`≥ 80K`）失效平滑吸收；连续 `≥ 2` 次失效立刻如实告警 |
+| **冲刺周 ↔ 轻松周切换** | 固定历史均线反应慢，换节奏后歪好几天 | **跨天节奏切换检测**：偶发熬一夜不乱跳，连续 2～3 天明显变忙/变闲自动切入快节奏 |
 
-> 完整数学推导、边界取舍与不可规避的测不准极限：阅读技术博客 **[`docs/DESIGN.zh-CN.md`](./docs/DESIGN.zh-CN.md)**。
+> 完整算法思路、边界取舍与为什么不展示假精确到分钟的倒计时：阅读技术博客 **[`docs/DESIGN.zh-CN.md`](./docs/DESIGN.zh-CN.md)**。
 
 <details>
-<summary><strong>30 天 14,224 次真实调用端到端回测榜单（本地运行 <code>npm run benchmark</code> 可复现）</strong></summary>
+<summary><strong>30 天 14,260 次真实调用端到端回测榜单（本地运行 <code>npm run benchmark</code> 可复现）</strong></summary>
 
-| 工具 / 算法（深度层级） | 真实 `5h` 对数误差 ↓ | 真实 `5h` 2倍内 ↑ | 真实 `周` 对数误差 ↓ | 高压 `5h` 预警 F1 ↑ | 高压 `5h` 误报 ↓ | 高压 `周` 对数误差 ↓ |
+| 工具 / 算法 | 真实 `5h` 误差 ↓ | 真实 `5h` 2倍内 ↑ | 真实 `周` 误差 ↓ | 高压 `5h` 预警 F1 ↑ | 高压 `5h` 误报 ↓ | 高压 `周` 误差 ↓ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `antigravity-hud` (0.5.3) / `weby-homelab` (L0) | — *(仅静态%)* | — | — | — | — | — |
-| `agy-powerline` (3.1.2) / `ccusage` / `claude-pace` (L1) | 0.887 | 45.4% | 0.659 | 20.6% | 7.7% | 1.285 |
-| `sirmalloc/ccstatusline` (L1+) | 1.123 | 31.3% | 0.615 | 29.0% | 8.1% | 1.218 |
-| `Magpie` OLS (L2) | 0.862 | 43.5% | 0.433 | 13.3% | 5.1% | 0.997 |
-| `Claude-Code-Usage-Monitor` 1h 滚动 (L2+) | 0.986 | 35.7% | 0.914 | 31.6% | 4.9% | 1.004 |
-| **`antigravity-statusline`（本项目，L3）** | **0.612** | **68.9%** | **0.423** | **35.3%** | **2.6%** | **0.855** |
+| `antigravity-hud` (0.5.3) / `weby-homelab` | — *(仅静态%)* | — | — | — | — | — |
+| `agy-powerline` (3.1.2) / `ccusage` / `claude-pace` | 0.887 | 45.4% | 0.659 | 20.6% | 7.7% | 1.285 |
+| `sirmalloc/ccstatusline` | 1.123 | 31.3% | 0.615 | 29.0% | 8.1% | 1.218 |
+| `Magpie`（直线拟合） | 0.862 | 43.5% | 0.433 | 13.3% | 5.1% | 0.997 |
+| `Claude-Code-Usage-Monitor`（1h 滚动） | 0.986 | 35.7% | 0.914 | 31.6% | 4.9% | 1.004 |
+| **`antigravity-statusline`（本项目）** | **0.612** | **68.9%** | **0.423** | **35.3%** | **2.6%** | **0.855** |
 
-- **全榜四组真实场景对数误差全部第一**：温和 `周` 反超 `Magpie` OLS（`0.423` vs `0.433`），高压 `周` 领先 `-14.2%`（`0.855` vs `0.997`），`5h` 2倍内命中 `68.9%`、误报仅 `2.6%`。
+- **全榜四组真实场景误差全部第一**：温和 `周` 反超 `Magpie`（`0.423` vs `0.433`），高压 `周` 降误差 **14.2%**（`0.855` vs `0.997`），`5h` 2倍内命中 `68.9%`、误报仅 `2.6%`。
 
 </details>
 
@@ -123,7 +123,7 @@ npx antigravity-statusline
 
 ## 零依赖双语 TUI 与可视化多行排版设计器
 
-终端直接跑 `npx antigravity-statusline`——纯 Node.js 原生 raw-mode TUI，采用 **备用屏幕缓冲 + DEC-2026 同步输出**，在 Windows Terminal、ConPTY、iTerm2、Kitty、VS Code 终端里**彻底零闪烁**：
+终端直接跑 `npx antigravity-statusline`——纯 Node.js 原生交互界面，在 Windows Terminal、iTerm2、Kitty、VS Code 终端里**顺滑零闪烁**：
 
 <p align="center">
   <img src="./assets/tui-designer-zh.svg" alt="零依赖双语实时 TUI 与可视化多行自由排版设计器" width="100%" />
@@ -140,7 +140,7 @@ npx antigravity-statusline
 | 分组 | 内置挂件 | 核心亮点 |
 | :--- | :--- | :--- |
 | **身份与 VCS** | `state` · `model` · `agent` · `mode` · `vim` · `sandbox` · `vcs` | 等宽零抖动状态位；`< 1ms` 读盘支持 **Git（含 Worktree `wt`）/ Jujutsu (`jj`) / Mercurial (`hg`)** + 10s TTL 缓存脏状态（`main*↑1`） |
-| **上下文与配额** | `context` · `cache` · `quota` · `cost` | 对齐真实压缩上限（同步 `AGY_CLI_AUTO_COMPACT_OVERRIDE`）；**`冷缓存!`** 告警；L3 `rate`/`eta`/`hybrid`；**订阅账号本地增量等效美元估算（`~$24.5(今日 $68·30d $1.5K)`）** |
+| **上下文与配额** | `context` · `cache` · `quota` · `cost` | 对齐真实压缩上限（同步 `AGY_CLI_AUTO_COMPACT_OVERRIDE`）；**`冷缓存!`** 告警；`rate`/`eta`/`hybrid` 配额预估；**订阅账号本地增量等效美元估算（`~$24.5(今日 $68·30d $1.5K)`）** |
 | **Agent 与扩展** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | 复用增量读盘实时展示工具活动（`edit×6·run×4`）与会话时长（`⏱42m`）；Swarm 角色透视；行内 `text:PROD` 与 TTL 缓存外部命令挂件 |
 
 ---
@@ -190,7 +190,7 @@ export default {
 ```
 
 **3. Headless `--json` 遥测流与 SDK 导出**
-让 **tmux、Waybar、SketchyBar 或 VS Code 插件**直接复用 L3 引擎：
+让 **tmux、Waybar、SketchyBar 或 VS Code 插件**直接复用配额引擎与遥测结果：
 ```bash
 agy-payload | npx antigravity-statusline render --json
 ```

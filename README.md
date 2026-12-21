@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/banner.svg" alt="antigravity-statusline — Zero-Dependency Adaptive Terminal HUD & First-Principles Quota Engine" width="100%" />
+<img src="./assets/banner.svg" alt="antigravity-statusline — Zero-Dependency Adaptive Terminal HUD & Smart Quota Pace Engine" width="100%" />
 
 <br />
 
@@ -14,13 +14,13 @@
 
 **English** · [简体中文](./README.zh-CN.md)
 
-[Quick Start](#quick-start) · [Visual Gallery](#visual-gallery--dynamic-tab-titles) · [Adaptive Layout](#zero-jitter-6-tier-adaptive-width-engine) · [L3 Quota Engine](#first-principles-quota-rate-engine-l3) · [Live TUI](#bilingual-tui--visual-multi-row-layout-designer) · [Telemetry](#antigravity-native-telemetry-18-widgets) · [Plugins & SDK](#extensibility-plugins-json-themes--headless-json) · [Design Deep Dive](./docs/DESIGN.md)
+[Quick Start](#quick-start) · [Visual Gallery](#visual-gallery--dynamic-tab-titles) · [Adaptive Layout](#zero-jitter-6-tier-adaptive-width-engine) · [Smart Quota Engine](#smart-quota-pace--run-out-engine) · [Live TUI](#bilingual-tui--visual-multi-row-layout-designer) · [Telemetry](#antigravity-native-telemetry-18-widgets) · [Plugins & SDK](#extensibility-plugins-json-themes--headless-json) · [Algorithm Deep Dive](./docs/DESIGN.md)
 
 </div>
 
 ---
 
-> **A zero-dependency terminal observability HUD, 6-tier adaptive layout engine, bilingual live-preview TUI, dynamic tab title suite, and L3 first-principles quota rate engine — engineered natively for Google Antigravity CLI (`agy`).**
+> **A zero-dependency terminal HUD, 6-tier adaptive layout engine, zero-flicker bilingual TUI, dynamic tab title suite, and accurate quota burn-rate engine — built natively for Google Antigravity CLI (`agy`).**
 
 ### Quick Start
 
@@ -36,9 +36,9 @@ Running via `npx` launches the **live interactive configurator** and automatical
 
 | Dimension | `antigravity-hud` / `agy-powerline` / `weby-homelab` | Typical L1–L2 Scripts | **`antigravity-statusline`** |
 | :--- | :--- | :--- | :--- |
-| **Quota Intelligence** | Static timers or L1 linear pace markers | Naive `used / elapsed` or 5m OLS (lags `5h` sprints & tight `7d`) | **L3 First-Principles Engine ($\Phi$-Reg)** (`#1` lowest log error across all `5h` & `7d` regimes + `#1` cold start) |
-| **Responsive Width** | Fixed multi-line or basic collapse | Overflows / wraps awkwardly in tmux & VS Code split panes | **6-tier progressive compaction + auto 2-row flex HUD**, exact CJK/Emoji math, **0px horizontal jitter** |
-| **Interactive TUI** | Powerline themes / config or Bash scripts | Hand-edit shell scripts or heavy React/Ink bundles | **0-dep bilingual DEC-2026 zero-flicker TUI + 1–3 row visual layout designer + `#RRGGBB` colors** |
+| **Quota Forecasting** | Static timers or simple linear pace | Naive `used / elapsed` or 5m linear fit (lags sprints & weekly spikes) | **Sleep-aware, burst-resistant burn-rate engine** (`#1` lowest error across all `5h` & `7d` regimes + `#1` cold start on 14,260 real calls) |
+| **Responsive Width** | Fixed multi-line or basic collapse | Overflows / wraps awkwardly in tmux & VS Code split panes | **6-tier adaptive compaction + auto 2-row flex HUD**, exact CJK/Emoji width, **0px horizontal jitter** |
+| **Interactive TUI** | Powerline themes / config or Bash scripts | Hand-edit shell scripts or heavy React/Ink bundles | **0-dep bilingual zero-flicker TUI + 1–3 row visual layout designer + `#RRGGBB` colors** |
 | **Zero-Network Privacy** | Zero-network local parsing | Often shells out unguarded `git` or network polling | **CI-enforced zero-network & zero-credential audit** (`protocol.allow=never`, `core.fsmonitor=false`, `--no-optional-locks`) |
 | **Telemetry & Purity** | HUD tallies, Powerline themes, or homelab OS extras | Basic model + git branch | **18 AI-focused widgets + dynamic tab titles**; homelab/infra metrics stay cleanly in **JS plugins / TTL `customWidgets`** |
 
@@ -82,40 +82,40 @@ Resize your terminal freely or work inside a narrow 76-column VS Code / tmux spl
 
 ---
 
-## First-Principles Quota Rate Engine (L3)
+## Smart Quota Pace & Run-Out Engine
 
-Naive `used / elapsed` division and short rolling averages collapse on real AI coding agents — flashing **`~10h left` in bright red on a 7-day quota** after one intense morning, or exploding 5× after a single cold-cache resume.
+Simple `used / elapsed` division and short rolling averages break on real AI coding agents — flashing **`~10h left` in bright red on a 7-day quota** after one intense morning, or exploding 5× after a single cold-cache resume.
 
 <p align="center">
-  <img src="./assets/quota-engine.svg" alt="First-principles quota rate engine modes and 30-day real benchmark" width="100%" />
+  <img src="./assets/quota-engine.svg" alt="Smart quota pace modes and 30-day real benchmark" width="100%" />
 </p>
 
 ### 6 Real-World Agent Scenarios Solved
 
-| Real-World Scenario | Failure Mode of L1–L2 Tools | `antigravity-statusline` (L3) Defense |
+| Real-World Scenario | Why Simple Scripts Break | How `antigravity-statusline` Solves It |
 | :--- | :--- | :--- |
-| **Sleep, meals & weekends** | Extrapolates burst speed across 24h → fake weekly panic | **Time-Uniform Circadian-Time Regression ($\Phi$-Reg)** in biological time + coordinate-exact NHPP (eliminates midnight-reset bias & diurnal aliasing) |
-| **Multi-window & `/swarm`** | Ignores background workers or mixes `gemini`/`3p` pools | **Pool-isolated heartbeat registry** (`gemini` vs `3p`) with sublinear $K_{\text{eff}}^{0.65}$ concurrency normalization |
-| **Mixed-model windows & `/compact`** | Per-window model/context factors make `Helium` + `Neon` windows contradict each other | Pure **pool-level empirical burn** — identical combined pace across all windows, zero `/compact` sawtooth jitter |
-| **Autonomous `/goal` runs** | Assumes human breaks during unattended overnight loops | Detects sustained `≥ 20m` continuous execution and smoothly expands `5h` stay horizon $\tau_{\text{stay}}$ |
-| **700K cold-cache resume spike** | One uncached turn blows up EWMA by 5× for an hour | **Cache-miss state machine**: Huber-damps 1st large-context (`≥ 80K`) miss; lifts damping immediately on `≥ 2` consecutive misses |
-| **Crunch week ↔ quiet week** | Static averages lag days behind workload shifts | **24h bidirectional CUSUM changepoint detector** + **48h Online Hedge** adaptive blending + sub-second jump guard |
+| **Sleep, meals & weekends** | Extrapolates burst speed across 24h → fake weekly panic | **24h sleep-aware rhythm tracking** — ignores overnight reset gaps and daytime/nighttime skew so weekly estimates stay calm |
+| **Multi-window & `/swarm`** | Ignores background workers or mixes `gemini`/`3p` pools | **Shared per-pool worker tracking** (`gemini` vs `3p` isolated) — reacts immediately when a `/swarm` starts or finishes |
+| **Mixed-model windows & `/compact`** | Per-window model/context scaling makes `Helium` + `Neon` windows contradict each other | **Pool-level real burn measurement** — identical combined pace across all windows, zero `/compact` jitter |
+| **Autonomous `/goal` runs** | Assumes human breaks during unattended overnight loops | Detects `≥ 20m` non-stop autonomous execution and adjusts `5h` projections automatically |
+| **700K cold-cache resume spike** | One uncached turn blows up burn rate by 5× for an hour | **Cold-cache spike filter**: absorbs the 1st post-lunch cache miss (`≥ 80K` ctx), alerts immediately on repeated misses |
+| **Crunch week ↔ quiet week** | Static averages lag days behind workload shifts | **Multi-day shift detection** — absorbs one-off busy days, adapts quickly when 2–3 consecutive days shift pace |
 
-> Full mathematical derivation, failure boundaries, and why we avoid fake minute-level countdowns: **[`docs/DESIGN.md`](./docs/DESIGN.md)**.
+> Full math, edge-case analysis, and why we avoid fake minute-level countdowns: **[`docs/DESIGN.md`](./docs/DESIGN.md)**.
 
 <details>
-<summary><strong>30-Day Head-to-Head Benchmark Table (14,224 Real Calls — Reproducible via <code>npm run benchmark</code>)</strong></summary>
+<summary><strong>30-Day Head-to-Head Benchmark Table (14,260 Real Calls — Reproducible via <code>npm run benchmark</code>)</strong></summary>
 
-| Tool / Algorithm (Depth) | Calibrated `5h` MALE ↓ | Calibrated `5h` 2× Acc ↑ | Calibrated `7d` MALE ↓ | Tight `5h` Warn F1 ↑ | Tight `5h` FPR ↓ | Tight `7d` MALE ↓ |
+| Tool / Algorithm | Calibrated `5h` Error ↓ | Calibrated `5h` 2× Acc ↑ | Calibrated `7d` Error ↓ | Tight `5h` Warn F1 ↑ | Tight `5h` FPR ↓ | Tight `7d` Error ↓ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `antigravity-hud` (0.5.3) / `weby-homelab` (L0) | — *(static % only)* | — | — | — | — | — |
-| `agy-powerline` (3.1.2) / `ccusage` / `claude-pace` (L1) | 0.887 | 45.4% | 0.659 | 20.6% | 7.7% | 1.285 |
-| `sirmalloc/ccstatusline` (L1+) | 1.123 | 31.3% | 0.615 | 29.0% | 8.1% | 1.218 |
-| `Magpie` OLS (L2) | 0.862 | 43.5% | 0.433 | 13.3% | 5.1% | 0.997 |
-| `Claude-Code-Usage-Monitor` 1h rolling (L2+) | 0.986 | 35.7% | 0.914 | 31.6% | 4.9% | 1.004 |
-| **`antigravity-statusline` (Ours, L3)** | **0.612** | **68.9%** | **0.423** | **35.3%** | **2.6%** | **0.855** |
+| `antigravity-hud` (0.5.3) / `weby-homelab` | — *(static % only)* | — | — | — | — | — |
+| `agy-powerline` (3.1.2) / `ccusage` / `claude-pace` | 0.887 | 45.4% | 0.659 | 20.6% | 7.7% | 1.285 |
+| `sirmalloc/ccstatusline` | 1.123 | 31.3% | 0.615 | 29.0% | 8.1% | 1.218 |
+| `Magpie` (linear fit) | 0.862 | 43.5% | 0.433 | 13.3% | 5.1% | 0.997 |
+| `Claude-Code-Usage-Monitor` (1h rolling) | 0.986 | 35.7% | 0.914 | 31.6% | 4.9% | 1.004 |
+| **`antigravity-statusline` (Ours)** | **0.612** | **68.9%** | **0.423** | **35.3%** | **2.6%** | **0.855** |
 
-- **#1 lowest log error across ALL 4 regimes** — beating `Magpie` OLS on both Calibrated `7d` (`0.423` vs `0.433`) and Tight `7d` (`0.855` vs `0.997`), while crushing `5h` (`68.9%` vs `45.4%`, `2.6%` FPR).
+- **#1 lowest error across ALL 4 regimes** — beating `Magpie` on both Calibrated `7d` (`0.423` vs `0.433`) and Tight `7d` (`0.855` vs `0.997`), while leading `5h` (`68.9%` vs `45.4%`, `2.6%` FPR).
 
 </details>
 
@@ -123,7 +123,7 @@ Naive `used / elapsed` division and short rolling averages collapse on real AI c
 
 ## Bilingual TUI & Visual Multi-Row Layout Designer
 
-Run `npx antigravity-statusline` in any terminal — pure Node.js raw-mode TUI using **alternate screen buffer + DEC-2026 synchronized output** for **0% flicker** on Windows Terminal, ConPTY, iTerm2, Kitty, and VS Code:
+Run `npx antigravity-statusline` in any terminal — pure Node.js raw-mode TUI with **smooth, zero-flicker redraws** on Windows Terminal, iTerm2, Kitty, and VS Code:
 
 <p align="center">
   <img src="./assets/tui-designer.svg" alt="Zero-dependency bilingual TUI and visual multi-row layout designer" width="100%" />
@@ -140,7 +140,7 @@ Run `npx antigravity-statusline` in any terminal — pure Node.js raw-mode TUI u
 | Category | Built-In Widgets | Highlights |
 | :--- | :--- | :--- |
 | **Identity & VCS** | `state` · `model` · `agent` · `mode` · `vim` · `sandbox` · `vcs` | Fixed-width states; `< 1ms` disk-direct **Git (incl. worktrees `wt`) / Jujutsu (`jj`) / Mercurial (`hg`)** + 10s TTL-cached dirty/upstream (`main*↑1`) |
-| **Context & Quota** | `context` · `cache` · `quota` · `cost` | Compaction-aligned context bar (`AGY_CLI_AUTO_COMPACT_OVERRIDE`); **`COLD!`** cache miss alarm; L3 `rate`/`eta`/`hybrid`; **local incremental USD fallback (`~$24.5 (day $68 · 30d $1.5K)`)** even on Pro/Ultra subscriptions |
+| **Context & Quota** | `context` · `cache` · `quota` · `cost` | Compaction-aligned context bar (`AGY_CLI_AUTO_COMPACT_OVERRIDE`); **`COLD!`** cache miss alarm; `rate`/`eta`/`hybrid` quota pace; **local incremental USD fallback (`~$24.5 (day $68 · 30d $1.5K)`)** even on Pro/Ultra subscriptions |
 | **Agent & Custom** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | Live tool counts (`edit×6·run×4`) & elapsed time (`⏱42m`) from incremental transcript reads; Swarm roles (`sub:3(research,test)`); inline `text:PROD` badges & TTL-cached shell widgets |
 
 ---
@@ -190,7 +190,7 @@ Drop `*.json` into `~/.gemini/antigravity-cli/statusline-themes/` (see [`example
 ```
 
 **3. Headless `--json` & SDK Exports**
-Reuse our L3 engine in **tmux, Waybar, SketchyBar, or VS Code**:
+Reuse the quota engine & telemetry in **tmux, Waybar, SketchyBar, or VS Code**:
 ```bash
 agy-payload | npx antigravity-statusline render --json
 ```

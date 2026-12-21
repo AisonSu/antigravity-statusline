@@ -10,7 +10,7 @@
 
   <!-- Header -->
   <text x="26" y="33" fill="#c0caf5" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="15" font-weight="700">零依赖双语实时 TUI 与可视化多行自由排版设计器</text>
-  <text x="894" y="33" text-anchor="end" fill="#9ece6a" font-family="'JetBrains Mono', 'Microsoft YaHei', monospace" font-size="11">DEC-2026 同步输出零闪烁 · 零 React/Ink 依赖</text>
+  <text x="894" y="33" text-anchor="end" fill="#9ece6a" font-family="'JetBrains Mono', 'Microsoft YaHei', monospace" font-size="11">顺滑零闪烁 · 零 React/Ink 依赖</text>
   <line x1="24" y1="47" x2="896" y2="47" stroke="#24293d" stroke-width="1"/>
 
   <!-- LEFT PANE -->

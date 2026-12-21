@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" width="920" height="340" role="img" aria-label="第一性原理配额速率引擎与30天实测对比">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" width="920" height="340" role="img" aria-label="精准配额速率预估与30天实测对比">
   <defs>
     <linearGradient id="qBgZh" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#11131e"/>
@@ -12,8 +12,8 @@
 
   <rect x="2" y="2" width="916" height="336" rx="14" fill="url(#qBgZh)" stroke="#2f354d" stroke-width="1.5"/>
 
-  <text x="26" y="34" fill="#c0caf5" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="15" font-weight="700">第一性原理配额速率引擎 (L3) — 3 种诚实模式 &amp; 30 天真实数据回测</text>
-  <text x="894" y="34" text-anchor="end" fill="#9ece6a" font-family="'JetBrains Mono', 'Microsoft YaHei', monospace" font-size="11.5">14,224 次真实调用 · 5h/周全榜第一</text>
+  <text x="26" y="34" fill="#c0caf5" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="15" font-weight="700">精准配额速率与耗尽预估 — 3 种诚实模式 &amp; 30 天真实数据实测</text>
+  <text x="894" y="34" text-anchor="end" fill="#9ece6a" font-family="'JetBrains Mono', 'Microsoft YaHei', monospace" font-size="11.5">14,260 次真实调用 · 5h/周全榜第一</text>
   <line x1="24" y1="48" x2="896" y2="48" stroke="#24293d" stroke-width="1"/>
 
   <g transform="translate(24, 64)">
@@ -41,23 +41,23 @@
     <text x="16" y="26" fill="#7dcfff" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700">5h 耗尽预估 2 倍内命中率（↑ 越高越准）</text>
 
     <g font-family="'JetBrains Mono', 'Microsoft YaHei', monospace" font-size="10.5">
-      <text x="16" y="57" fill="#9ece6a" font-weight="700">antigravity-sl (L3)</text>
+      <text x="16" y="57" fill="#9ece6a" font-weight="700">antigravity-sl (本项目)</text>
       <rect x="172" y="45" width="177" height="16" rx="4" fill="url(#oursBarZh)"/>
       <text x="357" y="57" fill="#9ece6a" font-weight="700">68.9%</text>
 
-      <text x="16" y="85" fill="#a9b1d6">agy-powerline (L1)</text>
+      <text x="16" y="85" fill="#a9b1d6">agy-powerline</text>
       <rect x="172" y="73" width="117" height="16" rx="4" fill="#3b4261"/>
       <text x="297" y="85" fill="#a9b1d6">45.4%</text>
 
-      <text x="16" y="113" fill="#a9b1d6">Magpie OLS (L2)</text>
+      <text x="16" y="113" fill="#a9b1d6">Magpie (直线拟合)</text>
       <rect x="172" y="101" width="112" height="16" rx="4" fill="#3b4261"/>
       <text x="292" y="113" fill="#a9b1d6">43.5%</text>
 
-      <text x="16" y="141" fill="#a9b1d6">Usage-Monitor (L2+)</text>
+      <text x="16" y="141" fill="#a9b1d6">Usage-Monitor (1h)</text>
       <rect x="172" y="129" width="92" height="16" rx="4" fill="#3b4261"/>
       <text x="272" y="141" fill="#a9b1d6">35.7%</text>
 
-      <text x="16" y="169" fill="#a9b1d6">ccstatusline (L1+)</text>
+      <text x="16" y="169" fill="#a9b1d6">ccstatusline</text>
       <rect x="172" y="157" width="80" height="16" rx="4" fill="#3b4261"/>
       <text x="260" y="169" fill="#a9b1d6">31.3%</text>
     </g>

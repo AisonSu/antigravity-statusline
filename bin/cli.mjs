@@ -31,7 +31,7 @@ if (cmd === 'doctor') {
 } else if (cmd === 'render') {
   await runStatusLineCli(args.slice(1));
 } else if (args.includes('-h') || args.includes('--help')) {
-  console.log(`antigravity-statusline — Adaptive Terminal HUD & First-Principles Quota Engine for Google Antigravity CLI
+  console.log(`antigravity-statusline — Adaptive Terminal HUD & Smart Quota Pace Engine for Google Antigravity CLI
 
 Usage:
   antigravity-statusline                  Open interactive live-preview TUI (or render when stdin is piped)

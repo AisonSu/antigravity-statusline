@@ -1,7 +1,7 @@
 {
   "name": "antigravity-statusline",
   "version": "0.1.1",
-  "description": "Adaptive, zero-dependency terminal HUD, visual multi-row layout designer, extensible plugin/theme kernel, dynamic title, and first-principles quota rate engine for Google Antigravity CLI (agy).",
+  "description": "Zero-dependency adaptive terminal HUD, visual multi-row layout designer, extensible plugin/theme kernel, dynamic tab title, and sleep-aware quota burn-rate engine for Google Antigravity CLI (agy).",
   "type": "module",
   "author": "AisonSu <aisonsu@outlook.com> (https://github.com/AisonSu)",
   "license": "LicenseRef-MITNC-1.0-Strict",
