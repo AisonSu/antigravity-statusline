@@ -2,13 +2,13 @@
 /**
  * Reproducible Head-to-Head Quota Rate / ETA Benchmark
  *
- * Compares 6 real-world open-source algorithms across L1 -> L3 on identical event streams:
- *   1. cc-statusline / ccusage       (L1)  — Linear block/window average (used / elapsed)
- *   2. claude-pace                   (L1)  — Pace Delta: actual used% vs linear cycle time%
- *   3. sirmalloc/ccstatusline        (L1+) — 30m linear lookback secant (5h) + 7d avg >24h (weekly)
- *   4. Claude-Code-Usage-Monitor     (L2)  — Rolling 1-hour burn window (calculations.py)
- *   5. magpie (quotaEta)             (L2)  — 5m-deduped unweighted OLS linear regression over cycle
- *   6. agy-statusline (V4.1, Ours)   (L3)  — Log-space geometric + continuous conditional integral + CUSUM + Hedge + circular NHPP + 4D state space
+ * Compares source-verified open-source algorithms across L0 -> L3 on identical event streams:
+ *   0. antigravity-hud / weby-homelab (L0) — Static remaining % + reset countdown only (no rate/ETA forecast)
+ *   1. agy-powerline / ccusage / claude-pace (L1) — Linear window average: (rem * elapsed) / used (elapsed >= 600s)
+ *   2. sirmalloc/ccstatusline        (L1+) — 30m linear lookback secant (5h) + 7d avg >24h (weekly)
+ *   3. Claude-Code-Usage-Monitor     (L2+) — Rolling 1-hour burn window (calculations.py)
+ *   4. magpie (quotaEta)             (L2)  — 5m-deduped unweighted OLS linear regression over cycle
+ *   5. antigravity-statusline (Ours) (L3)  — Log-space geometric + continuous 5h integral + pool-isolated concurrency/autonomous/cache FSM + Time-Uniform Circadian-Time Regression (Phi-Reg) + 24h CUSUM
  *
  * Usage:
  *   node benchmarks/benchmark.mjs                # uses local ~/.gemini/antigravity-cli/brain transcripts if present
@@ -118,11 +118,15 @@ function findTrueDurationSec(events, prefixCost, idx, targetCost) {
 }
 
 // ---------------------------------------------------------------------------
-// Competitor 1: cc-statusline / ccusage (linear block/window average)
+// Competitor 1: agy-powerline@3.1.2 (formatQuotaForecast in src/lib/formatters.js) /
+//               cc-statusline / ccusage / claude-pace — exact L1 linear window average
+//               ((remaining * elapsedSeconds) / usedPct, MIN_FORECAST_ELAPSED_SEC = 600).
+// Note: antigravity-hud@0.5.3 (src/quota.js) & weby-homelab/antigravity-cli-statusline
+//       render static remaining % + reset countdown only (no burn-rate / ETA forecast).
 // ---------------------------------------------------------------------------
 function makeCcUsageLinear() {
   return {
-    name: 'cc-statusline / ccusage',
+    name: 'agy-powerline / ccusage',
     step({ fiveH, weekly }) {
       const calc = (b, winSec) => {
         if (!b || b.rem >= 0.995 || b.resetSec <= 0 || b.resetSec >= winSec) return null;

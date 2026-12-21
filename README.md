@@ -108,7 +108,8 @@ Naive `used / elapsed` division and short rolling averages collapse on real AI c
 
 | Tool / Algorithm (Depth) | Calibrated `5h` MALE ↓ | Calibrated `5h` 2× Acc ↑ | Calibrated `7d` MALE ↓ | Tight `5h` Warn F1 ↑ | Tight `5h` FPR ↓ | Tight `7d` MALE ↓ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `ccusage` / `cc-statusline` / `claude-pace` (L1) | 0.887 | 45.4% | 0.659 | 20.6% | 7.7% | 1.285 |
+| `antigravity-hud` (0.5.3) / `weby-homelab` (L0) | — *(static % only)* | — | — | — | — | — |
+| `agy-powerline` (3.1.2) / `ccusage` / `claude-pace` (L1) | 0.887 | 45.4% | 0.659 | 20.6% | 7.7% | 1.285 |
 | `sirmalloc/ccstatusline` (L1+) | 1.123 | 31.3% | 0.615 | 29.0% | 8.1% | 1.218 |
 | `Magpie` OLS (L2) | 0.862 | 43.5% | 0.433 | 13.3% | 5.1% | 0.997 |
 | `Claude-Code-Usage-Monitor` 1h rolling (L2+) | 0.986 | 35.7% | 0.914 | 31.6% | 4.9% | 1.004 |

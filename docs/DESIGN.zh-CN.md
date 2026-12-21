@@ -142,7 +142,8 @@ $$\Lambda(T) = r_{\text{长期}} \cdot T + \text{recency}\cdot(r_{\text{当前}}
 
 | 算法（层级） | `5h` 对数误差 ↓ | `5h` 中位误差 ↓ | `5h` 2倍内命中 ↑ | `周` 对数误差 ↓ | `周` 2倍内命中 ↑ | `周` 误报率 ↓ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `cc-statusline / ccusage / claude-pace` (L1) | 0.887 | 56.9% | 45.4% | 0.659 | 66.8% | 13.1% |
+| `antigravity-hud` (0.5.3) / `weby-homelab` (L0) | — *(仅静态%)* | — | — | — *(仅静态%)* | — | — |
+| `agy-powerline` (3.1.2) / `ccusage` / `claude-pace` (L1) | 0.887 | 56.9% | 45.4% | 0.659 | 66.8% | 13.1% |
 | `sirmalloc/ccstatusline` (L1+) | 1.123 | 65.8% | 31.3% | 0.615 | 71.6% | **6.8%** *(前24h不报)* |
 | `Magpie (OLS)` (L2) | 0.862 | 59.1% | 43.5% | 0.433 | **80.9%** | 14.1% |
 | `Usage-Monitor (1h 滚动)` (L2+) | 0.986 | 60.0% | 35.7% | 0.914 | 42.3% | 66.9% |
@@ -153,12 +154,15 @@ $$\Lambda(T) = r_{\text{长期}} \cdot T + \text{recency}\cdot(r_{\text{当前}}
 
 | 算法（层级） | `5h` 对数误差 ↓ | `5h` 中位误差 ↓ | `5h` 2倍内命中 ↑ | `5h` 预警 F1 ↑ | `5h` 误报率 ↓ | `周` 对数误差 ↓ | `周` 2倍内命中 ↑ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `cc-statusline / ccusage / claude-pace` (L1) | 0.838 | 53.9% | 51.1% | 20.6% | 7.7% | 1.285 | 16.5% |
+| `antigravity-hud` (0.5.3) / `weby-homelab` (L0) | — *(无预测)* | — | — | — | — | — *(无预测)* | — |
+| `agy-powerline` (3.1.2) / `ccusage` / `claude-pace` (L1) | 0.838 | 53.9% | 51.1% | 20.6% | 7.7% | 1.285 | 16.5% |
 | `sirmalloc/ccstatusline` (L1+) | 1.039 | 61.3% | 41.6% | 29.0% | 8.1% | 1.218 | 18.8% |
 | `Magpie (OLS)` (L2) | 0.868 | 61.2% | 48.1% | 13.3% | 5.1% | 0.997 | 40.3% |
 | `Usage-Monitor (1h 滚动)` (L2+) | 0.882 | 55.9% | 50.6% | 31.6% | 4.9% | 1.004 | **47.8%** |
 | `Classic Active EWMA` (L2-) | 0.969 | 56.4% | 43.9% | 31.7% | 7.9% | 1.061 | 40.6% |
 | **`antigravity-statusline` (Ours, L3)** | **0.674** | **46.6%** | **67.3%** | **35.3%** | **2.6%** | **0.855** | 41.5% |
+
+> **Antigravity 原生同类源码核验说明**：直接解包核验了官方发布源码——`agy-powerline@3.1.2`（`src/lib/formatters.js` 中 `formatQuotaForecast`）实现为 `Math.floor((remaining * elapsedSeconds) / usedPct)`（`elapsed >= 600s`，仅当 `usedPct > elapsedPct` 时显示），数学上与 L1 周期线性预测严格等价；`antigravity-hud@0.5.3`（`src/quota.js`）与 `weby-homelab/antigravity-cli-statusline` 均只展示静态剩余百分比与重置倒计时，不含速率或耗尽预测算法。
 
 ### 3. 为什么单项第一往往牺牲全局？（帕累托最优分析）
 

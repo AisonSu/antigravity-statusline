@@ -123,7 +123,8 @@ Source-verified algorithms from L1 through L2+ were benchmarked head-to-head aga
 
 | Algorithm (Level) | `5h` MALE ↓ | `5h` MdAPE ↓ | `5h` 2x ↑ | `7d` MALE ↓ | `7d` 2x ↑ | `7d` FPR ↓ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `cc-statusline / ccusage / claude-pace` (L1) | 0.887 | 56.9% | 45.4% | 0.659 | 66.8% | 13.1% |
+| `antigravity-hud` (0.5.3) / `weby-homelab` (L0) | — *(static % only)* | — | — | — *(static % only)* | — | — |
+| `agy-powerline` (3.1.2) / `ccusage` / `claude-pace` (L1) | 0.887 | 56.9% | 45.4% | 0.659 | 66.8% | 13.1% |
 | `sirmalloc/ccstatusline` (L1+) | 1.123 | 65.8% | 31.3% | 0.615 | 71.6% | **6.8%** *(hides 1st 24h)* |
 | `Magpie (OLS)` (L2) | 0.862 | 59.1% | 43.5% | 0.433 | **80.9%** | 14.1% |
 | `Usage-Monitor (1h rolling)` (L2+) | 0.986 | 60.0% | 35.7% | 0.914 | 42.3% | 66.9% |
@@ -134,12 +135,15 @@ Source-verified algorithms from L1 through L2+ were benchmarked head-to-head aga
 
 | Algorithm (Level) | `5h` MALE ↓ | `5h` MdAPE ↓ | `5h` 2x ↑ | `5h` Warn F1 ↑ | `5h` FPR ↓ | `7d` MALE ↓ | `7d` 2x ↑ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `cc-statusline / ccusage / claude-pace` (L1) | 0.838 | 53.9% | 51.1% | 20.6% | 7.7% | 1.285 | 16.5% |
+| `antigravity-hud` (0.5.3) / `weby-homelab` (L0) | — *(no ETA)* | — | — | — | — | — *(no ETA)* | — |
+| `agy-powerline` (3.1.2) / `ccusage` / `claude-pace` (L1) | 0.838 | 53.9% | 51.1% | 20.6% | 7.7% | 1.285 | 16.5% |
 | `sirmalloc/ccstatusline` (L1+) | 1.039 | 61.3% | 41.6% | 29.0% | 8.1% | 1.218 | 18.8% |
 | `Magpie (OLS)` (L2) | 0.868 | 61.2% | 48.1% | 13.3% | 5.1% | 0.997 | 40.3% |
 | `Usage-Monitor (1h rolling)` (L2+) | 0.882 | 55.9% | 50.6% | 31.6% | 4.9% | 1.004 | **47.8%** |
 | `Classic Active EWMA` (L2-) | 0.969 | 56.4% | 43.9% | 31.7% | 7.9% | 1.061 | 40.6% |
 | **`antigravity-statusline` (Ours, L3)** | **0.674** | **46.6%** | **67.3%** | **35.3%** | **2.6%** | **0.855** | 41.5% |
+
+> **Source-verification note on Antigravity-native peers**: Audited directly against published packages (`agy-powerline@3.1.2` `src/lib/formatters.js#formatQuotaForecast` implements `Math.floor((remaining * elapsedSeconds) / usedPct)` with `MIN_FORECAST_ELAPSED_SEC = 600` and `usedPct > elapsedPct` alert gating — algebraically identical to L1 linear window forecasting; `antigravity-hud@0.5.3` `src/quota.js` and `weby-homelab/antigravity-cli-statusline` render static remaining `%` and reset countdowns with no burn-rate or ETA engine).
 
 ### Why Single-Metric Leaders Lose Globally (Pareto Optimality)
 
