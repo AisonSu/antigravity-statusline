@@ -1,0 +1,20 @@
+{
+  "id": "dracula-pill",
+  "name": "Dracula Rounded Pill",
+  "extends": "tokyo-night",
+  "caps": ["(", ")"],
+  "powerlineArrows": ["", ""],
+  "customBar": { "fill": "▓", "empty": "░" },
+  "fg": {
+    "muted": "#6272a4",
+    "text": "#f8f8f2",
+    "ok": "#50fa7b",
+    "info": "#8be9fd",
+    "warn": "#f1fa8c",
+    "danger": "#ff5555",
+    "accent": "#ff79c6",
+    "dir": "#bd93f9",
+    "branch": "#8be9fd",
+    "cost": "#ffb86c"
+  }
+}

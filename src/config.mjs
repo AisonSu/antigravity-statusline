@@ -100,6 +100,11 @@ export const DEFAULT_CONFIG = {
   widgetOptions: { ...DEFAULT_WIDGET_OPTIONS },
   titleTemplate: TITLE_PRESETS.default,
   customWidgets: [],
+  plugins: [],
+  caps: null, // optional [left, right] for capsule mode, e.g. ["", ""]
+  powerlineArrows: null, // optional [leftArrow, rightArrow], e.g. ["", ""]
+  customBar: null, // optional { fill, empty } or { steps }
+  customTheme: null, // optional inline theme override { fg: { ... } }
   rateStateFile: DEFAULT_RATE_FILE,
 };
 
@@ -201,7 +206,7 @@ export function loadConfig(configPath = process.env.AGY_STATUSLINE_CONFIG || DEF
     Object.assign(merged, applyPreset(merged, envPreset));
   }
   const envTheme = process.env.AGY_STATUSLINE_THEME?.trim().toLowerCase();
-  if (envTheme && VALID_THEMES.includes(envTheme)) merged.theme = envTheme;
+  if (envTheme) merged.theme = envTheme;
   const envBar = process.env.AGY_STATUSLINE_BAR?.trim().toLowerCase();
   if (envBar && VALID_BAR_STYLES.includes(envBar)) merged.barStyle = envBar;
   const envSep = process.env.AGY_STATUSLINE_SEP?.trim().toLowerCase();
@@ -215,11 +220,12 @@ export function loadConfig(configPath = process.env.AGY_STATUSLINE_CONFIG || DEF
   if (envLang && VALID_LANGUAGES.includes(envLang)) merged.language = envLang;
   else if (!VALID_LANGUAGES.includes(merged.language)) merged.language = DEFAULT_CONFIG.language;
 
-  if (!VALID_THEMES.includes(merged.theme)) merged.theme = 'ansi';
+  if (typeof merged.theme !== 'string' || !merged.theme.trim()) merged.theme = 'ansi';
   if (!VALID_BAR_STYLES.includes(merged.barStyle)) merged.barStyle = 'line';
   if (!VALID_SEPARATORS.includes(merged.separator)) merged.separator = 'dot';
   if (!VALID_LAYOUTS.includes(merged.layout)) merged.layout = 'auto';
   if (!VALID_STYLE_MODES.includes(merged.styleMode)) merged.styleMode = 'plain';
+  if (!Array.isArray(merged.plugins)) merged.plugins = [];
   if (!VALID_COST_SCOPES.includes(merged.widgetOptions.costScope)) {
     merged.widgetOptions.costScope = DEFAULT_WIDGET_OPTIONS.costScope;
   }
@@ -264,7 +270,7 @@ export function serializeConfig(cfg) {
   }
   return {
     preset: VALID_PRESETS.includes(cfg.preset) ? cfg.preset : 'clean',
-    theme: VALID_THEMES.includes(cfg.theme) ? cfg.theme : 'ansi',
+    theme: typeof cfg.theme === 'string' && cfg.theme.trim() ? cfg.theme.trim() : 'ansi',
     barStyle: VALID_BAR_STYLES.includes(cfg.barStyle) ? cfg.barStyle : 'line',
     separator: VALID_SEPARATORS.includes(cfg.separator) ? cfg.separator : 'dot',
     layout: VALID_LAYOUTS.includes(cfg.layout) ? cfg.layout : 'auto',
@@ -280,6 +286,13 @@ export function serializeConfig(cfg) {
     widgetOptions: { ...DEFAULT_WIDGET_OPTIONS, ...(cfg.widgetOptions || {}) },
     titleTemplate: cfg.titleTemplate || TITLE_PRESETS.default,
     ...(Array.isArray(cfg.customWidgets) && cfg.customWidgets.length > 0 ? { customWidgets: cfg.customWidgets } : {}),
+    ...(Array.isArray(cfg.plugins) && cfg.plugins.length > 0 ? { plugins: cfg.plugins } : {}),
+    ...(Array.isArray(cfg.caps) && cfg.caps.length === 2 ? { caps: cfg.caps } : {}),
+    ...(Array.isArray(cfg.powerlineArrows) && cfg.powerlineArrows.length === 2
+      ? { powerlineArrows: cfg.powerlineArrows }
+      : {}),
+    ...(cfg.customBar && typeof cfg.customBar === 'object' ? { customBar: cfg.customBar } : {}),
+    ...(cfg.customTheme && typeof cfg.customTheme === 'object' ? { customTheme: cfg.customTheme } : {}),
   };
 }
 

@@ -10,9 +10,11 @@ import {
 } from './config.mjs';
 import { readTranscriptTelemetry } from './cost-estimator.mjs';
 import { resolveCustomWidgets } from './custom-widgets.mjs';
+import { loadPlugins, loadUserThemes, runPluginWidget } from './plugins.mjs';
 import { evaluateQuotaRates, loadRateStore, resolveResetTiming, saveRateStore } from './rate-engine.mjs';
 import {
   B,
+  DIM,
   getTheme,
   R,
   renderProgressBar,
@@ -21,7 +23,6 @@ import {
   VALID_BAR_STYLES,
   VALID_PRESETS,
   VALID_SEPARATORS,
-  VALID_THEMES,
 } from './themes.mjs';
 import { detectGitDirtyStatus, detectVcsInfo } from './vcs.mjs';
 
@@ -536,7 +537,7 @@ function resolveContextData(ctx) {
   return { usedTokens, compactWindow, pct };
 }
 
-function renderContext(ctxData, theme, barStyle, barLen = 8, colorOverride = '') {
+function renderContext(ctxData, theme, barStyle, barLen = 8, colorOverride = '', customBar = null) {
   const c = theme.fg;
   const { usedTokens, compactWindow, pct } = ctxData;
   const barColor = pct >= 90 ? c.danger : pct >= 60 ? c.warn : colorOverride || c.info;
@@ -547,7 +548,7 @@ function renderContext(ctxData, theme, barStyle, barLen = 8, colorOverride = '')
   const pctStr = pct >= 10 || pct === 0 ? `${Math.round(pct)}%` : `${pct.toFixed(1).replace(/\.0$/, '')}%`;
 
   const nums = `${c.text}${usedStr}${c.muted}/${totalStr}${R} ${pctColor}${pctStr}${R}`;
-  const bar = renderProgressBar(pct, barLen, barStyle, barColor, c.muted);
+  const bar = renderProgressBar(pct, barLen, barStyle, barColor, c.muted, customBar);
   return bar ? `${bar} ${nums}` : nums;
 }
 
@@ -593,6 +594,8 @@ function joinSegments(parts, theme, cfg, side = 'left') {
 
   if (cfg.styleMode === 'powerline') {
     const palette = theme.powerlineBg;
+    const arrows = cfg.powerlineArrows || theme.powerlineArrows || ['', ''];
+    const [leftArrow, rightArrow] = arrows;
     if (side === 'left') {
       let out = '';
       for (let i = 0; i < clean.length; i++) {
@@ -600,7 +603,7 @@ function joinSegments(parts, theme, cfg, side = 'left') {
         const nextPal = i + 1 < clean.length ? palette[(i + 1) % palette.length] : null;
         const text = stripAnsi(clean[i]);
         out += `${pal.bg}${pal.fg} ${text} `;
-        out += nextPal ? `${nextPal.bg}${pal.edge}` : `${R}${pal.edge}${R}`;
+        out += nextPal ? `${nextPal.bg}${pal.edge}${leftArrow}` : `${R}${pal.edge}${leftArrow}${R}`;
       }
       return out;
     }
@@ -609,14 +612,15 @@ function joinSegments(parts, theme, cfg, side = 'left') {
       const pal = palette[(clean.length - 1 - i) % palette.length];
       const prevBg = i > 0 ? palette[(clean.length - i) % palette.length].bg : R;
       const text = stripAnsi(clean[i]);
-      out += `${prevBg}${pal.edge}${pal.bg}${pal.fg} ${text} `;
+      out += `${prevBg}${pal.edge}${rightArrow}${pal.bg}${pal.fg} ${text} `;
     }
     return `${out}${R}`;
   }
 
   if (cfg.styleMode === 'capsule') {
     const m = theme.fg.muted;
-    return clean.map((p) => `${m}[${R}${p}${m}]${R}`).join(' ');
+    const [capL, capR] = cfg.caps || theme.caps || ['[', ']'];
+    return clean.map((p) => `${m}${capL}${R}${p}${m}${capR}${R}`).join(' ');
   }
 
   const rawSep = SEPARATOR_STYLES[cfg.separator] ?? ' · ';
@@ -624,12 +628,12 @@ function joinSegments(parts, theme, cfg, side = 'left') {
   return clean.join(sep);
 }
 
-export function renderStatusLine(data = {}, cfg = loadConfig(), nowMs = Date.now(), externalStore = null) {
-  const theme = getTheme(cfg.theme);
-  const c = theme.fg;
+/**
+ * Computes the canonical telemetry snapshot once (shared by ANSI HUD, plugins, and `--json` headless output).
+ */
+export function collectTelemetrySnapshot(data = {}, cfg = loadConfig(), nowMs = Date.now(), externalStore = null) {
   const dict = I18N[cfg.language] || I18N.zh;
   const enabled = cfg.widgets || {};
-  const wColors = cfg.widgetColors || {};
   const wOpts = cfg.widgetOptions || {};
 
   const currentDir = data.workspace?.current_dir || data.cwd || '';
@@ -644,7 +648,9 @@ export function renderStatusLine(data = {}, cfg = loadConfig(), nowMs = Date.now
       dirLabel = base;
     }
   }
-  const vcsInfo = currentDir ? detectVcsInfo(currentDir, data.vcs?.type || '') : { type: '', branch: '', root: '', isWorktree: false };
+  const vcsInfo = currentDir
+    ? detectVcsInfo(currentDir, data.vcs?.type || '')
+    : { type: '', branch: '', root: '', isWorktree: false };
   const gitDirty =
     enabled.vcs !== false && wOpts.vcsDirty !== false && vcsInfo.type === 'git' && vcsInfo.root && !externalStore
       ? detectGitDirtyStatus(vcsInfo.root, nowMs)
@@ -691,7 +697,6 @@ export function renderStatusLine(data = {}, cfg = loadConfig(), nowMs = Date.now
       ? resolveCustomWidgets(cfg.customWidgets, nowMs)
       : [];
 
-  // Read incremental transcript telemetry only if cost, activity, or duration is enabled
   const needTranscript = enabled.cost !== false || enabled.activity !== false || enabled.duration !== false;
   const telemetry = needTranscript ? readTranscriptTelemetry(data, nowMs) : null;
 
@@ -712,6 +717,149 @@ export function renderStatusLine(data = {}, cfg = loadConfig(), nowMs = Date.now
   const toolCounts = data.activity || telemetry?.toolCounts || null;
   const durationSec =
     typeof data.session_duration_sec === 'number' ? data.session_duration_sec : (telemetry?.durationSec ?? null);
+
+  return {
+    nowMs,
+    dirLabel,
+    vcsInfo,
+    gitDirty,
+    runningSubagents,
+    pendingInput,
+    ctxData,
+    cacheHitRatio,
+    rateRes,
+    quotaItems,
+    customResolved,
+    resolvedCost,
+    toolCounts,
+    durationSec,
+  };
+}
+
+/**
+ * Headless structured telemetry output for `--json` CLI mode and external tools (tmux, Waybar, VS Code, etc.).
+ */
+export function renderStatusLineJson(data = {}, cfg = loadConfig(), nowMs = Date.now(), externalStore = null) {
+  const snap = collectTelemetrySnapshot(data, cfg, nowMs, externalStore);
+  const fiveHItem = snap.quotaItems.find((q) => q.kind === '5h') || null;
+  const weeklyItem = snap.quotaItems.find((q) => q.kind === 'weekly') || null;
+  const formatQuota = (item) =>
+    item
+      ? {
+          remainingPct: item.pct,
+          remainingFraction: item.remFraction,
+          resetSec: item.resetSec,
+          ratePct: item.ratePct,
+          rateUnit: item.rateUnit,
+          etaSec: item.etaSec,
+          etaRange: item.etaRange,
+          willExhaustEarly: Boolean(
+            Number.isFinite(item.etaSec) &&
+              item.etaSec > 0 &&
+              Number.isFinite(item.resetSec) &&
+              item.resetSec > 0 &&
+              item.etaSec < item.resetSec,
+          ),
+        }
+      : null;
+
+  return {
+    timestamp: nowMs,
+    agent: {
+      state: data.tool_confirmation_pending ? 'confirm' : data.agent_state || 'idle',
+      confirmPending: Boolean(data.tool_confirmation_pending),
+      cycleMode: data.cycle_mode || null,
+      name: data.agent?.name || null,
+      runningSubagents: snap.runningSubagents,
+      pendingInputs: snap.pendingInput,
+    },
+    model: {
+      id: data.model?.id || null,
+      displayName: data.model?.display_name || null,
+      effort: data.model?.effort || null,
+    },
+    context: {
+      usedTokens: snap.ctxData.usedTokens,
+      compactWindow: snap.ctxData.compactWindow,
+      usedPct: snap.ctxData.pct,
+    },
+    cache: {
+      hitRatio: snap.cacheHitRatio,
+      cold: Boolean(snap.cacheHitRatio !== null && snap.cacheHitRatio < 0.25 && snap.ctxData.usedTokens >= 80_000),
+    },
+    quota: {
+      fiveH: formatQuota(fiveHItem),
+      weekly: formatQuota(weeklyItem),
+    },
+    cost: snap.resolvedCost,
+    vcs: {
+      dir: snap.dirLabel,
+      type: snap.vcsInfo.type || null,
+      branch: snap.vcsInfo.branch || null,
+      isWorktree: Boolean(snap.vcsInfo.isWorktree),
+      dirty: snap.gitDirty,
+    },
+    activity: snap.toolCounts,
+    durationSec: snap.durationSec,
+  };
+}
+
+export function renderStatusLine(
+  data = {},
+  cfg = loadConfig(),
+  nowMs = Date.now(),
+  externalStore = null,
+  pluginWidgets = null,
+) {
+  const theme = getTheme(cfg.theme, cfg.customTheme);
+  const c = theme.fg;
+  const enabled = cfg.widgets || {};
+  const wColors = cfg.widgetColors || {};
+  const wOpts = cfg.widgetOptions || {};
+  const customBar = cfg.customBar || theme.customBar || null;
+
+  const snap = collectTelemetrySnapshot(data, cfg, nowMs, externalStore);
+  const {
+    dirLabel,
+    vcsInfo,
+    gitDirty,
+    pendingInput,
+    ctxData,
+    cacheHitRatio,
+    quotaItems,
+    customResolved,
+    resolvedCost,
+    toolCounts,
+    durationSec,
+  } = snap;
+
+  // Lazy plugin context object constructed only if a plugin widget is invoked
+  let pluginCtx = null;
+  const getPluginCtx = () => {
+    if (!pluginCtx) {
+      pluginCtx = {
+        data,
+        context: ctxData,
+        cache: {
+          hitRatio: cacheHitRatio,
+          cold: Boolean(cacheHitRatio !== null && cacheHitRatio < 0.25 && ctxData.usedTokens >= 80_000),
+        },
+        quota: {
+          fiveH: quotaItems.find((q) => q.kind === '5h') || null,
+          weekly: quotaItems.find((q) => q.kind === 'weekly') || null,
+        },
+        rate: snap.rateRes,
+        cost: resolvedCost,
+        vcs: { dir: dirLabel, ...vcsInfo, dirty: gitDirty },
+        activity: toolCounts,
+        durationSec,
+        theme,
+        lang: cfg.language,
+        ansi: { R, B, DIM, resolveColor, renderProgressBar, formatDuration, displayWidth },
+      };
+    }
+    return pluginCtx;
+  };
 
   const renderWidget = (name, opt) => {
     if (!name) return '';
@@ -742,7 +890,7 @@ export function renderStatusLine(data = {}, cfg = loadConfig(), nowMs = Date.now
       case 'vcs':
         return wrapBold(renderVcs(dirLabel, vcsInfo, gitDirty, theme, opt.maxVcs, colOverride));
       case 'context':
-        return wrapBold(renderContext(ctxData, theme, cfg.barStyle, opt.barLen, colOverride));
+        return wrapBold(renderContext(ctxData, theme, cfg.barStyle, opt.barLen, colOverride, customBar));
       case 'cache':
         return wrapBold(formatCacheHealth(cacheHitRatio, ctxData.usedTokens, theme, cfg.language, opt.compactBadges));
       case 'quota': {
@@ -797,8 +945,22 @@ export function renderStatusLine(data = {}, cfg = loadConfig(), nowMs = Date.now
             .join(' '),
         );
       }
-      default:
+      default: {
+        // Plugin widget lookup: supports both `myWidget` and `plugin:myWidget`
+        if (pluginWidgets && typeof pluginWidgets === 'object') {
+          const pid = name.startsWith('plugin:') ? name.slice(7) : name;
+          const pDef = pluginWidgets[pid];
+          if (pDef) {
+            const fidelity = opt.barLen >= 8 ? 'full' : opt.compactBadges && opt.dropSuffix ? 'micro' : 'compact';
+            const res = runPluginWidget(pDef, getPluginCtx(), { ...opt, fidelity, lang: cfg.language });
+            if (!res || !res.text) return '';
+            const col = colOverride || resolveColor(res.color, theme) || (res.urgency === 'danger' ? c.danger : res.urgency === 'warn' ? c.warn : '');
+            const boldPrefix = res.urgency === 'danger' ? B : '';
+            return wrapBold(col ? `${col}${boldPrefix}${res.text}${R}` : res.text);
+          }
+        }
         return '';
+      }
     }
   };
 
@@ -885,12 +1047,13 @@ function parseCliArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const next = () => argv[++i];
-    if (arg === '--preset' && argv[i + 1]) {
+    if (arg === '--json') {
+      overrides.json = true;
+    } else if (arg === '--preset' && argv[i + 1]) {
       const p = next().toLowerCase();
       if (VALID_PRESETS.includes(p)) overrides.preset = p;
     } else if (arg === '--theme' && argv[i + 1]) {
-      const t = next().toLowerCase();
-      if (VALID_THEMES.includes(t)) overrides.theme = t;
+      overrides.theme = next().toLowerCase();
     } else if (arg === '--bar' && argv[i + 1]) {
       const b = next().toLowerCase();
       if (VALID_BAR_STYLES.includes(b)) overrides.barStyle = b;
@@ -924,11 +1087,21 @@ export async function runStatusLineCli(argv = process.argv.slice(2)) {
       data = {};
     }
   }
+  loadUserThemes();
   let cfg = loadConfig();
   const cli = parseCliArgs(argv);
+  const asJson = Boolean(cli.json);
+  delete cli.json;
   if (cli.preset) cfg = applyPreset(cfg, cli.preset);
   cfg = { ...cfg, ...cli };
-  process.stdout.write(renderStatusLine(data, cfg));
+
+  if (asJson) {
+    process.stdout.write(`${JSON.stringify(renderStatusLineJson(data, cfg), null, 2)}\n`);
+    return;
+  }
+
+  const { widgets: pluginWidgets } = await loadPlugins(cfg);
+  process.stdout.write(renderStatusLine(data, cfg, Date.now(), null, pluginWidgets));
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));

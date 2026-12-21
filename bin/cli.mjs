@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Unified CLI entry point for `npx agy-statusline` and direct command usage.
+// Unified CLI entry point for `npx antigravity-statusline` and direct command usage.
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,17 +31,18 @@ if (cmd === 'doctor') {
 } else if (cmd === 'render') {
   await runStatusLineCli(args.slice(1));
 } else if (args.includes('-h') || args.includes('--help')) {
-  console.log(`agy-statusline — Adaptive Terminal HUD & First-Principles Quota Engine for Google Antigravity CLI
+  console.log(`antigravity-statusline — Adaptive Terminal HUD & First-Principles Quota Engine for Google Antigravity CLI
 
 Usage:
-  agy-statusline                  Open interactive live-preview TUI (or render when stdin is piped)
-  agy-statusline config [flags]   Open TUI or apply CLI setup flags (--preset, --theme, --mode, ...)
-  agy-statusline doctor           Run environment, settings.json, and render latency diagnostics
-  agy-statusline preview [flags]  Preview presets, themes, bars, and TUI frames
-  agy-statusline benchmark        Run 30-day head-to-head quota rate benchmarks (--synthetic supported)
-  agy-statusline title            Render dynamic terminal title from stdin JSON`);
-} else if (!process.stdin.isTTY) {
-  // Fast path when invoked by agy with piped stdin JSON
+  antigravity-statusline                  Open interactive live-preview TUI (or render when stdin is piped)
+  antigravity-statusline render [--json]  Render ANSI status line or headless JSON telemetry from stdin
+  antigravity-statusline config [flags]   Open TUI or apply CLI setup flags (--preset, --theme, --mode, ...)
+  antigravity-statusline doctor           Run environment, settings.json, and render latency diagnostics
+  antigravity-statusline preview [flags]  Preview presets, themes, bars, and TUI frames
+  antigravity-statusline benchmark        Run 30-day head-to-head quota rate benchmarks (--synthetic supported)
+  antigravity-statusline title            Render dynamic terminal title from stdin JSON`);
+} else if (!process.stdin.isTTY || args.includes('--json')) {
+  // Fast path when invoked by agy with piped stdin JSON, or headless `--json`
   await runStatusLineCli(args);
 } else {
   // Interactive terminal with no subcommand -> launch setup / live TUI configurator

@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import test from 'node:test';
 import { applyPreset, DEFAULT_CONFIG, TITLE_PRESETS } from '../src/config.mjs';
 import { runDoctorChecks } from '../src/doctor.mjs';
-import { displayWidth, renderStatusLine, stripAnsi } from '../src/statusline.mjs';
+import { loadPlugins, loadUserThemes } from '../src/plugins.mjs';
+import { isEphemeralCachePath } from '../src/setup.mjs';
+import { displayWidth, renderStatusLine, renderStatusLineJson, stripAnsi } from '../src/statusline.mjs';
 import { VALID_BAR_STYLES, VALID_PRESETS, VALID_THEMES } from '../src/themes.mjs';
 import { renderTitle } from '../src/title.mjs';
 import {
@@ -343,4 +346,67 @@ test('doctor: runs environment and live render smoke checks cleanly', () => {
   assert.ok(results.some((r) => r.name === 'Node.js' && r.level === 'ok'));
   assert.ok(results.some((r) => r.name === 'Render smoke test' && r.level === 'ok'));
   assert.ok(stripAnsi(rendered).trim().length > 10);
+});
+
+test('extensibility: loads JS plugins, fault-isolates broken widgets, custom JSON themes & glyphs', async () => {
+  const loadedThemes = loadUserThemes(path.resolve('examples/themes'));
+  assert.ok(loadedThemes.includes('dracula-pill'));
+
+  const { widgets, loadedIds, errors } = await loadPlugins(
+    { plugins: [path.resolve('examples/plugins/sys-info.mjs')], autoLoadPlugins: false },
+    path.resolve('examples/plugins'),
+  );
+  assert.deepEqual(errors, []);
+  assert.ok(loadedIds.includes('sys-info'));
+  assert.ok(typeof widgets.mem?.render === 'function');
+
+  // Inject a deliberately crashing widget to prove fault isolation
+  widgets.broken = {
+    id: 'broken',
+    render() {
+      throw new Error('boom');
+    },
+  };
+
+  const cfg = {
+    ...DEFAULT_CONFIG,
+    theme: 'dracula-pill',
+    styleMode: 'capsule',
+    layout: 'custom',
+    rows: [{ left: ['state', 'mem', 'broken'], right: ['context', 'branchGuard'] }],
+  };
+  const raw = renderStatusLine(samplePayload, cfg, now, makeStore(), widgets);
+  const plain = stripAnsi(raw);
+  assert.match(plain, /RAM \d+%/);
+  assert.match(plain, /MAIN/);
+  assert.match(plain, /\(● /); // custom caps ["(", ")"] from dracula-pill.json
+  assert.match(plain, /▓|░/); // customBar from dracula-pill.json
+});
+
+test('headless: renderStatusLineJson emits structured telemetry snapshot', () => {
+  const snap = renderStatusLineJson(
+    {
+      ...samplePayload,
+      cost: { total_usd: 4.2, today_usd: 15.5, estimated: true },
+      activity: { edit: 3, run: 2 },
+      session_duration_sec: 1200,
+    },
+    { ...DEFAULT_CONFIG, widgets: { ...DEFAULT_CONFIG.widgets, cost: true, activity: true, duration: true } },
+    now,
+    makeStore(10, 12),
+  );
+  assert.equal(snap.agent.state, 'idle');
+  assert.equal(snap.context.usedPct, 24);
+  assert.equal(snap.quota.fiveH.remainingPct, 77);
+  assert.equal(snap.quota.weekly.remainingPct, 57);
+  assert.ok(snap.quota.fiveH.ratePct > 0);
+  assert.equal(snap.cost.total_usd, 4.2);
+  assert.equal(snap.activity.edit, 3);
+  assert.equal(snap.durationSec, 1200);
+});
+
+test('setup: detects ephemeral npx/dlx/bunx cache paths vs permanent local clones', () => {
+  assert.equal(isEphemeralCachePath('C:\\Users\\foo\\AppData\\Local\\npm-cache\\_npx\\123\\node_modules\\agy-statusline\\src'), true);
+  assert.equal(isEphemeralCachePath('/home/u/.npm/_npx/abc/node_modules/agy-statusline/src'), true);
+  assert.equal(isEphemeralCachePath('D:\\code\\agy-statusline\\src'), false);
 });

@@ -18,6 +18,13 @@ export function hexToFg(hex) {
   return fgRgb((n >> 16) & 255, (n >> 8) & 255, n & 255);
 }
 
+export function hexToBg(hex) {
+  const m = String(hex || '').trim().match(/^#?([0-9a-fA-F]{6})$/);
+  if (!m) return '';
+  const n = parseInt(m[1], 16);
+  return bgRgb((n >> 16) & 255, (n >> 8) & 255, n & 255);
+}
+
 export const WIDGET_COLOR_CHOICES = [
   '', // theme default
   'ok',
@@ -199,6 +206,55 @@ export const THEMES = {
 
 export const VALID_THEMES = Object.keys(THEMES);
 
+function normalizeThemeColor(val, isBg = false) {
+  if (typeof val !== 'string' || !val.trim()) return '';
+  if (val.startsWith('\x1b[')) return val;
+  return isBg ? hexToBg(val) : hexToFg(val);
+}
+
+/**
+ * Registers a custom JSON or plugin theme (supports `#RRGGBB` hex or raw ANSI escapes).
+ * Missing slots inherit cleanly from `THEMES['tokyo-night']`.
+ */
+export function registerCustomTheme(id, def) {
+  if (!id || !def || typeof def !== 'object') return false;
+  const base = THEMES[def.extends] || THEMES['tokyo-night'];
+  const fg = { ...base.fg };
+  if (def.fg && typeof def.fg === 'object') {
+    for (const [k, v] of Object.entries(def.fg)) {
+      const resolved = normalizeThemeColor(v, false);
+      if (resolved) fg[k] = resolved;
+    }
+  }
+  let powerlineBg = base.powerlineBg;
+  if (Array.isArray(def.powerlineBg) && def.powerlineBg.length > 0) {
+    const mapped = def.powerlineBg
+      .map((slot) => {
+        if (!slot || typeof slot !== 'object') return null;
+        const bg = normalizeThemeColor(slot.bg, true);
+        const fgc = normalizeThemeColor(slot.fg, false);
+        const edge = normalizeThemeColor(slot.edge || slot.bg, false);
+        return bg && fgc && edge ? { bg, fg: fgc, edge } : null;
+      })
+      .filter(Boolean);
+    if (mapped.length > 0) powerlineBg = mapped;
+  }
+  THEMES[id] = {
+    name: typeof def.name === 'string' && def.name.trim() ? def.name.trim() : id,
+    fg,
+    powerlineBg,
+    ...(Array.isArray(def.caps) && def.caps.length === 2 ? { caps: def.caps } : {}),
+    ...(Array.isArray(def.powerlineArrows) && def.powerlineArrows.length === 2 ? { powerlineArrows: def.powerlineArrows } : {}),
+    ...(def.customBar && typeof def.customBar === 'object' ? { customBar: def.customBar } : {}),
+  };
+  if (!VALID_THEMES.includes(id)) VALID_THEMES.push(id);
+  return true;
+}
+
+export function listThemeIds() {
+  return Object.keys(THEMES);
+}
+
 export const BAR_STYLES = {
   line: { fill: '━', empty: '─' },
   block: { fill: '█', empty: '░' },
@@ -309,12 +365,31 @@ export const PRESETS = {
 
 export const VALID_PRESETS = Object.keys(PRESETS);
 
-export function getTheme(name) {
-  return THEMES[name] || THEMES.ansi;
+export function getTheme(name, inlineOverride = null) {
+  const base = THEMES[name] || THEMES.ansi;
+  if (!inlineOverride || typeof inlineOverride !== 'object') return base;
+  const fg = { ...base.fg };
+  if (inlineOverride.fg && typeof inlineOverride.fg === 'object') {
+    for (const [k, v] of Object.entries(inlineOverride.fg)) {
+      const resolved = normalizeThemeColor(v, false);
+      if (resolved) fg[k] = resolved;
+    }
+  }
+  return {
+    ...base,
+    fg,
+    ...(Array.isArray(inlineOverride.caps) && inlineOverride.caps.length === 2 ? { caps: inlineOverride.caps } : {}),
+    ...(Array.isArray(inlineOverride.powerlineArrows) && inlineOverride.powerlineArrows.length === 2
+      ? { powerlineArrows: inlineOverride.powerlineArrows }
+      : {}),
+    ...(inlineOverride.customBar && typeof inlineOverride.customBar === 'object'
+      ? { customBar: inlineOverride.customBar }
+      : {}),
+  };
 }
 
-export function renderProgressBar(pct, len, barStyle = 'line', fillColor = '', emptyColor = '') {
-  const style = BAR_STYLES[barStyle];
+export function renderProgressBar(pct, len, barStyle = 'line', fillColor = '', emptyColor = '', customBar = null) {
+  const style = customBar && (customBar.fill || customBar.steps) ? customBar : BAR_STYLES[barStyle];
   if (!style || len <= 0) return '';
   const clamped = Math.max(0, Math.min(100, pct));
 
