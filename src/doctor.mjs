@@ -103,7 +103,7 @@ export function runDoctorChecks() {
 
 export function printDoctorReport() {
   const { results, rendered } = runDoctorChecks();
-  console.log(`\n${CYAN}${B}agy-statusline doctor${R}\n`);
+  console.log(`\n${CYAN}${B}antigravity-statusline doctor${R}\n`);
   let hasFail = false;
   for (const r of results) {
     const icon = r.level === 'ok' ? `${GREEN}✔${R}` : r.level === 'warn' ? `${YELLOW}⚠${R}` : `${RED}✖${R}`;

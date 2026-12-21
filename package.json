@@ -1,16 +1,42 @@
 {
-  "name": "agy-statusline",
+  "name": "antigravity-statusline",
   "version": "0.1.0",
-  "description": "Adaptive, zero-dependency terminal HUD, visual multi-row layout designer, dynamic title, and first-principles quota rate engine for Google Antigravity CLI (agy).",
+  "description": "Adaptive, zero-dependency terminal HUD, visual multi-row layout designer, extensible plugin/theme kernel, dynamic title, and first-principles quota rate engine for Google Antigravity CLI (agy).",
   "type": "module",
+  "author": "AisonSu <aisonsu@outlook.com> (https://github.com/AisonSu)",
   "license": "LicenseRef-MITNC-1.0-Strict",
+  "homepage": "https://github.com/AisonSu/antigravity-statusline#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AisonSu/antigravity-statusline.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AisonSu/antigravity-statusline/issues"
+  },
   "engines": {
     "node": ">=18.0.0"
   },
+  "files": [
+    "bin/",
+    "src/",
+    "examples/",
+    "LICENSE",
+    "CLAUDE.md",
+    "README.md",
+    "README.zh-CN.md"
+  ],
+  "exports": {
+    ".": "./src/statusline.mjs",
+    "./statusline": "./src/statusline.mjs",
+    "./rate-engine": "./src/rate-engine.mjs",
+    "./themes": "./src/themes.mjs",
+    "./config": "./src/config.mjs",
+    "./plugins": "./src/plugins.mjs"
+  },
   "bin": {
-    "agy-statusline": "./bin/cli.mjs",
-    "agy-title": "./src/title.mjs",
-    "agy-statusline-setup": "./src/setup.mjs"
+    "antigravity-statusline": "./bin/cli.mjs",
+    "antigravity-title": "./src/title.mjs",
+    "antigravity-statusline-setup": "./src/setup.mjs"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
@@ -28,6 +54,7 @@
     "tui",
     "terminal",
     "hud",
-    "quota"
+    "quota",
+    "plugins"
   ]
 }

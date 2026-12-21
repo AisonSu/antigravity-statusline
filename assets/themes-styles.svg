@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 388" width="920" height="388" role="img" aria-label="antigravity-statusline visual gallery of presets, themes, and dynamic tab titles">
+  <defs>
+    <linearGradient id="galBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#10121c"/>
+      <stop offset="100%" stop-color="#161926"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="2" y="2" width="916" height="384" rx="14" fill="url(#galBg)" stroke="#2f354d" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="26" y="33" fill="#c0caf5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700">Visual Styles, Built-In Themes &amp; Dynamic Tab Titles</text>
+  <text x="894" y="33" text-anchor="end" fill="#bb9af7" font-family="'JetBrains Mono', Consolas, monospace" font-size="11">5 presets · 7 themes · 6 bars · custom JSON packs</text>
+  <line x1="24" y1="47" x2="896" y2="47" stroke="#24293d" stroke-width="1"/>
+
+  <!-- 1. CLEAN (Tokyo Night) -->
+  <g transform="translate(24, 60)">
+    <text x="2" y="13" fill="#7dcfff" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700">CLEAN</text>
+    <text x="52" y="13" fill="#565f89" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5">Tokyo Night · Balanced 1-line flex HUD</text>
+    <rect x="0" y="20" width="872" height="34" rx="7" fill="#0b0d14" stroke="#262c42"/>
+    <circle cx="18" cy="37" r="3.6" fill="#9ece6a"/>
+    <text x="28" y="40.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.2"><tspan fill="#9ece6a" font-weight="700">READY</tspan><tspan fill="#414868"> · </tspan><tspan fill="#bb9af7">Gemini 4 Neon (High)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#e0af68">auto</tspan><tspan fill="#414868"> · </tspan><tspan fill="#7aa2f7">my-workspace</tspan><tspan fill="#7dcfff">(main</tspan><tspan fill="#e0af68">*</tspan><tspan fill="#9ece6a">↑1</tspan><tspan fill="#7dcfff">)</tspan></text>
+    <rect x="424" y="35.5" width="40" height="3.2" rx="1.6" fill="#2e344e"/>
+    <rect x="424" y="35.5" width="10" height="3.2" rx="1.6" fill="#7dcfff"/>
+    <text x="858" y="40.5" text-anchor="end" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.2"><tspan fill="#c0caf5">189</tspan><tspan fill="#565f89">/788K </tspan><tspan fill="#7dcfff">24%</tspan><tspan fill="#414868"> │ </tspan><tspan fill="#565f89">cache </tspan><tspan fill="#9ece6a">95%</tspan><tspan fill="#414868"> · </tspan><tspan fill="#565f89">5h </tspan><tspan fill="#9ece6a" font-weight="700">77%</tspan><tspan fill="#565f89">(2.6h·</tspan><tspan fill="#c0caf5">8.6%/h</tspan><tspan fill="#565f89">)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#565f89">7d </tspan><tspan fill="#9ece6a" font-weight="700">57%</tspan><tspan fill="#565f89">(3.3d·</tspan><tspan fill="#c0caf5">12%/d</tspan><tspan fill="#565f89">)</tspan></text>
+  </g>
+
+  <!-- 2. POWERLINE (True vector arrows!) -->
+  <g transform="translate(24, 124)">
+    <text x="2" y="13" fill="#bb9af7" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700">POWERLINE</text>
+    <text x="78" y="13" fill="#565f89" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5">Catppuccin Mocha · Segmented arrows (customizable glyphs)</text>
+    <rect x="0" y="20" width="872" height="34" rx="7" fill="#0b0d14" stroke="#262c42"/>
+
+    <!-- Left powerline segments -->
+    <rect x="10" y="26" width="70" height="22" rx="3" fill="#a6e3a1"/>
+    <text x="45" y="40.5" text-anchor="middle" fill="#1e1e2e" font-family="'JetBrains Mono', Consolas, monospace" font-size="10" font-weight="700">● WORK</text>
+    <polygon points="80,26 90,37 80,48" fill="#a6e3a1"/>
+
+    <polygon points="80,26 90,37 80,48 90,48 90,26" fill="#cba6f7"/>
+    <rect x="90" y="26" width="132" height="22" fill="#cba6f7"/>
+    <text x="156" y="40.5" text-anchor="middle" fill="#1e1e2e" font-family="'JetBrains Mono', Consolas, monospace" font-size="10" font-weight="700">Gemini 4 Neon (H)</text>
+    <polygon points="222,26 232,37 222,48" fill="#cba6f7"/>
+
+    <polygon points="222,26 232,37 222,48 232,48 232,26" fill="#89b4fa"/>
+    <rect x="232" y="26" width="128" height="22" fill="#89b4fa"/>
+    <text x="296" y="40.5" text-anchor="middle" fill="#1e1e2e" font-family="'JetBrains Mono', Consolas, monospace" font-size="10" font-weight="700">my-workspace(main)</text>
+    <polygon points="360,26 370,37 360,48" fill="#89b4fa"/>
+
+    <!-- Right powerline segments -->
+    <polygon points="502,37 512,26 512,48" fill="#313244"/>
+    <rect x="512" y="26" width="126" height="22" fill="#313244"/>
+    <text x="575" y="40.5" text-anchor="middle" fill="#cdd6f4" font-family="'JetBrains Mono', Consolas, monospace" font-size="10">310/795K 39%</text>
+
+    <polygon points="628,37 638,26 638,48" fill="#45475a"/>
+    <rect x="638" y="26" width="224" height="22" rx="3" fill="#45475a"/>
+    <text x="750" y="40.5" text-anchor="middle" fill="#cdd6f4" font-family="'JetBrains Mono', Consolas, monospace" font-size="10">5h 62%(24%/h) · 7d 48%(16%/d)</text>
+  </g>
+
+  <!-- 3. CAPSULE + OKABE-ITO COLORBLIND SAFE -->
+  <g transform="translate(24, 188)">
+    <text x="2" y="13" fill="#56b4e9" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700">CAPSULE</text>
+    <text x="64" y="13" fill="#565f89" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5">Okabe-Ito Colorblind-Safe · Bracketed HUD pills + custom caps</text>
+    <rect x="0" y="20" width="872" height="34" rx="7" fill="#0b0d14" stroke="#262c42"/>
+
+    <g font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10">
+      <rect x="10" y="26" width="68" height="22" rx="5" fill="#131824" stroke="#313a4e"/>
+      <text x="44" y="40.5" text-anchor="middle" fill="#009e73" font-weight="700">● TOOL </text>
+
+      <rect x="84" y="26" width="114" height="22" rx="5" fill="#131824" stroke="#313a4e"/>
+      <text x="141" y="40.5" text-anchor="middle" fill="#cc79a7">Neon (XHigh)</text>
+
+      <rect x="204" y="26" width="46" height="22" rx="5" fill="#131824" stroke="#313a4e"/>
+      <text x="227" y="40.5" text-anchor="middle" fill="#56b4e9" font-weight="700">NOR</text>
+
+      <rect x="256" y="26" width="128" height="22" rx="5" fill="#131824" stroke="#313a4e"/>
+      <text x="320" y="40.5" text-anchor="middle"><tspan fill="#56b4e9">my-app</tspan><tspan fill="#8a929e">(</tspan><tspan fill="#f0e442">feat/ui</tspan><tspan fill="#8a929e">)</tspan></text>
+
+      <rect x="442" y="26" width="114" height="22" rx="5" fill="#131824" stroke="#313a4e"/>
+      <text x="499" y="40.5" text-anchor="middle"><tspan fill="#e69f00">⣿⣶</tspan><tspan fill="#8a929e">⣀⠀</tspan><tspan fill="#ecf0f4"> 512K </tspan><tspan fill="#e69f00">65%</tspan></text>
+
+      <rect x="562" y="26" width="66" height="22" rx="5" fill="#2b1712" stroke="#d55e00"/>
+      <text x="595" y="40.5" text-anchor="middle" fill="#d55e00" font-weight="700">COLD!</text>
+
+      <rect x="634" y="26" width="154" height="22" rx="5" fill="#131824" stroke="#313a4e"/>
+      <text x="711" y="40.5" text-anchor="middle"><tspan fill="#8a929e">5h </tspan><tspan fill="#e69f00" font-weight="700">38%</tspan><tspan fill="#8a929e">(3h·</tspan><tspan fill="#d55e00">29%/h</tspan><tspan fill="#8a929e">)</tspan></text>
+
+      <rect x="794" y="26" width="68" height="22" rx="5" fill="#131824" stroke="#313a4e"/>
+      <text x="828" y="40.5" text-anchor="middle" fill="#e69f00">~$24.5</text>
+    </g>
+  </g>
+
+  <!-- 4. HUD-2LINE + DYNAMIC TAB TITLES -->
+  <g transform="translate(24, 252)">
+    <text x="2" y="13" fill="#9ece6a" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700">HUD-2LINE</text>
+    <text x="78" y="13" fill="#565f89" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5">Dedicated 2-Row Telemetry Cockpit + Live Cost Rollups</text>
+    <rect x="0" y="20" width="530" height="58" rx="7" fill="#0b0d14" stroke="#262c42"/>
+    <circle cx="16" cy="39" r="3.4" fill="#7dcfff"/>
+    <text x="26" y="42.5" font-family="'JetBrains Mono', Consolas, monospace" font-size="10"><tspan fill="#7dcfff" font-weight="700">WORK </tspan><tspan fill="#414868"> · </tspan><tspan fill="#bb9af7">Gemini 4 Neon (High)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#e0af68">auto</tspan></text>
+    <text x="518" y="42.5" text-anchor="end" font-family="'JetBrains Mono', Consolas, monospace" font-size="10"><tspan fill="#7aa2f7">code/my-app</tspan><tspan fill="#7dcfff">(main</tspan><tspan fill="#e0af68">*</tspan><tspan fill="#7dcfff">)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#7dcfff">edit×6·run×4</tspan></text>
+
+    <rect x="14" y="59" width="38" height="3.2" rx="1.6" fill="#2e344e"/>
+    <rect x="14" y="59" width="15" height="3.2" rx="1.6" fill="#7dcfff"/>
+    <text x="58" y="63.5" font-family="'JetBrains Mono', Consolas, monospace" font-size="10"><tspan fill="#c0caf5">290</tspan><tspan fill="#565f89">/788K </tspan><tspan fill="#7dcfff">37%</tspan><tspan fill="#414868"> · </tspan><tspan fill="#565f89">cache </tspan><tspan fill="#9ece6a">96%</tspan></text>
+    <text x="518" y="63.5" text-anchor="end" font-family="'JetBrains Mono', Consolas, monospace" font-size="10"><tspan fill="#565f89">5h </tspan><tspan fill="#9ece6a" font-weight="700">74%</tspan><tspan fill="#565f89">(3.1h·</tspan><tspan fill="#c0caf5">9%/h</tspan><tspan fill="#565f89">)</tspan><tspan fill="#414868"> · </tspan><tspan fill="#ff9e64">~$12.4</tspan><tspan fill="#565f89">(day $46)</tspan></text>
+
+    <!-- Dynamic Tab Title Box -->
+    <text x="548" y="13" fill="#e0af68" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="700">DYNAMIC TAB TITLES</text>
+    <rect x="546" y="20" width="326" height="58" rx="7" fill="#0b0d14" stroke="#262c42"/>
+    <g font-family="'JetBrains Mono', Consolas, monospace" font-size="10">
+      <rect x="556" y="27" width="150" height="20" rx="5" fill="#1a1f32" stroke="#2e3652"/>
+      <circle cx="567" cy="37" r="3.5" fill="#9ece6a"/>
+      <text x="576" y="40.5" fill="#c0caf5">my-app · Ready</text>
+
+      <rect x="712" y="27" width="150" height="20" rx="5" fill="#2b2114" stroke="#664d24"/>
+      <circle cx="723" cy="37" r="3.5" fill="#e0af68"/>
+      <text x="732" y="40.5" fill="#e0af68" font-weight="700">Confirm! my-app</text>
+
+      <rect x="556" y="51" width="150" height="20" rx="5" fill="#162130" stroke="#27405c"/>
+      <circle cx="567" cy="61" r="3.5" fill="#7dcfff"/>
+      <text x="576" y="64.5" fill="#7dcfff">my-app (42%) · Fix</text>
+
+      <rect x="712" y="51" width="150" height="20" rx="5" fill="#2a161c" stroke="#6b2b3a"/>
+      <circle cx="723" cy="61" r="3.5" fill="#f7768e"/>
+      <text x="732" y="64.5" fill="#f7768e" font-weight="700">Error! my-app</text>
+    </g>
+  </g>
+
+  <!-- Footer palette strip -->
+  <g transform="translate(26, 350)" font-family="'JetBrains Mono', Consolas, monospace" font-size="10">
+    <text x="0" y="14" fill="#565f89">Themes:</text>
+    <circle cx="62" cy="10" r="4" fill="#7dcfff"/><text x="71" y="14" fill="#a9b1d6">tokyo-night</text>
+    <circle cx="160" cy="10" r="4" fill="#cba6f7"/><text x="169" y="14" fill="#a9b1d6">catppuccin</text>
+    <circle cx="252" cy="10" r="4" fill="#fabd2f"/><text x="261" y="14" fill="#a9b1d6">gruvbox</text>
+    <circle cx="326" cy="10" r="4" fill="#88c0d0"/><text x="335" y="14" fill="#a9b1d6">nord</text>
+    <circle cx="380" cy="10" r="4" fill="#009e73"/><text x="389" y="14" fill="#a9b1d6">colorblind</text>
+    <circle cx="470" cy="10" r="4" fill="#9ece6a"/><text x="479" y="14" fill="#a9b1d6">ansi</text>
+    <circle cx="520" cy="10" r="4" fill="#a9b1d6"/><text x="529" y="14" fill="#a9b1d6">monochrome</text>
+    <text x="868" y="14" text-anchor="end" fill="#7dcfff">+ custom *.json packs</text>
+  </g>
+</svg>

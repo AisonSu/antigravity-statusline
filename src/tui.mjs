@@ -39,7 +39,7 @@ const TITLE_KEYS = Object.keys(TITLE_PRESETS);
 
 const UI_TEXT = {
   zh: {
-    header: 'agy-statusline · 交互式实时配置器',
+    header: 'antigravity-statusline · 交互式实时配置器',
     headerTag: '(零依赖原生 TUI)',
     scene: '预览场景 [p]',
     tabTitle: '标签页标题',
@@ -80,7 +80,7 @@ const UI_TEXT = {
     resetMsg: '已恢复默认配置（按 s 保存生效）。',
   },
   en: {
-    header: 'agy-statusline · Interactive Configurator',
+    header: 'antigravity-statusline · Interactive Configurator',
     headerTag: '(0-dependency live TUI)',
     scene: 'Preview Scene [p]',
     tabTitle: 'Tab Title',

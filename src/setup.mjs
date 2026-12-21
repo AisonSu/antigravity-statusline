@@ -16,16 +16,52 @@ import {
   VALID_QUOTA_MODES,
   VALID_VCS_PATH_STYLES,
 } from './config.mjs';
-import { VALID_BAR_STYLES, VALID_PRESETS, VALID_SEPARATORS, VALID_THEMES } from './themes.mjs';
+import { loadUserThemes } from './plugins.mjs';
+import { listThemeIds, VALID_BAR_STYLES, VALID_PRESETS, VALID_SEPARATORS } from './themes.mjs';
 import { runInteractiveTui } from './tui.mjs';
 
 const SRC_DIR = path.dirname(fileURLToPath(import.meta.url));
-const STATUSLINE_SCRIPT = path.join(SRC_DIR, 'statusline.mjs').replace(/\\/g, '/');
-const TITLE_SCRIPT = path.join(SRC_DIR, 'title.mjs').replace(/\\/g, '/');
 const SETTINGS_FILE = path.join(DEFAULT_AGY_DIR, 'settings.json');
+const INSTALLED_RUNTIME_DIR = path.join(DEFAULT_AGY_DIR, 'antigravity-statusline');
 
 function formatNodeCommand(scriptPath) {
   return /\s/.test(scriptPath) ? `node "${scriptPath}"` : `node ${scriptPath}`;
+}
+
+export function isEphemeralCachePath(dirPath) {
+  const norm = String(dirPath || '').replace(/\\/g, '/').toLowerCase();
+  return (
+    norm.includes('/_npx/') ||
+    norm.includes('/npm-cache/') ||
+    norm.includes('/pnpm/dlx/') ||
+    norm.includes('/bunx-') ||
+    norm.includes('/.npm/_npx/')
+  );
+}
+
+function mirrorRuntimeToHome(srcDir, targetDir = INSTALLED_RUNTIME_DIR) {
+  const targetSrc = path.join(targetDir, 'src');
+  fs.mkdirSync(targetSrc, { recursive: true });
+  for (const file of fs.readdirSync(srcDir)) {
+    if (!file.endsWith('.mjs')) continue;
+    fs.copyFileSync(path.join(srcDir, file), path.join(targetSrc, file));
+  }
+  fs.writeFileSync(
+    path.join(targetDir, 'package.json'),
+    `${JSON.stringify({ name: 'antigravity-statusline-runtime', private: true, type: 'module' }, null, 2)}\n`,
+    'utf8',
+  );
+  return targetSrc;
+}
+
+function resolveRuntimeScripts(forceCopy = false) {
+  const shouldMirror = forceCopy || isEphemeralCachePath(SRC_DIR);
+  const runtimeSrcDir = shouldMirror ? mirrorRuntimeToHome(SRC_DIR) : SRC_DIR;
+  return {
+    mirrored: shouldMirror,
+    statuslineScript: path.join(runtimeSrcDir, 'statusline.mjs').replace(/\\/g, '/'),
+    titleScript: path.join(runtimeSrcDir, 'title.mjs').replace(/\\/g, '/'),
+  };
 }
 
 function printHelp() {
@@ -35,7 +71,7 @@ Run with no options in an interactive terminal to open the bilingual live-previe
 
 Options:
   --preset <name>            ${VALID_PRESETS.join(' | ')}
-  --theme <name>             ${VALID_THEMES.join(' | ')}
+  --theme <name>             ${listThemeIds().join(' | ')}
   --bar <style>              ${VALID_BAR_STYLES.join(' | ')}
   --sep <style>              ${VALID_SEPARATORS.join(' | ')}
   --layout <mode>            ${VALID_LAYOUTS.join(' | ')}
@@ -46,6 +82,7 @@ Options:
   --no-vcs-dirty             Disable Git dirty / ahead-behind indicator
   --title-template <tpl>     Template or preset (${Object.keys(TITLE_PRESETS).join(' | ')})
   --no-title                 Do not configure dynamic terminal title
+  --install-copy             Copy runtime into ~/.gemini/antigravity-cli/antigravity-statusline (auto for npx)
   --config-only              Only save statusline.config.json without touching settings.json
   --export <file>            Export current config to JSON file
   --import <file>            Import config from JSON file
@@ -53,7 +90,8 @@ Options:
   -h, --help                 Show this help message`);
 }
 
-function installToAgySettings(enableTitle = true) {
+function installToAgySettings(enableTitle = true, forceCopy = false) {
+  const { mirrored, statuslineScript, titleScript } = resolveRuntimeScripts(forceCopy);
   let settings = {};
   try {
     settings = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
@@ -63,13 +101,13 @@ function installToAgySettings(enableTitle = true) {
 
   settings.statusLine = {
     type: 'command',
-    command: formatNodeCommand(STATUSLINE_SCRIPT),
+    command: formatNodeCommand(statuslineScript),
     enabled: true,
   };
   if (enableTitle) {
     settings.title = {
       type: 'command',
-      command: formatNodeCommand(TITLE_SCRIPT),
+      command: formatNodeCommand(titleScript),
       enabled: true,
     };
   }
@@ -79,6 +117,7 @@ function installToAgySettings(enableTitle = true) {
 
   fs.mkdirSync(path.dirname(SETTINGS_FILE), { recursive: true });
   fs.writeFileSync(SETTINGS_FILE, `${JSON.stringify(settings, null, 2)}\n`, 'utf8');
+  return { mirrored, statuslineScript };
 }
 
 function uninstallFromAgySettings() {
@@ -91,9 +130,15 @@ function uninstallFromAgySettings() {
   delete settings.statusLine;
   delete settings.title;
   fs.writeFileSync(SETTINGS_FILE, `${JSON.stringify(settings, null, 2)}\n`, 'utf8');
+  try {
+    fs.rmSync(INSTALLED_RUNTIME_DIR, { recursive: true, force: true });
+  } catch {
+    // Non-fatal
+  }
 }
 
 async function main() {
+  loadUserThemes();
   const args = process.argv.slice(2);
 
   if (args.length === 0 && process.stdin.isTTY && process.stdout.isTTY) {
@@ -111,6 +156,7 @@ async function main() {
   let cfg = loadConfig(DEFAULT_CONFIG_FILE);
   let enableTitle = true;
   let configOnly = false;
+  let forceCopy = false;
 
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
@@ -142,8 +188,9 @@ async function main() {
       cfg = applyPreset(cfg, p);
     } else if (a === '--theme' && args[i + 1]) {
       const t = args[++i].toLowerCase();
-      if (!VALID_THEMES.includes(t)) {
-        console.error(`Invalid --theme "${t}". Valid: ${VALID_THEMES.join(', ')}`);
+      const validThemes = listThemeIds();
+      if (!validThemes.includes(t)) {
+        console.error(`Invalid --theme "${t}". Valid: ${validThemes.join(', ')}`);
         process.exit(1);
       }
       cfg.theme = t;
@@ -203,6 +250,8 @@ async function main() {
       cfg.titleTemplate = TITLE_PRESETS[tpl] || tpl;
     } else if (a === '--no-title') {
       enableTitle = false;
+    } else if (a === '--install-copy') {
+      forceCopy = true;
     } else if (a === '--config-only') {
       configOnly = true;
     }
@@ -216,9 +265,15 @@ async function main() {
 
   if (configOnly) return;
 
-  installToAgySettings(enableTitle);
+  const { mirrored, statuslineScript } = installToAgySettings(enableTitle, forceCopy);
+  if (mirrored) {
+    console.log(`Installed permanent runtime -> ${path.dirname(statuslineScript)}`);
+  }
   console.log(`Updated Antigravity CLI settings -> ${SETTINGS_FILE}`);
   console.log('Restart agy or run `/statusline enable` (and `/title on`) in open sessions.');
 }
 
-main();
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+if (isMain) {
+  main();
+}
