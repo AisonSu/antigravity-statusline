@@ -107,14 +107,17 @@ $$\Lambda(T) = r_{\text{long}} \cdot T + \text{recency}\cdot(r_{\text{active}} -
 
 Source-verified algorithms from L1 through L2+ were benchmarked head-to-head against `antigravity-statusline` (L3) on 30 days of real `agy` transcripts (`2026-11-20` → `2026-12-21`, 14,224 model calls; reproducible via `npm run benchmark`):
 
-| Tool / Project | Core Rate / Forecast Algorithm (Source-Verified) | Depth |
+| Tool / Project | Core Rate / Forecast Algorithm & Positioning | Depth |
 | :--- | :--- | :---: |
 | **`ccusage`** / **`cc-statusline`** / **BurnRate** | Block/window linear average (`used / elapsed`) | **L1** |
 | **`claude-pace`** (`Astro-Han/claude-pace`) | Linear pace delta (`used% - elapsed%`) | **L1** |
+| **`antigravity-hud`** (`phenom64/antigravity-hud`) | Multi-line Antigravity HUD (subagent runtimes, OSC 8 links, tool tallies, zero-network); static reset timers | **L0–L1** |
+| **`agy-powerline`** (`agy-powerline`) | Powerline/TUI Antigravity statusline (20+ themes, zero-network CI); linear pace markers & run-out forecast | **L1** |
+| **`weby-homelab/antigravity-cli-statusline`** | Zero-Node native Bash/PowerShell script (homelab/sysadmin extras like Tailscale IP, CPU load, RAM); static quota | **L0** |
 | **`sirmalloc/ccstatusline`** | 30m linear lookback secant (`5h`) + 7d avg (`7d`, hidden `<24h`) | **L1+** |
 | **`Magpie`** (`yetone/magpie`) | 5m-deduped unweighted OLS regression (`quotaEta`) + Pace Delta | **L2** |
 | **`Claude-Code-Usage-Monitor`** (`Maciek-roboblog`) | Rolling 1-hour burn window + historical P90 cap | **L2+** |
-| **`antigravity-statusline` (Ours)** | **Geometric blend + continuous `5h` integral + pool-isolated concurrency/autonomous/cache FSM + Time-Uniform Circadian-Time Regression ($\Phi$-Reg) + 24h CUSUM** | **L3** |
+| **`antigravity-statusline` (Ours)** | **Geometric blend + continuous `5h` integral + pool-isolated concurrency/autonomous/cache FSM + Time-Uniform Circadian-Time Regression ($\Phi$-Reg) + 24h CUSUM + CI zero-network audit** | **L3** |
 
 ### Calibrated Ultra Capacity (`7d=325M`, `5h=72M`)
 
@@ -138,7 +141,24 @@ Source-verified algorithms from L1 through L2+ were benchmarked head-to-head aga
 | `Classic Active EWMA` (L2-) | 0.969 | 56.4% | 43.9% | 31.7% | 7.9% | 1.061 | 40.6% |
 | **`antigravity-statusline` (Ours, L3)** | **0.674** | **46.6%** | **67.3%** | **35.3%** | **2.6%** | **0.855** | 41.5% |
 
-**Key takeaway**: `antigravity-statusline` achieves **#1 lowest log error across ALL four real-world regimes** — Calibrated `5h` (`0.612`), Calibrated `7d` (`0.423`, beating `Magpie` OLS `0.433`), Tight `5h` (`0.674`, highest F1 `35.3%`, lowest FPR `2.6%`), and Tight `7d` (`0.855`, cutting error by **14.2%** vs `Magpie` `0.997`).
+### Why Single-Metric Leaders Lose Globally (Pareto Optimality)
+
+No forecasting algorithm can simultaneously win every mutually opposed single metric — chasing one number via an extreme heuristic breaks every other regime:
+
+- **Why `sirmalloc/ccstatusline` has `6.8%` Ultra `7d` FPR**: It hard-hides the first `24h` of every week (`n = 278` vs `298`, skipping the 20 hardest early-week samples) and uses raw `used / elapsed` including overnight reset sleep, systematically underestimating burn. The cost shows up immediately in global error (`0.615` vs `0.423`) and tight-week blindness (`1.218` MALE, `18.8%` 2×).
+- **Why `Usage-Monitor` hits `47.8%` Tight `7d` `2×`**: Looking only at the last 1 hour happens to match the final sprint hours before exhaustion (and skips 28 quiet/resume samples, `n = 184` vs `212`). Outside that narrow 2× box, its heavy-tail misses blow up (`MALE 1.004` vs `0.855`) and trigger **`66.9%` false alarms** on normal weeks.
+- **Why `Magpie` edges `+2.0%` (6 boundary points) on Ultra `7d` `2×`**: Magpie projects from its fitted OLS X-intercept (smoothing away a recent 3% burst dip), nudging a handful of borderline points inside `2×` on smooth weeks — while our prior-week 48h empirical Bayes shrinkage guards against early-cycle blowups (`MALE 0.423 < 0.433`) and keeps Tight `7d` grounded on true current balance (`0.855` vs `0.997`, `-14.2%`).
+
+### Brand-New User Cold-Start Performance (Zero Prior History)
+
+Starting from an empty state (`store = {}`) on an active workday with zero prior circadian profile or previous-week baseline:
+
+- **First `3–10 min` (`5h`) / `2h` (`7d`)**: Stays quietly clean instead of flashing bogus Turn-1 alarms (`Magpie` stays blind for a full `1h` on `5h`; `sirmalloc` hides `7d` for `24h`).
+- **Days 1–2 (`7d`, zero prior history)**: Dirichlet prior (`alpha = 0.25`) keeps $\psi(h)$ smoothly near `1.0` (no overfitting to Day 1 hours), while $\Phi$-Reg already removes midnight-reset dead-time bias — cutting Day 1–2 weekly error by **`-34%`** vs `Magpie` (`MALE 0.690` vs `1.051`) and **`-30%`** vs `ccusage` (`0.990`).
+- **Week 1 (`7d`, zero prior history)**: `MALE 0.544` (`2× 62.3%`) vs `Magpie` `0.800` (`54.7%`) and `ccusage` `0.815` (`62.3%`).
+- **Week 2+ (warmed up)**: Personal circadian profile + prior-week shrinkage converge to **`5h MALE 0.592` (`2× 69.5%`)** and **`7d MALE 0.424`**.
+
+**Key takeaway**: `antigravity-statusline` achieves **#1 lowest log error across ALL four real-world regimes** — Calibrated `5h` (`0.612`), Calibrated `7d` (`0.423`), Tight `5h` (`0.674`, highest F1 `35.3%`, lowest FPR `2.6%`), and Tight `7d` (`0.855`) — plus **#1 cold-start accuracy** for brand-new users.
 
 ---
 

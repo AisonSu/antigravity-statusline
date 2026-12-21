@@ -140,13 +140,27 @@ export function detectGitDirtyStatus(repoRoot, nowMs = Date.now(), ttlSec = 10, 
 
   let status = { dirty: false, modified: 0, untracked: 0, ahead: 0, behind: 0 };
   try {
-    const out = execFileSync('git', ['status', '--porcelain=v1', '--branch', '--untracked-files=normal'], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-      timeout: 250,
-      stdio: ['ignore', 'pipe', 'ignore'],
-      windowsHide: true,
-    });
+    const out = execFileSync(
+      'git',
+      [
+        '-c',
+        'protocol.allow=never',
+        '-c',
+        'core.fsmonitor=false',
+        '--no-optional-locks',
+        'status',
+        '--porcelain=v1',
+        '--branch',
+        '--untracked-files=normal',
+      ],
+      {
+        cwd: repoRoot,
+        encoding: 'utf8',
+        timeout: 250,
+        stdio: ['ignore', 'pipe', 'ignore'],
+        windowsHide: true,
+      },
+    );
     const lines = out.split(/\r?\n/);
     for (const line of lines) {
       if (!line) continue;

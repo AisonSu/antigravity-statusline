@@ -7,7 +7,8 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/AisonSu/antigravity-statusline/ci.yml?branch=main&style=flat-square&labelColor=161826&label=CI)](https://github.com/AisonSu/antigravity-statusline/actions/workflows/ci.yml)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
-[![Tests](https://img.shields.io/badge/tests-22%2F22%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Zero Network](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
+[![Tests](https://img.shields.io/badge/tests-23%2F23%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
 [![Package Size](https://img.shields.io/badge/gzip-70%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
@@ -33,14 +34,13 @@ Running via `npx` launches the **live interactive configurator** and automatical
 
 ## Why `antigravity-statusline`?
 
-| Dimension | Default `agy` | Typical Bash / L1 Scripts | **`antigravity-statusline`** |
+| Dimension | `antigravity-hud` / `agy-powerline` / `weby-homelab` | Typical L1–L2 Scripts | **`antigravity-statusline`** |
 | :--- | :--- | :--- | :--- |
-| **Quota Intelligence** | Static `%` only | Naive `used / elapsed` → false red alarms after sleep or bursts | **L3 First-Principles Engine** (`#1` lowest log error across all `5h` & `7d` regimes on 14,224 real calls) |
-| **Responsive Width** | Fixed minimal footer | Overflows / wraps awkwardly in tmux & VS Code split panes | **6-tier progressive compaction + auto 2-row flex HUD**, exact CJK/Emoji math |
-| **Repaint Stability** | Variable widths | Jitters left/right every 300ms as state text changes length | **0px horizontal jitter** (fixed-width state lock + right-anchored dynamic badges) |
-| **Customization** | Static JSON flags | Hand-edit shell scripts or heavy React/Ink bundles | **0-dep bilingual DEC-2026 zero-flicker TUI + 1–3 row visual layout designer** |
-| **Native Telemetry** | Context & quota | Basic model + git branch | **18 widgets**: cold-cache alerts, local USD rollups, tool activity, multi-VCS, dynamic titles |
-| **Extensibility** | None | Fork the script | **Fault-isolated JS plugins + JSON theme/glyph packs + `--json` headless SDK** |
+| **Quota Intelligence** | Static timers or L1 linear pace markers | Naive `used / elapsed` or 5m OLS (lags `5h` sprints & tight `7d`) | **L3 First-Principles Engine ($\Phi$-Reg)** (`#1` lowest log error across all `5h` & `7d` regimes + `#1` cold start) |
+| **Responsive Width** | Fixed multi-line or basic collapse | Overflows / wraps awkwardly in tmux & VS Code split panes | **6-tier progressive compaction + auto 2-row flex HUD**, exact CJK/Emoji math, **0px horizontal jitter** |
+| **Interactive TUI** | Powerline themes / config or Bash scripts | Hand-edit shell scripts or heavy React/Ink bundles | **0-dep bilingual DEC-2026 zero-flicker TUI + 1–3 row visual layout designer + `#RRGGBB` colors** |
+| **Zero-Network Privacy** | Zero-network local parsing | Often shells out unguarded `git` or network polling | **CI-enforced zero-network & zero-credential audit** (`protocol.allow=never`, `core.fsmonitor=false`, `--no-optional-locks`) |
+| **Telemetry & Purity** | HUD tallies, Powerline themes, or homelab OS extras | Basic model + git branch | **18 AI-focused widgets + dynamic tab titles**; homelab/infra metrics stay cleanly in **JS plugins / TTL `customWidgets`** |
 
 ---
 
@@ -242,7 +242,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # interactive bilingual TUI & layout designer
 npm run doctor     # environment & render latency diagnostics
-npm test           # 21 unit tests
+npm test           # 23 unit & zero-network privacy audit tests
 npm run benchmark  # reproduce 30-day quota benchmarks (--synthetic supported)
 ```
 

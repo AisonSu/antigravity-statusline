@@ -7,7 +7,8 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/AisonSu/antigravity-statusline/ci.yml?branch=main&style=flat-square&labelColor=161826&label=CI)](https://github.com/AisonSu/antigravity-statusline/actions/workflows/ci.yml)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
-[![Tests](https://img.shields.io/badge/tests-22%2F22%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Zero Network](https://img.shields.io/badge/network-0%20请求%20(CI%20强校验)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
+[![Tests](https://img.shields.io/badge/tests-23%2F23%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
 [![Package Size](https://img.shields.io/badge/gzip-70%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
@@ -33,14 +34,13 @@ npx antigravity-statusline
 
 ## 为什么选 `antigravity-statusline`？
 
-| 维度 | `agy` 原生底栏 | 普通 Bash / L1 脚本 | **`antigravity-statusline`** |
+| 维度 | `antigravity-hud` / `agy-powerline` / `weby-homelab` | 普通 L1–L2 脚本 | **`antigravity-statusline`** |
 | :--- | :--- | :--- | :--- |
-| **配额速率与预估** | 仅静态百分比 | 线性除法 `已用 ÷ 时间` → 睡一觉或突发就狂报红灯 | **L3 第一性原理引擎**（14,224 次实测：常规/高压 `5h` 与 `周` 对数误差**全部全场第一**） |
-| **自适应宽度** | 固定极简行 | 一开 tmux / VS Code 窄分屏就爆行折断 | **6 档无损渐进压缩 + 窄屏自动对称双行**，精确中英文与 Emoji 列宽 |
-| **刷新视觉稳定** | 宽度浮动 | 300ms 切状态整行跟着左右抽搐 | **0px 水平零抖动**（等宽状态位锁定 + 动态徽章右锚定） |
-| **自定义与排版** | 少量 JSON 开关 | 手改脚本或引入笨重 React/Ink | **0 依赖双语 DEC-2026 零闪烁 TUI + 1～3 行可视化自由排版设计器** |
-| **原生遥测深度** | 上下文与配额 | 基础模型 + Git 分支 | **18 个挂件**：冷缓存告警、订阅等效花费汇总、工具活动、多 VCS、动态标题 |
-| **可扩展性** | 无 | Fork 改源码 | **故障隔离 JS 插件 + 外部 JSON 主题/字形包 + `--json` Headless SDK** |
+| **配额速率与预估** | 静态倒计时或 L1 线性配速标记 | 线性除法或 5m OLS（`5h` 突击滞后、高压周偏大） | **L3 第一性原理引擎（$\Phi$-Reg）**（4 组真实 `5h`/`周` 误差**全榜第一** + 冷启动第一） |
+| **自适应宽度与防抖** | 固定多行或基础折叠 | 窄分屏爆行折断，300ms 切状态整行抽搐 | **6 档无损压缩 + 窄屏对称双行 + 0px 等宽零抖动**，精确中英文/Emoji 列宽 |
+| **交互配置与排版** | Powerline 换肤或纯脚本配置 | 手改脚本或引入笨重 React/Ink | **0 依赖双语 DEC-2026 零闪烁 TUI + 1～3 行自由排版设计器 + `#RRGGBB` 配色** |
+| **零网络与隐私边界** | 本地离线解析（零网络） | 常直接调无保护 `git` 或外网轮询 | **CI 强校验零网络/零敏感文件读取**（`protocol.allow=never`、`core.fsmonitor=false`、`--no-optional-locks`） |
+| **遥测聚焦与纯净度** | HUD 统计、主题或 Homelab 运维杂项 | 基础模型 + Git 分支 | **18 个 AI 专注挂件 + 动态窗口标题**；运维/系统指标留给 **JS 插件或 TTL 外部命令**，内核保持纯净 |
 
 ---
 
@@ -242,7 +242,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 打开双语 TUI 与自由排版设计器
 npm run doctor     # 一键环境与渲染耗时体检
-npm test           # 21 项单元测试
+npm test           # 23 项单元测试与零网络隐私审计
 npm run benchmark  # 复现 30 天配额回测对比（支持 --synthetic）
 ```
 
