@@ -68,11 +68,29 @@ export const THEMES = {
       branch: '\x1b[96m',
       cost: '\x1b[93m',
     },
+    pill: {
+      bg: '\x1b[100m',
+      edge: '\x1b[90m',
+      alertBg: '\x1b[41m',
+      alertEdge: '\x1b[31m',
+    },
+    stateBg: {
+      ok: { bg: '\x1b[42m', fg: '\x1b[30m', edge: '\x1b[32m' },
+      info: { bg: '\x1b[46m', fg: '\x1b[30m', edge: '\x1b[36m' },
+      accent: { bg: '\x1b[45m', fg: '\x1b[97m', edge: '\x1b[35m' },
+      warn: { bg: '\x1b[43m', fg: '\x1b[30m', edge: '\x1b[33m' },
+      danger: { bg: '\x1b[41m', fg: '\x1b[97m', edge: '\x1b[31m' },
+      muted: { bg: '\x1b[100m', fg: '\x1b[97m', edge: '\x1b[90m' },
+    },
     powerlineBg: [
       { bg: '\x1b[42m', fg: '\x1b[30m', edge: '\x1b[32m' },
       { bg: '\x1b[45m', fg: '\x1b[97m', edge: '\x1b[35m' },
       { bg: '\x1b[44m', fg: '\x1b[97m', edge: '\x1b[34m' },
+      { bg: '\x1b[46m', fg: '\x1b[30m', edge: '\x1b[36m' },
+    ],
+    powerlineRightBg: [
       { bg: '\x1b[100m', fg: '\x1b[97m', edge: '\x1b[90m' },
+      { bg: '\x1b[40m', fg: '\x1b[97m', edge: '\x1b[30m' },
     ],
   },
   // Okabe-Ito colorblind-safe palette (distinguishable under deuteranopia, protanopia, tritanopia)
@@ -90,11 +108,29 @@ export const THEMES = {
       branch: fgRgb(240, 228, 66), // yellow
       cost: fgRgb(230, 159, 0),
     },
+    pill: {
+      bg: bgRgb(28, 36, 54),
+      edge: fgRgb(28, 36, 54),
+      alertBg: bgRgb(74, 30, 18),
+      alertEdge: fgRgb(74, 30, 18),
+    },
+    stateBg: {
+      ok: { bg: bgRgb(0, 158, 115), fg: fgRgb(14, 18, 22), edge: fgRgb(0, 158, 115) },
+      info: { bg: bgRgb(86, 180, 233), fg: fgRgb(14, 18, 22), edge: fgRgb(86, 180, 233) },
+      accent: { bg: bgRgb(204, 121, 167), fg: fgRgb(14, 18, 22), edge: fgRgb(204, 121, 167) },
+      warn: { bg: bgRgb(230, 159, 0), fg: fgRgb(14, 18, 22), edge: fgRgb(230, 159, 0) },
+      danger: { bg: bgRgb(213, 94, 0), fg: fgRgb(255, 255, 255), edge: fgRgb(213, 94, 0) },
+      muted: { bg: bgRgb(58, 66, 78), fg: fgRgb(236, 240, 244), edge: fgRgb(58, 66, 78) },
+    },
     powerlineBg: [
-      { bg: bgRgb(0, 114, 178), fg: fgRgb(255, 255, 255), edge: fgRgb(0, 114, 178) },
-      { bg: bgRgb(204, 121, 167), fg: fgRgb(20, 20, 24), edge: fgRgb(204, 121, 167) },
-      { bg: bgRgb(0, 158, 115), fg: fgRgb(15, 20, 20), edge: fgRgb(0, 158, 115) },
-      { bg: bgRgb(58, 66, 78), fg: fgRgb(236, 240, 244), edge: fgRgb(58, 66, 78) },
+      { bg: bgRgb(0, 158, 115), fg: fgRgb(14, 18, 22), edge: fgRgb(0, 158, 115) },
+      { bg: bgRgb(204, 121, 167), fg: fgRgb(14, 18, 22), edge: fgRgb(204, 121, 167) },
+      { bg: bgRgb(86, 180, 233), fg: fgRgb(14, 18, 22), edge: fgRgb(86, 180, 233) },
+      { bg: bgRgb(230, 159, 0), fg: fgRgb(14, 18, 22), edge: fgRgb(230, 159, 0) },
+    ],
+    powerlineRightBg: [
+      { bg: bgRgb(34, 41, 56), fg: fgRgb(236, 240, 244), edge: fgRgb(34, 41, 56) },
+      { bg: bgRgb(48, 56, 72), fg: fgRgb(236, 240, 244), edge: fgRgb(48, 56, 72) },
     ],
   },
   'tokyo-night': {
@@ -111,11 +147,29 @@ export const THEMES = {
       branch: fgRgb(115, 218, 202),
       cost: fgRgb(255, 158, 100),
     },
+    pill: {
+      bg: bgRgb(32, 39, 62),
+      edge: fgRgb(32, 39, 62),
+      alertBg: bgRgb(76, 28, 42),
+      alertEdge: fgRgb(76, 28, 42),
+    },
+    stateBg: {
+      ok: { bg: bgRgb(158, 206, 106), fg: fgRgb(22, 24, 34), edge: fgRgb(158, 206, 106) },
+      info: { bg: bgRgb(125, 207, 255), fg: fgRgb(22, 24, 34), edge: fgRgb(125, 207, 255) },
+      accent: { bg: bgRgb(187, 154, 247), fg: fgRgb(22, 24, 34), edge: fgRgb(187, 154, 247) },
+      warn: { bg: bgRgb(224, 175, 104), fg: fgRgb(22, 24, 34), edge: fgRgb(224, 175, 104) },
+      danger: { bg: bgRgb(247, 118, 142), fg: fgRgb(22, 24, 34), edge: fgRgb(247, 118, 142) },
+      muted: { bg: bgRgb(65, 72, 104), fg: fgRgb(192, 202, 245), edge: fgRgb(65, 72, 104) },
+    },
     powerlineBg: [
-      { bg: bgRgb(65, 72, 104), fg: fgRgb(192, 202, 245), edge: fgRgb(65, 72, 104) },
-      { bg: bgRgb(122, 162, 247), fg: fgRgb(26, 27, 38), edge: fgRgb(122, 162, 247) },
-      { bg: bgRgb(187, 154, 247), fg: fgRgb(26, 27, 38), edge: fgRgb(187, 154, 247) },
-      { bg: bgRgb(41, 46, 66), fg: fgRgb(192, 202, 245), edge: fgRgb(41, 46, 66) },
+      { bg: bgRgb(158, 206, 106), fg: fgRgb(22, 24, 34), edge: fgRgb(158, 206, 106) },
+      { bg: bgRgb(187, 154, 247), fg: fgRgb(22, 24, 34), edge: fgRgb(187, 154, 247) },
+      { bg: bgRgb(122, 162, 247), fg: fgRgb(22, 24, 34), edge: fgRgb(122, 162, 247) },
+      { bg: bgRgb(115, 218, 202), fg: fgRgb(22, 24, 34), edge: fgRgb(115, 218, 202) },
+    ],
+    powerlineRightBg: [
+      { bg: bgRgb(36, 40, 59), fg: fgRgb(192, 202, 245), edge: fgRgb(36, 40, 59) },
+      { bg: bgRgb(52, 59, 88), fg: fgRgb(192, 202, 245), edge: fgRgb(52, 59, 88) },
     ],
   },
   catppuccin: {
@@ -132,11 +186,29 @@ export const THEMES = {
       branch: fgRgb(148, 226, 213),
       cost: fgRgb(250, 179, 135),
     },
+    pill: {
+      bg: bgRgb(43, 46, 68),
+      edge: fgRgb(43, 46, 68),
+      alertBg: bgRgb(80, 32, 48),
+      alertEdge: fgRgb(80, 32, 48),
+    },
+    stateBg: {
+      ok: { bg: bgRgb(166, 227, 161), fg: fgRgb(30, 30, 46), edge: fgRgb(166, 227, 161) },
+      info: { bg: bgRgb(137, 220, 235), fg: fgRgb(30, 30, 46), edge: fgRgb(137, 220, 235) },
+      accent: { bg: bgRgb(203, 166, 247), fg: fgRgb(30, 30, 46), edge: fgRgb(203, 166, 247) },
+      warn: { bg: bgRgb(249, 226, 175), fg: fgRgb(30, 30, 46), edge: fgRgb(249, 226, 175) },
+      danger: { bg: bgRgb(243, 139, 168), fg: fgRgb(30, 30, 46), edge: fgRgb(243, 139, 168) },
+      muted: { bg: bgRgb(69, 71, 90), fg: fgRgb(205, 214, 244), edge: fgRgb(69, 71, 90) },
+    },
     powerlineBg: [
-      { bg: bgRgb(69, 71, 90), fg: fgRgb(205, 214, 244), edge: fgRgb(69, 71, 90) },
+      { bg: bgRgb(166, 227, 161), fg: fgRgb(30, 30, 46), edge: fgRgb(166, 227, 161) },
       { bg: bgRgb(203, 166, 247), fg: fgRgb(30, 30, 46), edge: fgRgb(203, 166, 247) },
       { bg: bgRgb(137, 180, 250), fg: fgRgb(30, 30, 46), edge: fgRgb(137, 180, 250) },
+      { bg: bgRgb(148, 226, 213), fg: fgRgb(30, 30, 46), edge: fgRgb(148, 226, 213) },
+    ],
+    powerlineRightBg: [
       { bg: bgRgb(49, 50, 68), fg: fgRgb(205, 214, 244), edge: fgRgb(49, 50, 68) },
+      { bg: bgRgb(69, 71, 90), fg: fgRgb(205, 214, 244), edge: fgRgb(69, 71, 90) },
     ],
   },
   gruvbox: {
@@ -153,11 +225,29 @@ export const THEMES = {
       branch: fgRgb(142, 192, 124),
       cost: fgRgb(254, 128, 25),
     },
+    pill: {
+      bg: bgRgb(50, 48, 47),
+      edge: fgRgb(50, 48, 47),
+      alertBg: bgRgb(82, 32, 28),
+      alertEdge: fgRgb(82, 32, 28),
+    },
+    stateBg: {
+      ok: { bg: bgRgb(184, 187, 38), fg: fgRgb(40, 40, 40), edge: fgRgb(184, 187, 38) },
+      info: { bg: bgRgb(131, 165, 152), fg: fgRgb(40, 40, 40), edge: fgRgb(131, 165, 152) },
+      accent: { bg: bgRgb(211, 134, 155), fg: fgRgb(40, 40, 40), edge: fgRgb(211, 134, 155) },
+      warn: { bg: bgRgb(250, 189, 47), fg: fgRgb(40, 40, 40), edge: fgRgb(250, 189, 47) },
+      danger: { bg: bgRgb(251, 73, 52), fg: fgRgb(255, 255, 255), edge: fgRgb(251, 73, 52) },
+      muted: { bg: bgRgb(80, 73, 69), fg: fgRgb(235, 219, 178), edge: fgRgb(80, 73, 69) },
+    },
     powerlineBg: [
-      { bg: bgRgb(80, 73, 69), fg: fgRgb(235, 219, 178), edge: fgRgb(80, 73, 69) },
+      { bg: bgRgb(184, 187, 38), fg: fgRgb(40, 40, 40), edge: fgRgb(184, 187, 38) },
       { bg: bgRgb(215, 153, 33), fg: fgRgb(40, 40, 40), edge: fgRgb(215, 153, 33) },
-      { bg: bgRgb(104, 157, 106), fg: fgRgb(40, 40, 40), edge: fgRgb(104, 157, 106) },
+      { bg: bgRgb(131, 165, 152), fg: fgRgb(40, 40, 40), edge: fgRgb(131, 165, 152) },
+      { bg: bgRgb(142, 192, 124), fg: fgRgb(40, 40, 40), edge: fgRgb(142, 192, 124) },
+    ],
+    powerlineRightBg: [
       { bg: bgRgb(60, 56, 54), fg: fgRgb(235, 219, 178), edge: fgRgb(60, 56, 54) },
+      { bg: bgRgb(80, 73, 69), fg: fgRgb(235, 219, 178), edge: fgRgb(80, 73, 69) },
     ],
   },
   nord: {
@@ -174,11 +264,29 @@ export const THEMES = {
       branch: fgRgb(143, 188, 187),
       cost: fgRgb(208, 135, 112),
     },
+    pill: {
+      bg: bgRgb(46, 52, 64),
+      edge: fgRgb(46, 52, 64),
+      alertBg: bgRgb(78, 38, 44),
+      alertEdge: fgRgb(78, 38, 44),
+    },
+    stateBg: {
+      ok: { bg: bgRgb(163, 190, 140), fg: fgRgb(46, 52, 64), edge: fgRgb(163, 190, 140) },
+      info: { bg: bgRgb(136, 192, 208), fg: fgRgb(46, 52, 64), edge: fgRgb(136, 192, 208) },
+      accent: { bg: bgRgb(180, 142, 173), fg: fgRgb(46, 52, 64), edge: fgRgb(180, 142, 173) },
+      warn: { bg: bgRgb(235, 203, 139), fg: fgRgb(46, 52, 64), edge: fgRgb(235, 203, 139) },
+      danger: { bg: bgRgb(191, 97, 106), fg: fgRgb(236, 239, 244), edge: fgRgb(191, 97, 106) },
+      muted: { bg: bgRgb(67, 76, 94), fg: fgRgb(236, 239, 244), edge: fgRgb(67, 76, 94) },
+    },
     powerlineBg: [
-      { bg: bgRgb(67, 76, 94), fg: fgRgb(236, 239, 244), edge: fgRgb(67, 76, 94) },
-      { bg: bgRgb(94, 129, 172), fg: fgRgb(236, 239, 244), edge: fgRgb(94, 129, 172) },
+      { bg: bgRgb(163, 190, 140), fg: fgRgb(46, 52, 64), edge: fgRgb(163, 190, 140) },
+      { bg: bgRgb(180, 142, 173), fg: fgRgb(46, 52, 64), edge: fgRgb(180, 142, 173) },
+      { bg: bgRgb(129, 161, 193), fg: fgRgb(46, 52, 64), edge: fgRgb(129, 161, 193) },
       { bg: bgRgb(136, 192, 208), fg: fgRgb(46, 52, 64), edge: fgRgb(136, 192, 208) },
+    ],
+    powerlineRightBg: [
       { bg: bgRgb(59, 66, 82), fg: fgRgb(229, 233, 240), edge: fgRgb(59, 66, 82) },
+      { bg: bgRgb(67, 76, 94), fg: fgRgb(236, 239, 244), edge: fgRgb(67, 76, 94) },
     ],
   },
   monochrome: {
@@ -195,11 +303,29 @@ export const THEMES = {
       branch: '\x1b[90m',
       cost: '\x1b[37m',
     },
+    pill: {
+      bg: '\x1b[100m',
+      edge: '\x1b[90m',
+      alertBg: '\x1b[41m',
+      alertEdge: '\x1b[31m',
+    },
+    stateBg: {
+      ok: { bg: '\x1b[47m', fg: '\x1b[30m', edge: '\x1b[37m' },
+      info: { bg: '\x1b[100m', fg: '\x1b[97m', edge: '\x1b[90m' },
+      accent: { bg: '\x1b[100m', fg: '\x1b[97m', edge: '\x1b[90m' },
+      warn: { bg: '\x1b[43m', fg: '\x1b[30m', edge: '\x1b[33m' },
+      danger: { bg: '\x1b[41m', fg: '\x1b[97m', edge: '\x1b[31m' },
+      muted: { bg: '\x1b[100m', fg: '\x1b[97m', edge: '\x1b[90m' },
+    },
     powerlineBg: [
-      { bg: '\x1b[100m', fg: '\x1b[97m', edge: '\x1b[90m' },
       { bg: '\x1b[47m', fg: '\x1b[30m', edge: '\x1b[37m' },
       { bg: '\x1b[100m', fg: '\x1b[97m', edge: '\x1b[90m' },
       { bg: '\x1b[40m', fg: '\x1b[37m', edge: '\x1b[30m' },
+      { bg: '\x1b[100m', fg: '\x1b[97m', edge: '\x1b[90m' },
+    ],
+    powerlineRightBg: [
+      { bg: '\x1b[40m', fg: '\x1b[37m', edge: '\x1b[30m' },
+      { bg: '\x1b[100m', fg: '\x1b[97m', edge: '\x1b[90m' },
     ],
   },
 };
@@ -242,7 +368,10 @@ export function registerCustomTheme(id, def) {
   THEMES[id] = {
     name: typeof def.name === 'string' && def.name.trim() ? def.name.trim() : id,
     fg,
+    pill: base.pill,
+    stateBg: base.stateBg,
     powerlineBg,
+    powerlineRightBg: base.powerlineRightBg,
     ...(Array.isArray(def.caps) && def.caps.length === 2 ? { caps: def.caps } : {}),
     ...(Array.isArray(def.powerlineArrows) && def.powerlineArrows.length === 2 ? { powerlineArrows: def.powerlineArrows } : {}),
     ...(def.customBar && typeof def.customBar === 'object' ? { customBar: def.customBar } : {}),
@@ -259,7 +388,7 @@ export const BAR_STYLES = {
   line: { fill: '━', empty: '─' },
   block: { fill: '█', empty: '░' },
   pill: { fill: '▰', empty: '▱' },
-  braille: { steps: ['⠀', '⣀', '⣤', '⣶', '⣿'] },
+  braille: { steps: ['⣀', '⣀', '⣤', '⣶', '⣿'] },
   dots: { fill: '●', empty: '○' },
   none: null,
 };
@@ -276,14 +405,34 @@ export const SEPARATOR_STYLES = {
 
 export const VALID_SEPARATORS = Object.keys(SEPARATOR_STYLES);
 
+export const POWERLINE_ARROW_PRESETS = {
+  arrow: ['', ''],
+  slant: ['', ''],
+  round: ['', ''],
+  flat: ['', ''],
+};
+
+export const CAP_PRESETS = {
+  pad: null, // shaded pill with 1-cell padding (0 Nerd Font required)
+  round: ['', ''],
+  slant: ['', ''],
+  brackets: ['[', ']'],
+  parens: ['(', ')'],
+  angles: ['⟨', '⟩'],
+  thin: ['', ''],
+};
+
+export const PILL_CAP_KEYS = ['pad', 'round', 'slant'];
+export const CAPSULE_CAP_KEYS = ['brackets', 'parens', 'angles', 'thin'];
+
 export const PRESETS = {
   clean: {
-    description: 'Balanced 1-line flex HUD (default)',
-    theme: 'ansi',
+    description: 'Balanced 1-line Tokyo Night flex HUD (default)',
+    theme: 'tokyo-night',
     barStyle: 'line',
     separator: 'dot',
     layout: 'auto', // 'auto' | 'two-line' | 'custom'
-    styleMode: 'plain', // 'plain' | 'powerline' | 'capsule'
+    styleMode: 'plain', // 'plain' | 'pill' | 'blocks' | 'powerline' | 'capsule'
     leftWidgets: ['state', 'model', 'agent', 'mode', 'vim', 'sandbox', 'vcs'],
     rightWidgets: ['context', 'cache', 'quota', 'cost', 'activity', 'duration', 'subagents', 'artifacts', 'queued', 'custom'],
     rows: [
@@ -309,9 +458,25 @@ export const PRESETS = {
       },
     ],
   },
+  blocks: {
+    description: 'Vivid flat color-block ribbon (0 Nerd Font needed)',
+    theme: 'catppuccin',
+    barStyle: 'pill',
+    separator: 'space',
+    layout: 'auto',
+    styleMode: 'blocks',
+    leftWidgets: ['state', 'model', 'mode', 'vcs'],
+    rightWidgets: ['context', 'cache', 'quota', 'cost', 'subagents', 'queued'],
+    rows: [
+      {
+        left: ['state', 'model', 'mode', 'vcs'],
+        right: ['context', 'cache', 'quota', 'cost', 'subagents', 'queued'],
+      },
+    ],
+  },
   powerline: {
-    description: 'Segmented Nerd-Font Powerline arrows',
-    theme: 'tokyo-night',
+    description: 'Segmented Nerd-Font Powerline arrows with vivid state colors',
+    theme: 'catppuccin',
     barStyle: 'pill',
     separator: 'powerline',
     layout: 'auto',
@@ -326,12 +491,12 @@ export const PRESETS = {
     ],
   },
   capsule: {
-    description: 'Bracketed HUD pills with braille progress',
-    theme: 'catppuccin',
+    description: 'Dark-surface shaded HUD pills with braille progress (0 Nerd Font)',
+    theme: 'colorblind',
     barStyle: 'braille',
     separator: 'space',
     layout: 'auto',
-    styleMode: 'capsule',
+    styleMode: 'pill',
     leftWidgets: ['state', 'model', 'mode', 'vim', 'vcs'],
     rightWidgets: ['context', 'cache', 'quota', 'cost', 'activity', 'subagents', 'queued'],
     rows: [
@@ -348,6 +513,7 @@ export const PRESETS = {
     separator: 'dot',
     layout: 'two-line',
     styleMode: 'plain',
+    enableWidgets: ['cost', 'activity'],
     leftWidgets: ['state', 'model', 'agent', 'mode', 'vim', 'sandbox', 'vcs', 'subagents', 'artifacts', 'queued'],
     rightWidgets: ['context', 'cache', 'quota', 'cost', 'activity', 'duration', 'custom'],
     rows: [

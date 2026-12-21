@@ -8,7 +8,7 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20请求%20(CI%20强校验)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-23%2F23%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Tests](https://img.shields.io/badge/tests-24%2F24%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
 [![Package Size](https://img.shields.io/badge/gzip-70%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
@@ -46,7 +46,7 @@ npx antigravity-statusline
 
 ## 视觉画廊与动态标签页标题
 
-内置 **5 套一键预设**（`clean` / `minimal` / `powerline` / `capsule` / `hud-2line`）、**7 套主题**（含 **Okabe-Ito 色弱友好真彩色**）、**6 种进度条**（`line` / `block` / `pill` / `braille` / `dots` / `none`），配套模板化**动态终端标签页标题**——同时开 5 个窗口，扫一眼任务栏就能定位哪个在等你点审批：
+内置 **6 套一键预设**（`clean` / `minimal` / `blocks` / `powerline` / `capsule` / `hud-2line`）、**5 种视觉风格**（`plain`、`pill` 24-bit 暗底胶囊、`blocks` 零 Nerd Font 拼色块、`powerline`、`capsule`——多行下自动“上行胶囊 + 下行极简”智能分层不粘连）、**7 套主题**（含 **Okabe-Ito 色弱友好真彩色**）、**6 种进度条**（`line` / `block` / `pill` / `braille` / `dots` / `none`），配套模板化**动态终端标签页标题**——同时开 5 个窗口，扫一眼任务栏就能定位哪个在等你点审批：
 
 <p align="center">
   <img src="./assets/themes-styles-zh.svg" alt="视觉画廊：5 套预设、7 套配色主题与动态终端标签页标题" width="100%" />
@@ -129,8 +129,9 @@ npx antigravity-statusline
   <img src="./assets/tui-designer-zh.svg" alt="零依赖双语实时 TUI 与可视化多行自由排版设计器" width="100%" />
 </p>
 
-- **可视化 1～3 行自由排版（按 `v`）**：`[`/`]` 调顺序、`←/→`/`Tab` 左右互移、`1`/`2`/`3` 跨行挪动、`a`/`d` 增删，顶部所见即所得。
-- **单挂件 24-bit 独立配色（按 `c`）**：为任意单个挂件指定语义色或 `#RRGGBB` 十六进制真彩色。
+- **自适应左右双栏驾驶舱**：宽终端（`≥ 104 列`）自动并排展示配置项与可视化自由排版设计器，两端对齐 + 全行高亮（`Tab` 一键切焦点，窄分屏自动回退单栏）。
+- **可视化 1～3 行自由排版（按 `v`）**：`[`/`]` 调顺序、`←/→` 左右互移、`1`/`2`/`3` 跨行挪动、`a`/`d` 增删，顶部所见即所得。
+- **边角/箭头直选 & 单挂件 24-bit 独立配色（按 `c`）**：TUI 内直接切换圆角胶囊（` `）、斜切箭头（` `）或零字体留白，并可为任意单个挂件指定语义色或 `#RRGGBB` 真彩色。
 - **整套界面实时双语切换**：拨动 `界面语言`（`zh` ↔ `en`），状态栏与整个 TUI 菜单瞬间联动切换。
 
 ---
@@ -222,7 +223,7 @@ agy-payload | npx antigravity-statusline render --json
   "preset": "hud-2line",
   "theme": "tokyo-night",
   "layout": "custom",
-  "styleMode": "capsule",
+  "styleMode": "pill",
   "quotaMode": "hybrid",
   "language": "zh",
   "rows": [
@@ -243,7 +244,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 打开双语 TUI 与自由排版设计器
 npm run doctor     # 一键环境与渲染耗时体检
-npm test           # 23 项单元测试与零网络隐私审计
+npm test           # 24 项单元测试与零网络隐私审计
 npm run benchmark  # 复现 30 天配额回测对比（支持 --synthetic）
 ```
 

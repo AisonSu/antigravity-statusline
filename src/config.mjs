@@ -10,7 +10,7 @@ export const DEFAULT_RATE_FILE = path.join(DEFAULT_AGY_DIR, 'quota-rate.json');
 export const VALID_QUOTA_MODES = ['rate', 'eta', 'hybrid', 'off'];
 export const VALID_LANGUAGES = ['zh', 'en'];
 export const VALID_LAYOUTS = ['auto', 'two-line', 'custom'];
-export const VALID_STYLE_MODES = ['plain', 'powerline', 'capsule'];
+export const VALID_STYLE_MODES = ['plain', 'pill', 'blocks', 'powerline', 'capsule'];
 export const VALID_COST_SCOPES = ['session', 'session+today', 'all'];
 export const VALID_VCS_PATH_STYLES = ['name', 'parent'];
 
@@ -64,7 +64,7 @@ export const DEFAULT_WIDGET_OPTIONS = {
 
 export const DEFAULT_CONFIG = {
   preset: 'clean',
-  theme: 'ansi',
+  theme: 'tokyo-night',
   barStyle: 'line',
   separator: 'dot',
   layout: 'auto',
@@ -146,6 +146,10 @@ export function applyPreset(baseConfig, presetName) {
   const rows = Array.isArray(preset.rows)
     ? preset.rows.map((r) => ({ left: [...r.left], right: [...r.right] }))
     : [{ left: [...preset.leftWidgets], right: [...preset.rightWidgets] }];
+  const widgets = { ...(baseConfig.widgets || DEFAULT_CONFIG.widgets) };
+  if (Array.isArray(preset.enableWidgets)) {
+    for (const w of preset.enableWidgets) widgets[w] = true;
+  }
   return {
     ...baseConfig,
     preset: presetName,
@@ -154,9 +158,12 @@ export function applyPreset(baseConfig, presetName) {
     separator: preset.separator,
     layout: preset.layout,
     styleMode: preset.styleMode,
+    caps: preset.caps ?? null,
+    powerlineArrows: preset.powerlineArrows ?? null,
     leftWidgets: [...preset.leftWidgets],
     rightWidgets: [...preset.rightWidgets],
     rows,
+    widgets,
   };
 }
 

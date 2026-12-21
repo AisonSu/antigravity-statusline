@@ -1,4 +1,4 @@
-// Zero-dependency bilingual interactive live-preview TUI configurator & multi-row layout designer.
+// Zero-dependency bilingual interactive live-preview TUI configurator & spacious 2-column layout designer.
 import {
   ALL_WIDGETS,
   applyPreset,
@@ -16,8 +16,12 @@ import {
 import { displayWidth, renderStatusLine } from './statusline.mjs';
 import {
   B,
+  CAP_PRESETS,
+  CAPSULE_CAP_KEYS,
   DIM,
   getTheme,
+  PILL_CAP_KEYS,
+  POWERLINE_ARROW_PRESETS,
   R,
   resolveColor,
   THEMES,
@@ -29,51 +33,67 @@ import {
 } from './themes.mjs';
 import { renderTitle } from './title.mjs';
 
-const CYAN = '\x1b[96m';
-const GREEN = '\x1b[92m';
-const YELLOW = '\x1b[93m';
-const GRAY = '\x1b[90m';
-const WHITE = '\x1b[97m';
+const CYAN = '\x1b[38;2;125;207;255m';
+const PURPLE = '\x1b[38;2;187;154;247m';
+const GREEN = '\x1b[38;2;158;206;106m';
+const GOLD = '\x1b[38;2;224;175;104m';
+const SLATE = '\x1b[38;2;139;149;191m';
+const MUTED = '\x1b[38;2;86;95;137m';
+const BORDER = '\x1b[38;2;58;68;102m';
+const HAIRLINE = '\x1b[38;2;42;50;78m';
+const WHITE = '\x1b[38;2;232;238;255m';
+const SEL_LEFT_BG = '\x1b[48;2;27;35;58m';
+const SEL_RIGHT_BG = '\x1b[48;2;34;30;58m';
+const TAB_BADGE_BG = '\x1b[48;2;28;33;54m';
 
 const TITLE_KEYS = Object.keys(TITLE_PRESETS);
+const ARROW_KEYS = Object.keys(POWERLINE_ARROW_PRESETS);
+const CAP_KEYS = Object.keys(CAP_PRESETS);
 
 const UI_TEXT = {
   zh: {
     header: 'antigravity-statusline · 交互式实时配置器',
-    headerTag: '(零依赖原生 TUI)',
+    headerTag: '零闪烁原生 TUI',
     scene: '预览场景 [p]',
     tabTitle: '标签页标题',
+    leftPaneTitle: '配置项',
+    leftHintActive: '←/→ 切换',
+    leftHintIdle: 'Tab 聚焦',
+    rightTitleLayout: '可视化自由排版设计器 [v]',
+    rightTitleWidgets: '挂件开关与配色 [w]',
+    rightSwitchToWidgets: '[w] 挂件',
+    rightSwitchToLayout: '[v] 排版',
     rows: {
       preset: '布局预设',
       theme: '配色主题',
+      styleMode: '视觉风格',
+      decor: '边角/箭头',
       barStyle: '进度条样式',
       separator: '分隔符',
-      styleMode: '视觉风格',
       layout: '排版模式',
       quotaMode: '配额模式',
       language: '界面语言',
       titlePreset: '窗口标题模板',
       costScope: '费用统计范围',
-      vcsDirty: 'Git 脏状态标记',
+      vcsDirty: 'Git 脏状态',
       vcsPathStyle: '目录路径样式',
       globalBold: '全局加粗',
       layoutEditor: '自由排版设计器...',
       widgets: '挂件开关与配色...',
     },
-    layoutEditorHint: '按 Enter / v 自定义 1-3 行、左右对齐与排序',
-    widgetsHint: (n) => `按 Enter / w 开关 ${n} 个挂件并微调单挂件配色`,
+    decorAuto: '自动',
+    layoutEditorHint: 'Enter / v 自定义 1-3 行',
+    widgetsHint: (n) => `Enter / w 开关 ${n} 个挂件`,
     mainHelp:
-      '[↑/↓] 移动  [←/→/Space] 切换  [v] 自由排版  [w] 挂件  [p] 场景  [s] 保存安装  [r] 重置  [q] 退出',
-    widgetsTitle: '挂件开关与单挂件配色（Space 开关 · c 切换配色 · b/Esc 返回）',
-    widgetsHelp: '[↑/↓] 移动  [Space] 开关  [c] 单挂件配色  [v] 自由排版  [p] 场景  [s] 保存  [b/Esc] 返回',
+      '[↑/↓] 移动   [←/→] 切换   [Tab / v / w] 切右栏   [p] 场景   [s] 保存安装   [r] 重置   [q] 退出',
+    widgetsTitle: '挂件开关与单挂件配色（Space 开关 · c 切换配色 · Tab/Esc 返回）',
+    widgetsHelp: '[↑/↓] 移动   [Space] 开关   [c] 配色   [v] 排版   [Tab/b] 左栏   [s] 保存   [q] 退出',
     layoutTitle: '可视化自由排版设计器（1-3 行 · 左右挪动 · 排序 · 单挂件配色）',
     layoutHelp:
-      '[↑/↓] 选中  [[/]] 调顺序  [←/→/Tab] 左右互移  [1/2/3] 跨行  [a] 添加  [d] 移除  [c] 配色  [b/Esc] 返回',
+      '[↑/↓] 选中   [[/]] 排序   [←/→] 左↔右   [1/2/3] 跨行   [a/d] 增删   [c] 配色   [Tab/b] 左栏   [s] 保存',
     rowLabel: (i) => `第 ${i + 1} 行`,
-    leftTag: '左段',
-    rightTag: '右段',
     emptySlot: '(空)',
-    defaultColor: '跟随主题',
+    defaultColor: 'theme',
     on: '开启',
     off: '关闭',
     savedMsg: '已保存并写入配置！按 q 退出。',
@@ -81,38 +101,45 @@ const UI_TEXT = {
   },
   en: {
     header: 'antigravity-statusline · Interactive Configurator',
-    headerTag: '(0-dependency live TUI)',
-    scene: 'Preview Scene [p]',
+    headerTag: 'Zero-Flicker Live TUI',
+    scene: 'Preview [p]',
     tabTitle: 'Tab Title',
+    leftPaneTitle: 'Settings',
+    leftHintActive: '←/→ change',
+    leftHintIdle: 'Tab focus',
+    rightTitleLayout: 'Visual Layout Designer [v]',
+    rightTitleWidgets: 'Widgets & Colors [w]',
+    rightSwitchToWidgets: '[w] Widgets',
+    rightSwitchToLayout: '[v] Layout',
     rows: {
       preset: 'Preset',
       theme: 'Theme',
+      styleMode: 'Style Mode',
+      decor: 'Caps / Arrows',
       barStyle: 'Progress Bar',
       separator: 'Separator',
-      styleMode: 'Style Mode',
       layout: 'Layout',
       quotaMode: 'Quota Mode',
       language: 'Language',
       titlePreset: 'Title Template',
       costScope: 'Cost Rollup',
-      vcsDirty: 'Git Dirty Flag',
-      vcsPathStyle: 'VCS Path Style',
+      vcsDirty: 'Git Dirty',
+      vcsPathStyle: 'VCS Path',
       globalBold: 'Global Bold',
       layoutEditor: 'Layout Designer...',
       widgets: 'Widgets & Colors...',
     },
-    layoutEditorHint: 'Press Enter / v to customize 1-3 rows, order & alignment',
-    widgetsHint: (n) => `Press Enter / w to toggle ${n} widgets & per-widget colors`,
+    decorAuto: 'auto',
+    layoutEditorHint: 'Enter / v customize 1-3 rows',
+    widgetsHint: (n) => `Enter / w toggle ${n} widgets`,
     mainHelp:
-      '[↑/↓] Move  [←/→/Space] Change  [v] Layout  [w] Widgets  [p] Scene  [s] Save & Install  [r] Reset  [q] Quit',
-    widgetsTitle: 'Widgets & Per-Widget Colors (Space toggle · c color · b/Esc back)',
-    widgetsHelp: '[↑/↓] Move  [Space] Toggle  [c] Color  [v] Layout  [p] Scene  [s] Save  [b/Esc] Back',
+      '[↑/↓] Move   [←/→] Change   [Tab / v / w] Right Pane   [p] Scene   [s] Save   [r] Reset   [q] Quit',
+    widgetsTitle: 'Widgets & Per-Widget Colors (Space toggle · c color · Tab/Esc back)',
+    widgetsHelp: '[↑/↓] Move   [Space] Toggle   [c] Color   [v] Layout   [Tab/b] Left   [s] Save   [q] Quit',
     layoutTitle: 'Visual Multi-Row Layout Designer (1-3 rows · reorder · align · colors)',
     layoutHelp:
-      '[↑/↓] Select  [[/]] Reorder  [←/→/Tab] Left/Right  [1/2/3] Row  [a] Add  [d] Remove  [c] Color  [b/Esc] Back',
+      '[↑/↓] Select   [[/]] Order   [←/→] L↔R   [1/2/3] Row   [a/d] Add/Del   [c] Color   [Tab/b] Left   [s] Save',
     rowLabel: (i) => `Row ${i + 1}`,
-    leftTag: 'LEFT',
-    rightTag: 'RIGHT',
     emptySlot: '(empty)',
     defaultColor: 'theme',
     on: 'on',
@@ -259,6 +286,126 @@ function getTitlePresetKey(tpl) {
   return TITLE_KEYS.find((k) => TITLE_PRESETS[k] === tpl) || 'custom';
 }
 
+function getArrowPresetKey(arrows) {
+  if (!Array.isArray(arrows) || arrows.length !== 2) return 'arrow';
+  return ARROW_KEYS.find((k) => POWERLINE_ARROW_PRESETS[k][0] === arrows[0] && POWERLINE_ARROW_PRESETS[k][1] === arrows[1]) || 'custom';
+}
+
+function getCapPresetKey(caps, styleMode) {
+  if (!Array.isArray(caps) || caps.length !== 2) {
+    return styleMode === 'capsule' ? 'brackets' : 'pad';
+  }
+  return (
+    CAP_KEYS.find((k) => {
+      const p = CAP_PRESETS[k];
+      return Array.isArray(p) && p[0] === caps[0] && p[1] === caps[1];
+    }) || 'custom'
+  );
+}
+
+function formatDecorValue(cfg, t) {
+  if (cfg.styleMode === 'powerline') {
+    const k = getArrowPresetKey(cfg.powerlineArrows);
+    const pair = POWERLINE_ARROW_PRESETS[k];
+    return pair && pair[0] ? `${k} (${pair[0]} ${pair[1]})` : k;
+  }
+  if (cfg.styleMode === 'pill') {
+    const k = getCapPresetKey(cfg.caps, 'pill');
+    const pair = CAP_PRESETS[k];
+    return pair ? `${k} (${pair[0]} ${pair[1]})` : 'pad · 0-font';
+  }
+  if (cfg.styleMode === 'capsule') {
+    const k = getCapPresetKey(cfg.caps, 'capsule');
+    const pair = CAP_PRESETS[k];
+    return pair ? `${k} (${pair[0]} ${pair[1]})` : k;
+  }
+  return `${MUTED}${t.decorAuto}${R}`;
+}
+
+function formatThemeShort(themeId) {
+  if (themeId === 'colorblind') return 'colorblind (Okabe-Ito)';
+  if (themeId === 'catppuccin') return 'catppuccin (Mocha)';
+  return themeId;
+}
+
+export function fitAnsiWidth(str, targetCols) {
+  if (targetCols <= 0) return '';
+  const w = displayWidth(str);
+  if (w <= targetCols) {
+    return `${str}${R}${' '.repeat(targetCols - w)}`;
+  }
+  const budget = Math.max(1, targetCols - 1);
+  let out = '';
+  let used = 0;
+  let i = 0;
+  while (i < str.length) {
+    if (str[i] === '\x1b' && str[i + 1] === '[') {
+      const end = str.indexOf('m', i + 2);
+      if (end !== -1) {
+        out += str.slice(i, end + 1);
+        i = end + 1;
+        continue;
+      }
+    }
+    const cp = str.codePointAt(i);
+    const ch = String.fromCodePoint(cp);
+    const cw = displayWidth(ch);
+    if (used + cw > budget) break;
+    out += ch;
+    used += cw;
+    i += ch.length;
+  }
+  const pad = Math.max(0, targetCols - used - 1);
+  return `${out}${R}…${' '.repeat(pad)}`;
+}
+
+function applyRowBg(str, bgAnsi) {
+  if (!bgAnsi) return str;
+  return `${bgAnsi}${str.replace(/\x1b\[0?m/g, `${R}${bgAnsi}`)}${R}`;
+}
+
+/**
+ * Renders a crisp space-between row (left content flush left, right content flush right)
+ * with optional full-width highlight background + left accent bar (`▎`).
+ */
+function formatSplitRow(leftAnsi, rightAnsi, colW, { bg = '', bar = '', padL = 2, padR = 2 } = {}) {
+  const prefix = bar ? `${bar} ` : ' '.repeat(padL);
+  const suffix = ' '.repeat(padR);
+  const prefixW = displayWidth(prefix);
+  const innerW = Math.max(8, colW - prefixW - padR);
+  const rw = displayWidth(rightAnsi);
+  const lw = displayWidth(leftAnsi);
+
+  let middle;
+  if (!rightAnsi) {
+    middle = fitAnsiWidth(leftAnsi, innerW);
+  } else if (lw + rw + 2 <= innerW) {
+    const gap = innerW - lw - rw;
+    middle = `${leftAnsi}${' '.repeat(gap)}${rightAnsi}`;
+  } else {
+    const maxL = Math.max(6, innerW - Math.min(rw, Math.floor(innerW * 0.55)) - 2);
+    const lFit = fitAnsiWidth(leftAnsi, maxL).trimEnd();
+    const rem = Math.max(4, innerW - displayWidth(lFit) - 2);
+    const rFit = fitAnsiWidth(rightAnsi, rem).trimEnd();
+    const gap = Math.max(1, innerW - displayWidth(lFit) - displayWidth(rFit));
+    middle = `${lFit}${' '.repeat(gap)}${rFit}`;
+  }
+
+  const line = fitAnsiWidth(`${prefix}${middle}${suffix}`, colW);
+  return bg ? applyRowBg(line, bg) : line;
+}
+
+function windowLines(lines, selIdx, maxRows) {
+  if (lines.length <= maxRows) {
+    const padded = [...lines];
+    while (padded.length < maxRows) padded.push('');
+    return padded;
+  }
+  const focus = selIdx >= 0 ? selIdx : 0;
+  const start = Math.max(0, Math.min(lines.length - maxRows, focus - Math.floor(maxRows / 2)));
+  return lines.slice(start, start + maxRows);
+}
+
 export function ensureEditableRows(cfg) {
   if (!Array.isArray(cfg.rows) || cfg.rows.length === 0) {
     cfg.rows =
@@ -326,13 +473,17 @@ export function moveLayoutItemRow(cfg, slot, targetRowIdx) {
   const [item] = fromArr.splice(slot.idx, 1);
   if (!item) return slot;
   rows[targetRowIdx][slot.side].push(item);
-  // Prune trailing completely empty rows
   while (rows.length > 1 && rows[rows.length - 1].left.length === 0 && rows[rows.length - 1].right.length === 0) {
     rows.pop();
   }
   cfg.layout = rows.length > 1 ? 'custom' : cfg.layout;
   syncLegacySides(cfg);
-  return { rowIdx: Math.min(targetRowIdx, rows.length - 1), side: slot.side, idx: rows[Math.min(targetRowIdx, rows.length - 1)][slot.side].length - 1, widget: item };
+  return {
+    rowIdx: Math.min(targetRowIdx, rows.length - 1),
+    side: slot.side,
+    idx: rows[Math.min(targetRowIdx, rows.length - 1)][slot.side].length - 1,
+    widget: item,
+  };
 }
 
 export function addNextUnusedWidget(cfg, targetRowIdx = 0, targetSide = 'right') {
@@ -352,7 +503,7 @@ export function removeLayoutItem(cfg, slot) {
   const arr = rows[slot.rowIdx]?.[slot.side];
   if (!Array.isArray(arr)) return;
   const totalSlots = flattenLayoutSlots(cfg).length;
-  if (totalSlots <= 1) return; // keep at least 1 widget
+  if (totalSlots <= 1) return;
   arr.splice(slot.idx, 1);
   while (rows.length > 1 && rows[rows.length - 1].left.length === 0 && rows[rows.length - 1].right.length === 0) {
     rows.pop();
@@ -361,7 +512,7 @@ export function removeLayoutItem(cfg, slot) {
 }
 
 function formatColorBadge(colorSpec, theme, t) {
-  if (!colorSpec) return `${DIM}${GRAY}${t.defaultColor}${R}`;
+  if (!colorSpec) return `${MUTED}${t.defaultColor}${R}`;
   const ansi = resolveColor(colorSpec, theme);
   return `${ansi}■ ${colorSpec}${R}`;
 }
@@ -375,15 +526,107 @@ function findWidgetLocation(cfg, w) {
   return '—';
 }
 
-export function renderTuiFrame(state, termCols = process.stdout.columns || 120) {
-  const { cfg, scenes, sceneIdx, cursor, page, statusMsg } = state;
+function buildMainMenuRows(cfg, t, includeNavRows = false) {
+  const wOpts = cfg.widgetOptions || DEFAULT_WIDGET_OPTIONS;
+  const base = [
+    { label: t.rows.preset, val: cfg.preset },
+    { label: t.rows.theme, val: formatThemeShort(cfg.theme) },
+    { label: t.rows.styleMode, val: cfg.styleMode },
+    { label: t.rows.decor, val: formatDecorValue(cfg, t) },
+    { label: t.rows.barStyle, val: cfg.barStyle },
+    { label: t.rows.separator, val: cfg.separator },
+    { label: t.rows.layout, val: cfg.layout, gapBefore: true },
+    { label: t.rows.quotaMode, val: cfg.quotaMode },
+    { label: t.rows.language, val: cfg.language === 'zh' ? 'zh · 中文' : 'en · English' },
+    { label: t.rows.titlePreset, val: getTitlePresetKey(cfg.titleTemplate) },
+    { label: t.rows.costScope, val: wOpts.costScope || 'session+today', gapBefore: true },
+    { label: t.rows.vcsDirty, val: wOpts.vcsDirty !== false ? t.on : t.off },
+    { label: t.rows.vcsPathStyle, val: wOpts.vcsPathStyle || 'name' },
+    { label: t.rows.globalBold, val: wOpts.globalBold ? t.on : t.off },
+  ];
+  if (includeNavRows) {
+    base.push({ label: t.rows.layoutEditor, val: t.layoutEditorHint });
+    base.push({ label: t.rows.widgets, val: t.widgetsHint(ALL_WIDGETS.length) });
+  }
+  return base;
+}
+
+function buildSplitLayoutLines(cfg, theme, t, cursor, isFocused, colW) {
+  const rows = ensureEditableRows(cfg);
+  const slots = flattenLayoutSlots(cfg);
+  const clampedCursor = Math.max(0, Math.min(slots.length - 1, cursor));
+  const lines = [];
+  let flatIdx = 0;
+  let selLineIdx = 0;
+
+  for (let ri = 0; ri < rows.length; ri++) {
+    if (ri > 0) lines.push(''); // clean vertical breathing room between Row 1 and Row 2!
+    const countL = (rows[ri].left || []).length;
+    const countR = (rows[ri].right || []).length;
+    const rowHeaderLeft = `${ri === 0 ? CYAN : GREEN}${B}${t.rowLabel(ri)}${R}`;
+    const rowHeaderRight = `${MUTED}L:${countL} · R:${countR}${R}`;
+    lines.push(formatSplitRow(rowHeaderLeft, rowHeaderRight, colW, { padL: 1, padR: 1 }));
+
+    for (const side of ['left', 'right']) {
+      const arr = rows[ri][side] || [];
+      for (let idx = 0; idx < arr.length; idx++) {
+        const w = arr[idx];
+        const sel = flatIdx === clampedCursor;
+        if (sel) selLineIdx = lines.length;
+        const sideBadge = side === 'left' ? `${CYAN}R${ri + 1}·L${R}` : `${GOLD}R${ri + 1}·R${R}`;
+        const isOff = cfg.widgets?.[w] === false;
+        const dot = isOff ? `${MUTED}○${R}` : `${GREEN}●${R}`;
+        const name = sel && isFocused ? `${WHITE}${B}${w}${R}` : isOff ? `${MUTED}${w}${R}` : `${SLATE}${w}${R}`;
+        const leftPart = `${sideBadge}  ${dot} ${name}`;
+        const rightPart = formatColorBadge(cfg.widgetColors?.[w], theme, t);
+
+        lines.push(
+          formatSplitRow(leftPart, rightPart, colW, {
+            bg: sel && isFocused ? SEL_RIGHT_BG : '',
+            bar: sel && isFocused ? `${PURPLE}▎${R}` : sel ? `${MUTED}·${R}` : '',
+            padL: 2,
+            padR: 1,
+          }),
+        );
+        flatIdx++;
+      }
+    }
+  }
+  return { lines, selLineIdx };
+}
+
+function buildSplitWidgetLines(cfg, theme, t, cursor, isFocused, colW) {
+  const clamped = Math.max(0, Math.min(ALL_WIDGETS.length - 1, cursor));
+  const lines = [];
+  for (let i = 0; i < ALL_WIDGETS.length; i++) {
+    const w = ALL_WIDGETS[i];
+    const on = cfg.widgets?.[w] !== false;
+    const sel = i === clamped;
+    const box = on ? `${GREEN}[x]${R}` : `${MUTED}[ ]${R}`;
+    const loc = findWidgetLocation(cfg, w);
+    const name = sel && isFocused ? `${WHITE}${B}${w}${R}` : on ? `${SLATE}${w}${R}` : `${MUTED}${w}${R}`;
+    const leftPart = `${box} ${name} ${MUTED}${loc}${R}`;
+    const rightPart = formatColorBadge(cfg.widgetColors?.[w], theme, t);
+    lines.push(
+      formatSplitRow(leftPart, rightPart, colW, {
+        bg: sel && isFocused ? SEL_RIGHT_BG : '',
+        bar: sel && isFocused ? `${PURPLE}▎${R}` : sel ? `${MUTED}·${R}` : '',
+        padL: 2,
+        padR: 1,
+      }),
+    );
+  }
+  return { lines, selLineIdx: clamped };
+}
+
+export function renderTuiFrame(state, termCols = process.stdout.columns || 120, termRows = process.stdout.rows || 36) {
+  const { cfg, scenes, sceneIdx, page, statusMsg } = state;
   const t = UI_TEXT[cfg.language] || UI_TEXT.en;
   const theme = getTheme(cfg.theme);
-  const wOpts = cfg.widgetOptions || DEFAULT_WIDGET_OPTIONS;
   const sc = scenes[sceneIdx];
   const now = Date.now();
   const availWidth = Math.max(64, termCols - 4);
-  const boxInner = Math.min(sc.cols, availWidth - 2);
+  const boxInner = Math.min(Math.max(sc.cols, 118), availWidth - 2);
   const previewLine = renderStatusLine(
     { ...sc.payload, terminal_width: boxInner },
     cfg,
@@ -391,99 +634,145 @@ export function renderTuiFrame(state, termCols = process.stdout.columns || 120) 
     structuredClone(sc.store),
   ).trimEnd();
   const previewTitle = renderTitle(sc.payload, cfg).trimEnd();
-  const hrWidth = Math.max(60, Math.min(availWidth, boxInner + 2));
+  const totalW = boxInner + 2;
+
+  const mainCursor = state.mainCursor ?? (page === 'main' ? state.cursor ?? 0 : 0);
+  const layoutCursor = state.layoutCursor ?? (page === 'layout' ? state.cursor ?? 0 : 0);
+  const widgetsCursor = state.widgetsCursor ?? (page === 'widgets' ? state.cursor ?? 0 : 0);
+  const rightTab = page === 'widgets' ? 'widgets' : page === 'layout' ? 'layout' : state.rightTab || 'layout';
 
   const out = [];
-  out.push(`${CYAN}${B}  ${t.header}${R}  ${GRAY}${t.headerTag}${R}`);
-  out.push(`${GRAY}  ${'─'.repeat(hrWidth)}${R}`);
-  out.push(`${GRAY}  ${t.scene}: ${WHITE}${sc.name}${R}   ${GRAY}${t.tabTitle}:${R} ${WHITE}${previewTitle}${R}`);
-  out.push(`${GRAY}  ┌${'─'.repeat(boxInner)}┐${R}`);
-  for (const line of previewLine.split('\n')) {
+  // Top brand header (space-between)
+  out.push(
+    `  ${formatSplitRow(`${CYAN}${B}${t.header}${R}`, `${GREEN}${t.headerTag}${R}`, totalW, { padL: 0, padR: 0 })}`,
+  );
+  // Scene + Tab Title bar (space-between)
+  const titleBadge = applyRowBg(` ${WHITE}${previewTitle}${R} `, TAB_BADGE_BG);
+  out.push(
+    `  ${formatSplitRow(
+      `${MUTED}${t.scene}:${R} ${WHITE}${sc.name}${R}`,
+      `${MUTED}${t.tabTitle}:${R} ${titleBadge}`,
+      totalW,
+      { padL: 0, padR: 0 },
+    )}`,
+  );
+
+  // Rounded Live Preview Card with generous top/bottom breathing room
+  out.push(`  ${BORDER}╭${'─'.repeat(boxInner)}╮${R}`);
+  out.push(`  ${BORDER}│${R}${' '.repeat(boxInner)}${BORDER}│${R}`);
+  const previewRows = previewLine.split('\n');
+  for (let i = 0; i < previewRows.length; i++) {
+    const line = previewRows[i];
     const w = displayWidth(line);
     const padRight = Math.max(0, boxInner - w);
-    out.push(`${GRAY}  │${R}${line}${' '.repeat(padRight)}${GRAY}│${R}`);
+    out.push(`  ${BORDER}│${R}${line}${' '.repeat(padRight)}${BORDER}│${R}`);
   }
-  out.push(`${GRAY}  └${'─'.repeat(boxInner)}┘${R}`);
-  out.push('');
+  out.push(`  ${BORDER}│${R}${' '.repeat(boxInner)}${BORDER}│${R}`);
+  out.push(`  ${BORDER}╰${'─'.repeat(boxInner)}╯${R}`);
+  out.push(''); // clean vertical breathing room between preview card and columns
 
-  if (page === 'main') {
-    const rows = [
-      { label: t.rows.preset, val: `${cfg.preset} (${VALID_PRESETS.join(' | ')})` },
-      { label: t.rows.theme, val: `${cfg.theme} — ${THEMES[cfg.theme]?.name || cfg.theme}` },
-      { label: t.rows.barStyle, val: `${cfg.barStyle} (${VALID_BAR_STYLES.join(' | ')})` },
-      { label: t.rows.separator, val: `${cfg.separator} (${VALID_SEPARATORS.join(' | ')})` },
-      { label: t.rows.styleMode, val: `${cfg.styleMode} (${VALID_STYLE_MODES.join(' | ')})` },
-      { label: t.rows.layout, val: `${cfg.layout} (${VALID_LAYOUTS.join(' | ')})` },
-      { label: t.rows.quotaMode, val: `${cfg.quotaMode} (${VALID_QUOTA_MODES.join(' | ')})` },
-      { label: t.rows.language, val: `${cfg.language} (${VALID_LANGUAGES.join(' | ')})` },
-      { label: t.rows.titlePreset, val: `${getTitlePresetKey(cfg.titleTemplate)} → ${cfg.titleTemplate}` },
-      { label: t.rows.costScope, val: `${wOpts.costScope || 'session+today'} (${VALID_COST_SCOPES.join(' | ')})` },
-      { label: t.rows.vcsDirty, val: wOpts.vcsDirty !== false ? t.on : t.off },
-      { label: t.rows.vcsPathStyle, val: `${wOpts.vcsPathStyle || 'name'} (${VALID_VCS_PATH_STYLES.join(' | ')})` },
-      { label: t.rows.globalBold, val: wOpts.globalBold ? t.on : t.off },
-      { label: t.rows.layoutEditor, val: t.layoutEditorHint },
-      { label: t.rows.widgets, val: t.widgetsHint(ALL_WIDGETS.length) },
-    ];
-    for (let i = 0; i < rows.length; i++) {
-      const sel = i === cursor;
-      const ptr = sel ? `${CYAN}▸${R}` : ' ';
-      const padCols = Math.max(1, 18 - displayWidth(rows[i].label));
-      const lblText = `${rows[i].label}${' '.repeat(padCols)}`;
-      const lbl = sel ? `${WHITE}${B}${lblText}${R}` : `${GRAY}${lblText}${R}`;
-      const val = sel ? `${YELLOW}${rows[i].val}${R}` : `${WHITE}${rows[i].val}${R}`;
-      out.push(`  ${ptr} ${lbl} ${val}`);
-    }
-    out.push('');
-    out.push(`${GRAY}  ${t.mainHelp}${R}`);
-  } else if (page === 'layout') {
-    out.push(`  ${YELLOW}${B}${t.layoutTitle}${R}`);
-    const rows = ensureEditableRows(cfg);
-    const slots = flattenLayoutSlots(cfg);
-    const clampedCursor = Math.max(0, Math.min(slots.length - 1, cursor));
-    let flatIdx = 0;
+  const useSplit = termCols >= 104 && totalW >= 98;
+  const helpLine = page === 'main' ? t.mainHelp : page === 'layout' ? t.layoutHelp : t.widgetsHelp;
 
-    for (let ri = 0; ri < rows.length; ri++) {
-      const leftStr = (rows[ri].left || []).join(' · ') || t.emptySlot;
-      const rightStr = (rows[ri].right || []).join(' · ') || t.emptySlot;
-      out.push(`  ${CYAN}${B}${t.rowLabel(ri)}${R}  ${GRAY}[${t.leftTag}] ${WHITE}${leftStr}${GRAY}   ║   [${t.rightTag}] ${WHITE}${rightStr}${R}`);
-      for (const side of ['left', 'right']) {
-        const arr = rows[ri][side] || [];
-        for (let idx = 0; idx < arr.length; idx++) {
-          const w = arr[idx];
-          const sel = flatIdx === clampedCursor;
-          const ptr = sel ? `${CYAN}▸${R}` : ' ';
-          const sideBadge = side === 'left' ? `${CYAN}L${R}` : `${YELLOW}R${R}`;
-          const enabledMark = cfg.widgets?.[w] === false ? `${GRAY}(off)${R}` : `${GREEN}●${R}`;
-          const colBadge = formatColorBadge(cfg.widgetColors?.[w], theme, t);
-          out.push(
-            `    ${ptr} ${GRAY}R${ri + 1}·${sideBadge}${R} ${enabledMark} ${sel ? WHITE + B : ''}${w.padEnd(13)}${R} ${colBadge}`,
-          );
-          flatIdx++;
-        }
-      }
-    }
-    out.push('');
-    out.push(`${GRAY}  ${t.layoutHelp}${R}`);
-  } else {
-    out.push(`  ${YELLOW}${B}${t.widgetsTitle}${R}`);
-    for (let i = 0; i < ALL_WIDGETS.length; i++) {
-      const w = ALL_WIDGETS[i];
-      const on = cfg.widgets?.[w] !== false;
-      const sel = i === cursor;
-      const ptr = sel ? `${CYAN}▸${R}` : ' ';
-      const box = on ? `${GREEN}[x]${R}` : `${GRAY}[ ]${R}`;
-      const loc = findWidgetLocation(cfg, w);
-      const colBadge = formatColorBadge(cfg.widgetColors?.[w], theme, t);
-      out.push(
-        `  ${ptr} ${box} ${sel ? WHITE + B : ''}${w.padEnd(12)}${R} ${DIM}${GRAY}(${loc.padEnd(4)})${R}  ${colBadge}`,
+  if (useSplit) {
+    const gutter = '    '; // 4-space open breathable gutter (no double box walls!)
+    const leftW = Math.floor((totalW - gutter.length) * 0.48);
+    const rightW = totalW - gutter.length - leftW;
+    const panelBodyRows = Math.max(10, Math.min(18, termRows - previewRows.length - (statusMsg ? 12 : 11)));
+
+    // Left Column: Borderless Space-Between Settings with Section Breathing Gaps & Full-Row Highlight
+    const leftFocused = page === 'main';
+    const menuRows = buildMainMenuRows(cfg, t, false);
+    const clampedMain = Math.max(0, Math.min(menuRows.length - 1, mainCursor));
+    const leftHeader = formatSplitRow(
+      leftFocused ? `${CYAN}${B}${t.leftPaneTitle}${R}` : `${SLATE}${t.leftPaneTitle}${R}`,
+      leftFocused ? `${MUTED}${t.leftHintActive}${R}` : `${MUTED}${t.leftHintIdle}${R}`,
+      leftW,
+      { padL: 1, padR: 1 },
+    );
+    const leftRule = `${leftFocused ? BORDER : HAIRLINE}${'─'.repeat(leftW)}${R}`;
+
+    const leftLinesAll = [];
+    let leftSelLineIdx = 0;
+    for (let i = 0; i < menuRows.length; i++) {
+      const row = menuRows[i];
+      if (row.gapBefore) leftLinesAll.push('');
+      const sel = i === clampedMain;
+      if (sel) leftSelLineIdx = leftLinesAll.length;
+      const lbl = sel && leftFocused ? `${WHITE}${B}${row.label}${R}` : `${SLATE}${row.label}${R}`;
+      const val = sel && leftFocused ? `${GOLD}${B}◂ ${row.val} ▸${R}` : `${GOLD}${row.val}${R}`;
+      leftLinesAll.push(
+        formatSplitRow(lbl, val, leftW, {
+          bg: sel && leftFocused ? SEL_LEFT_BG : '',
+          bar: sel && leftFocused ? `${CYAN}▎${R}` : sel ? `${MUTED}·${R}` : '',
+          padL: 2,
+          padR: 1,
+        }),
       );
     }
+    const leftBody = windowLines(leftLinesAll, leftSelLineIdx, panelBodyRows).map((l) => fitAnsiWidth(l, leftW));
+
+    // Right Column: Visual Layout Designer OR Widgets & Colors (Borderless Space-Between)
+    const rightFocused = page === 'layout' || page === 'widgets';
+    const rightMainTitle = rightTab === 'widgets' ? t.rightTitleWidgets : t.rightTitleLayout;
+    const rightAltSwitch = rightTab === 'widgets' ? t.rightSwitchToLayout : t.rightSwitchToWidgets;
+    const rightHeader = formatSplitRow(
+      rightFocused ? `${PURPLE}${B}${rightMainTitle}${R}` : `${PURPLE}${rightMainTitle}${R}`,
+      `${MUTED}${rightAltSwitch}${R}`,
+      rightW,
+      { padL: 1, padR: 1 },
+    );
+    const rightRule = `${rightFocused ? BORDER : HAIRLINE}${'─'.repeat(rightW)}${R}`;
+
+    const rightData =
+      rightTab === 'widgets'
+        ? buildSplitWidgetLines(cfg, theme, t, widgetsCursor, rightFocused, rightW)
+        : buildSplitLayoutLines(cfg, theme, t, layoutCursor, rightFocused, rightW);
+    const rightBody = windowLines(rightData.lines, rightData.selLineIdx, panelBodyRows).map((l) =>
+      fitAnsiWidth(l, rightW),
+    );
+
+    out.push(`  ${leftHeader}${gutter}${rightHeader}`);
+    out.push(`  ${leftRule}${gutter}${rightRule}`);
+    for (let i = 0; i < panelBodyRows; i++) {
+      out.push(`  ${leftBody[i]}${gutter}${rightBody[i]}`);
+    }
     out.push('');
-    out.push(`${GRAY}  ${t.widgetsHelp}${R}`);
+    out.push(`  ${HAIRLINE}${'─'.repeat(totalW)}${R}`);
+    out.push(`  ${MUTED}${fitAnsiWidth(helpLine, totalW)}${R}`);
+  } else {
+    // Graceful single-column fallback for narrow split terminals (< 104 cols)
+    if (page === 'main') {
+      const menuRows = buildMainMenuRows(cfg, t, true);
+      const clampedMain = Math.max(0, Math.min(menuRows.length - 1, mainCursor));
+      for (let i = 0; i < menuRows.length; i++) {
+        const sel = i === clampedMain;
+        const lbl = sel ? `${WHITE}${B}${menuRows[i].label}${R}` : `${SLATE}${menuRows[i].label}${R}`;
+        const val = sel ? `${GOLD}${B}◂ ${menuRows[i].val} ▸${R}` : `${GOLD}${menuRows[i].val}${R}`;
+        out.push(
+          `  ${formatSplitRow(lbl, val, totalW, {
+            bg: sel ? SEL_LEFT_BG : '',
+            bar: sel ? `${CYAN}▎${R}` : '',
+            padL: 2,
+            padR: 2,
+          })}`,
+        );
+      }
+    } else if (page === 'layout') {
+      out.push(`  ${PURPLE}${B}${t.layoutTitle}${R}`);
+      const { lines } = buildSplitLayoutLines(cfg, theme, t, layoutCursor, true, totalW);
+      for (const l of lines) out.push(`  ${l}`);
+    } else {
+      out.push(`  ${PURPLE}${B}${t.widgetsTitle}${R}`);
+      const { lines } = buildSplitWidgetLines(cfg, theme, t, widgetsCursor, true, totalW);
+      for (const l of lines) out.push(`  ${l}`);
+    }
+    out.push('');
+    out.push(`  ${MUTED}${helpLine}${R}`);
   }
 
   if (statusMsg) {
-    out.push(`  ${GREEN}${statusMsg}${R}`);
+    out.push(`  ${GREEN}${B}${statusMsg}${R}`);
   }
   return out.join('\n');
 }
@@ -497,7 +786,10 @@ export async function runInteractiveTui(initialCfg, onSave) {
     cfg: structuredClone(initialCfg),
     scenes: createPreviewScenes(),
     sceneIdx: 0,
-    cursor: 0,
+    mainCursor: 0,
+    layoutCursor: 0,
+    widgetsCursor: 0,
+    rightTab: 'layout',
     page: 'main',
     statusMsg: '',
   };
@@ -505,22 +797,22 @@ export async function runInteractiveTui(initialCfg, onSave) {
   if (!state.cfg.widgetOptions) state.cfg.widgetOptions = { ...DEFAULT_WIDGET_OPTIONS };
   ensureEditableRows(state.cfg);
 
-  const MAIN_ITEMS = 15;
+  const isWideNow = () => (process.stdout.columns || 120) >= 104;
+  const mainCount = () => (isWideNow() ? 14 : 16);
   let resizeTimer = null;
 
   const draw = () => {
     const cols = process.stdout.columns || 120;
-    const rowsCap = Math.max(12, (process.stdout.rows || 40) - 1);
-    const allLines = renderTuiFrame(state, cols).split('\n');
+    const rowsCap = Math.max(14, (process.stdout.rows || 36) - 1);
+    const allLines = renderTuiFrame(state, cols, rowsCap).split('\n');
     let lines = allLines;
     if (allLines.length > rowsCap) {
-      // Preserve header+preview (top 8 lines) and footer help bar (bottom 2 lines), windowing the middle around cursor
       const head = allLines.slice(0, 8);
       const footCount = state.statusMsg ? 3 : 2;
       const foot = allLines.slice(-footCount);
       const bodyAll = allLines.slice(8, -footCount);
       const budget = Math.max(3, rowsCap - head.length - foot.length);
-      const selIdx = Math.max(0, bodyAll.findIndex((l) => l.includes('▸')));
+      const selIdx = Math.max(0, bodyAll.findIndex((l) => l.includes('▎')));
       const start = Math.max(0, Math.min(bodyAll.length - budget, selIdx - Math.floor(budget / 2)));
       lines = [...head, ...bodyAll.slice(start, start + budget), ...foot];
     }
@@ -557,6 +849,22 @@ export async function runInteractiveTui(initialCfg, onSave) {
     else delete state.cfg.widgetColors[widgetName];
   };
 
+  const cycleDecor = (cfg, dir) => {
+    if (cfg.styleMode === 'powerline') {
+      const cur = getArrowPresetKey(cfg.powerlineArrows);
+      const next = cycle(ARROW_KEYS, cur, dir);
+      cfg.powerlineArrows = [...POWERLINE_ARROW_PRESETS[next]];
+    } else if (cfg.styleMode === 'pill') {
+      const cur = getCapPresetKey(cfg.caps, 'pill');
+      const next = cycle(PILL_CAP_KEYS, cur, dir);
+      cfg.caps = CAP_PRESETS[next] ? [...CAP_PRESETS[next]] : null;
+    } else if (cfg.styleMode === 'capsule') {
+      const cur = getCapPresetKey(cfg.caps, 'capsule');
+      const next = cycle(CAPSULE_CAP_KEYS, cur, dir);
+      cfg.caps = CAP_PRESETS[next] ? [...CAP_PRESETS[next]] : null;
+    }
+  };
+
   return new Promise((resolve) => {
     process.stdin.setRawMode(true);
     process.stdin.resume();
@@ -568,7 +876,7 @@ export async function runInteractiveTui(initialCfg, onSave) {
     const applyMainChange = (dir) => {
       const { cfg } = state;
       if (!cfg.widgetOptions) cfg.widgetOptions = { ...DEFAULT_WIDGET_OPTIONS };
-      switch (state.cursor) {
+      switch (state.mainCursor) {
         case 0: {
           const nextPreset = cycle(VALID_PRESETS, cfg.preset, dir);
           state.cfg = applyPreset(cfg, nextPreset);
@@ -578,52 +886,56 @@ export async function runInteractiveTui(initialCfg, onSave) {
           cfg.theme = cycle(VALID_THEMES, cfg.theme, dir);
           break;
         case 2:
-          cfg.barStyle = cycle(VALID_BAR_STYLES, cfg.barStyle, dir);
+          cfg.styleMode = cycle(VALID_STYLE_MODES, cfg.styleMode, dir);
+          cfg.caps = null;
           break;
         case 3:
-          cfg.separator = cycle(VALID_SEPARATORS, cfg.separator, dir);
+          cycleDecor(cfg, dir);
           break;
         case 4:
-          cfg.styleMode = cycle(VALID_STYLE_MODES, cfg.styleMode, dir);
+          cfg.barStyle = cycle(VALID_BAR_STYLES, cfg.barStyle, dir);
           break;
-        case 5: {
+        case 5:
+          cfg.separator = cycle(VALID_SEPARATORS, cfg.separator, dir);
+          break;
+        case 6: {
           cfg.layout = cycle(VALID_LAYOUTS, cfg.layout, dir);
           if (cfg.layout === 'two-line' && (!Array.isArray(cfg.rows) || cfg.rows.length < 2)) {
             cfg.rows = buildDefaultTwoLineRows(cfg.leftWidgets, cfg.rightWidgets);
           }
           break;
         }
-        case 6:
+        case 7:
           cfg.quotaMode = cycle(VALID_QUOTA_MODES, cfg.quotaMode, dir);
           break;
-        case 7:
+        case 8:
           cfg.language = cycle(VALID_LANGUAGES, cfg.language, dir);
           break;
-        case 8: {
+        case 9: {
           const curK = getTitlePresetKey(cfg.titleTemplate);
           const nextK = cycle(TITLE_KEYS, curK, dir);
           cfg.titleTemplate = TITLE_PRESETS[nextK];
           break;
         }
-        case 9:
+        case 10:
           cfg.widgetOptions.costScope = cycle(VALID_COST_SCOPES, cfg.widgetOptions.costScope || 'session+today', dir);
           break;
-        case 10:
+        case 11:
           cfg.widgetOptions.vcsDirty = cfg.widgetOptions.vcsDirty === false;
           break;
-        case 11:
+        case 12:
           cfg.widgetOptions.vcsPathStyle = cycle(VALID_VCS_PATH_STYLES, cfg.widgetOptions.vcsPathStyle || 'name', dir);
           break;
-        case 12:
+        case 13:
           cfg.widgetOptions.globalBold = !cfg.widgetOptions.globalBold;
           break;
-        case 13:
-          state.page = 'layout';
-          state.cursor = 0;
-          break;
         case 14:
+          state.page = 'layout';
+          state.rightTab = 'layout';
+          break;
+        case 15:
           state.page = 'widgets';
-          state.cursor = 0;
+          state.rightTab = 'widgets';
           break;
       }
       state.statusMsg = '';
@@ -660,72 +972,78 @@ export async function runInteractiveTui(initialCfg, onSave) {
       }
 
       if (state.page === 'main') {
+        const total = mainCount();
+        state.mainCursor = Math.min(state.mainCursor, total - 1);
         if (key === '\x1b[A' || key === 'k') {
-          state.cursor = (state.cursor - 1 + MAIN_ITEMS) % MAIN_ITEMS;
+          state.mainCursor = (state.mainCursor - 1 + total) % total;
         } else if (key === '\x1b[B' || key === 'j') {
-          state.cursor = (state.cursor + 1) % MAIN_ITEMS;
+          state.mainCursor = (state.mainCursor + 1) % total;
         } else if (key === '\x1b[D' || key === 'h') {
           applyMainChange(-1);
         } else if (key === '\x1b[C' || key === 'l' || key === ' ' || key === '\r') {
           applyMainChange(1);
+        } else if (key === '\t') {
+          state.page = state.rightTab || 'layout';
         } else if (key === 'v' || key === 'V') {
           state.page = 'layout';
-          state.cursor = 0;
+          state.rightTab = 'layout';
         } else if (key === 'w' || key === 'W') {
           state.page = 'widgets';
-          state.cursor = 0;
+          state.rightTab = 'widgets';
         }
       } else if (state.page === 'layout') {
         const slots = flattenLayoutSlots(state.cfg);
-        state.cursor = Math.max(0, Math.min(slots.length - 1, state.cursor));
-        const curSlot = slots[state.cursor];
+        state.layoutCursor = Math.max(0, Math.min(slots.length - 1, state.layoutCursor));
+        const curSlot = slots[state.layoutCursor];
 
-        if (key === '\x1b' || key === 'b' || key === 'B') {
+        if (key === '\t' || key === '\x1b' || key === 'b' || key === 'B') {
           state.page = 'main';
-          state.cursor = 13;
+        } else if (key === 'w' || key === 'W') {
+          state.page = 'widgets';
+          state.rightTab = 'widgets';
         } else if (key === '\x1b[A' || key === 'k') {
-          state.cursor = (state.cursor - 1 + slots.length) % slots.length;
+          state.layoutCursor = (state.layoutCursor - 1 + slots.length) % slots.length;
         } else if (key === '\x1b[B' || key === 'j') {
-          state.cursor = (state.cursor + 1) % slots.length;
+          state.layoutCursor = (state.layoutCursor + 1) % slots.length;
         } else if (curSlot && (key === '[' || key === '\x1b[1;2A')) {
           const updated = reorderLayoutItem(state.cfg, curSlot, -1);
           const nextSlots = flattenLayoutSlots(state.cfg);
           const idx = nextSlots.findIndex(
             (s) => s.rowIdx === updated.rowIdx && s.side === updated.side && s.idx === updated.idx,
           );
-          if (idx >= 0) state.cursor = idx;
+          if (idx >= 0) state.layoutCursor = idx;
         } else if (curSlot && (key === ']' || key === '\x1b[1;2B')) {
           const updated = reorderLayoutItem(state.cfg, curSlot, 1);
           const nextSlots = flattenLayoutSlots(state.cfg);
           const idx = nextSlots.findIndex(
             (s) => s.rowIdx === updated.rowIdx && s.side === updated.side && s.idx === updated.idx,
           );
-          if (idx >= 0) state.cursor = idx;
-        } else if (curSlot && (key === '\t' || key === '\x1b[D' || key === '\x1b[C')) {
+          if (idx >= 0) state.layoutCursor = idx;
+        } else if (curSlot && (key === '\x1b[D' || key === '\x1b[C')) {
           const updated = moveLayoutItemSide(state.cfg, curSlot);
           const nextSlots = flattenLayoutSlots(state.cfg);
           const idx = nextSlots.findIndex(
             (s) => s.rowIdx === updated.rowIdx && s.side === updated.side && s.idx === updated.idx,
           );
-          if (idx >= 0) state.cursor = idx;
+          if (idx >= 0) state.layoutCursor = idx;
         } else if (curSlot && (key === '1' || key === '2' || key === '3')) {
           const updated = moveLayoutItemRow(state.cfg, curSlot, Number(key) - 1);
           const nextSlots = flattenLayoutSlots(state.cfg);
           const idx = nextSlots.findIndex(
             (s) => s.rowIdx === updated.rowIdx && s.side === updated.side && s.idx === updated.idx,
           );
-          if (idx >= 0) state.cursor = idx;
+          if (idx >= 0) state.layoutCursor = idx;
         } else if (key === 'a' || key === 'A') {
           const added = addNextUnusedWidget(state.cfg, curSlot?.rowIdx ?? 0, curSlot?.side ?? 'right');
           if (added) {
             const nextSlots = flattenLayoutSlots(state.cfg);
             const idx = nextSlots.findIndex((s) => s.widget === added);
-            if (idx >= 0) state.cursor = idx;
+            if (idx >= 0) state.layoutCursor = idx;
           }
         } else if (curSlot && (key === 'd' || key === 'D' || key === '\x7f' || key === '\b')) {
           removeLayoutItem(state.cfg, curSlot);
           const nextSlots = flattenLayoutSlots(state.cfg);
-          state.cursor = Math.max(0, Math.min(nextSlots.length - 1, state.cursor));
+          state.layoutCursor = Math.max(0, Math.min(nextSlots.length - 1, state.layoutCursor));
         } else if (curSlot && (key === 'c' || key === 'C')) {
           cycleWidgetColor(curSlot.widget);
         } else if (curSlot && (key === ' ' || key === '\r')) {
@@ -733,20 +1051,18 @@ export async function runInteractiveTui(initialCfg, onSave) {
         }
         state.statusMsg = '';
       } else {
-        if (key === '\x1b' || key === 'b' || key === 'B') {
+        if (key === '\t' || key === '\x1b' || key === 'b' || key === 'B') {
           state.page = 'main';
-          state.cursor = 14;
         } else if (key === 'v' || key === 'V') {
           state.page = 'layout';
-          state.cursor = 0;
+          state.rightTab = 'layout';
         } else if (key === '\x1b[A' || key === 'k') {
-          state.cursor = (state.cursor - 1 + ALL_WIDGETS.length) % ALL_WIDGETS.length;
+          state.widgetsCursor = (state.widgetsCursor - 1 + ALL_WIDGETS.length) % ALL_WIDGETS.length;
         } else if (key === '\x1b[B' || key === 'j') {
-          state.cursor = (state.cursor + 1) % ALL_WIDGETS.length;
+          state.widgetsCursor = (state.widgetsCursor + 1) % ALL_WIDGETS.length;
         } else if (key === ' ' || key === '\r') {
-          const w = ALL_WIDGETS[state.cursor];
+          const w = ALL_WIDGETS[state.widgetsCursor];
           state.cfg.widgets[w] = state.cfg.widgets[w] === false;
-          // Auto-add to row 1 right if enabling a widget not present in any row
           if (state.cfg.widgets[w] !== false) {
             const rows = ensureEditableRows(state.cfg);
             const present = rows.some((r) => r.left.includes(w) || r.right.includes(w));
@@ -757,7 +1073,7 @@ export async function runInteractiveTui(initialCfg, onSave) {
           }
           state.statusMsg = '';
         } else if (key === 'c' || key === 'C') {
-          cycleWidgetColor(ALL_WIDGETS[state.cursor]);
+          cycleWidgetColor(ALL_WIDGETS[state.widgetsCursor]);
           state.statusMsg = '';
         }
       }

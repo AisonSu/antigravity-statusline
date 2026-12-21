@@ -291,7 +291,7 @@ test('statusline: custom 3-row layout, inline text, per-widget hex colors, and n
   assert.match(lines[0], /\*↑1/);
   assert.match(lines[0], /edit×6/);
   assert.match(lines[1], /~\$12\.4\(今日 \$68\.5·30d \$1\.5K\)/);
-  assert.match(lines[2], /⏱42m/);
+  assert.match(lines[2], /⏱\s*42m/);
   assert.match(lines[2], /\d{2}:\d{2}/);
 });
 
@@ -311,14 +311,31 @@ test('statusline: shows active 5h reset countdown even when rounded pct is 100%'
   assert.match(out, /5h 100%\(4h34m\)/);
 });
 
-test('tui: bilingual frames (zh/en) and visual layout designer mutations work cleanly', () => {
+test('tui: bilingual 2-column split-pane (wide), 1-column fallback (narrow), and layout mutations', () => {
   const cfg = structuredClone({ ...DEFAULT_CONFIG, language: 'zh' });
   const scenes = createPreviewScenes(now);
 
-  const mainZh = stripAnsi(renderTuiFrame({ cfg, scenes, sceneIdx: 0, cursor: 0, page: 'main', statusMsg: '' }));
-  const layoutZh = stripAnsi(renderTuiFrame({ cfg, scenes, sceneIdx: 0, cursor: 0, page: 'layout', statusMsg: '' }));
+  // Wide terminal (>= 104 cols) -> spacious borderless 2-column split-pane cockpit
+  const mainZh = stripAnsi(renderTuiFrame({ cfg, scenes, sceneIdx: 0, cursor: 0, page: 'main', statusMsg: '' }, 122, 34));
+  const layoutZh = stripAnsi(renderTuiFrame({ cfg, scenes, sceneIdx: 0, cursor: 0, page: 'layout', statusMsg: '' }, 122, 34));
   assert.match(mainZh, /交互式实时配置器/);
-  assert.match(layoutZh, /可视化自由排版设计器/);
+  assert.match(mainZh, /╭─+/);
+  assert.match(mainZh, /配置项/);
+  assert.match(mainZh, /可视化自由排版设计器 \[v\]/);
+  assert.match(layoutZh, /第 1 行/);
+
+  // Every 2-column body row should share exact identical display width
+  const splitLines = layoutZh.split('\n');
+  const ruleIdx = splitLines.findIndex((l) => l.includes('────') && l.includes('    '));
+  assert.ok(ruleIdx > 0, 'Expected split-pane hairline divider row');
+  const expectedWidth = displayWidth(splitLines[ruleIdx]);
+  for (let i = ruleIdx + 1; i < ruleIdx + 11; i++) {
+    assert.equal(displayWidth(splitLines[i]), expectedWidth, `Row ${i} width mismatch`);
+  }
+
+  // Narrow terminal (< 104 cols) -> graceful 1-column fallback
+  const narrowLayoutZh = stripAnsi(renderTuiFrame({ cfg, scenes, sceneIdx: 0, cursor: 0, page: 'layout', statusMsg: '' }, 90, 34));
+  assert.match(narrowLayoutZh, /可视化自由排版设计器/);
 
   // Reorder within Row 1 Left
   const slot0 = flattenLayoutSlots(cfg)[0];
@@ -342,6 +359,51 @@ test('tui: bilingual frames (zh/en) and visual layout designer mutations work cl
   assert.ok(added);
   removeLayoutItem(cfg, toRow2);
   assert.ok(!cfg.rows[1]?.right?.includes('state'));
+});
+
+test('styles: pill (shaded 24-bit cards + alert highlight), blocks (state-colored + semantic right), and powerline arrows', () => {
+  const alertPayload = {
+    ...samplePayload,
+    agent_state: 'working',
+    context_window: {
+      total_input_tokens: 500000,
+      context_window_size: 1048576,
+      used_percentage: 64,
+      current_usage: { input_tokens: 460000, cache_read_input_tokens: 40000, output_tokens: 500 },
+    },
+    terminal_width: 140,
+  };
+
+  // Pill mode (0 Nerd Font): emits 24-bit bg + crimson alertBg for COLD! on single-row pill layout
+  const pillCfg = {
+    ...applyPreset({ ...DEFAULT_CONFIG, language: 'en' }, 'capsule'),
+    rows: [{ left: ['state', 'model', 'vcs'], right: ['context', 'cache', 'quota'] }],
+  };
+  const pillRaw = renderStatusLine({ ...alertPayload, terminal_width: 150 }, pillCfg, now, makeStore());
+  assert.ok(pillRaw.includes('\x1b[48;2;28;36;54m'), 'Pill mode should emit dark surface 24-bit bg');
+  assert.ok(pillRaw.includes('\x1b[48;2;74;30;18m'), 'Pill mode should emit crimson alertBg on COLD!');
+  assert.match(stripAnsi(pillRaw), /COLD!/);
+
+  // Blocks mode (0 Nerd Font): dynamic working state bg (cyan) + no Nerd Font arrows
+  const blocksCfg = applyPreset({ ...DEFAULT_CONFIG, language: 'en' }, 'blocks');
+  const blocksRaw = renderStatusLine({ ...alertPayload, terminal_width: 150 }, blocksCfg, now, makeStore());
+  assert.ok(blocksRaw.includes('\x1b[48;2;137;220;235m'), 'Blocks mode should color working state segment cyan');
+  assert.ok(!stripAnsi(blocksRaw).includes(''), 'Blocks mode must not emit Nerd Font arrows');
+
+  // Powerline mode with slant arrows
+  const plCfg = { ...applyPreset({ ...DEFAULT_CONFIG, language: 'en' }, 'powerline'), powerlineArrows: ['', ''] };
+  const plRaw = renderStatusLine(alertPayload, plCfg, now, makeStore());
+  assert.ok(stripAnsi(plRaw).includes(''), 'Powerline mode should emit configured slant arrow');
+
+  // Multi-row background-filled styles automatically layer: Row 1 pills + Row 2 clean plain (0 vertical adhesion)
+  const layeredCfg = {
+    ...applyPreset({ ...DEFAULT_CONFIG, language: 'en' }, 'hud-2line'),
+    styleMode: 'pill',
+  };
+  const layeredRawLines = renderStatusLine(alertPayload, layeredCfg, now, makeStore()).trimEnd().split('\n');
+  assert.equal(layeredRawLines.length, 2, '2-row pill HUD should stay compact at 2 rows');
+  assert.ok(layeredRawLines[0].includes('\x1b[48;2;'), 'Row 1 should render shaded pills');
+  assert.ok(!layeredRawLines[1].includes('\x1b[48;2;'), 'Row 2 should automatically render clean plain without bg adhesion');
 });
 
 test('doctor: runs environment and live render smoke checks cleanly', () => {

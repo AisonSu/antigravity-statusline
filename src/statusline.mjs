@@ -588,39 +588,119 @@ function renderVcs(dirLabel, vcsInfo, gitDirty, theme, maxCols = Infinity, color
   return `${dirCol}${truncateText(dirLabel, dirBudget)}${c.muted}(${c.branch}${truncateText(branch, branchBudget)}${suffixStyled}${c.muted})${R}`;
 }
 
-function joinSegments(parts, theme, cfg, side = 'left') {
+function resolveStateTone(data) {
+  if (data.tool_confirmation_pending) return 'warn';
+  switch (data.agent_state) {
+    case 'idle':
+    case undefined:
+      return 'ok';
+    case 'working':
+      return 'info';
+    case 'tool_use':
+      return 'accent';
+    case 'thinking':
+    case 'authenticating':
+      return 'warn';
+    case 'reviewing':
+      return 'info';
+    case 'initializing':
+      return 'muted';
+    case 'error':
+      return 'danger';
+    default:
+      return 'ok';
+  }
+}
+
+function reinjectBg(str, bgAnsi, defaultFg = '') {
+  if (!bgAnsi) return str;
+  const restore = `${R}${bgAnsi}${defaultFg}`;
+  return `${bgAnsi}${defaultFg}${str.replace(/\x1b\[0?m/g, restore)}${R}`;
+}
+
+function isAlertSegment(seg) {
+  const plain = stripAnsi(seg);
+  return /(?:COLD!|冷缓存!|ERROR|报错|!~)/.test(plain);
+}
+
+function joinSegments(parts, theme, cfg, side = 'left', stateTone = 'ok', roomy = true) {
   const clean = parts.filter(Boolean);
   if (clean.length === 0) return '';
 
-  if (cfg.styleMode === 'powerline') {
-    const palette = theme.powerlineBg;
-    const arrows = cfg.powerlineArrows || theme.powerlineArrows || ['', ''];
+  if (cfg.styleMode === 'blocks' || cfg.styleMode === 'powerline') {
+    const isBlocks = cfg.styleMode === 'blocks';
+    const leftPalette = theme.powerlineBg;
+    const rightPalette = theme.powerlineRightBg || leftPalette;
+    const arrows = isBlocks ? ['', ''] : cfg.powerlineArrows || theme.powerlineArrows || ['', ''];
     const [leftArrow, rightArrow] = arrows;
+    const statePal = theme.stateBg?.[stateTone] || leftPalette[0];
+
     if (side === 'left') {
       let out = '';
       for (let i = 0; i < clean.length; i++) {
-        const pal = palette[i % palette.length];
-        const nextPal = i + 1 < clean.length ? palette[(i + 1) % palette.length] : null;
+        const isAlert = isAlertSegment(clean[i]);
+        const alertPal = theme.stateBg?.danger || leftPalette[i % leftPalette.length];
+        const pal = isAlert ? alertPal : i === 0 ? statePal : leftPalette[i % leftPalette.length];
+        const nextIsAlert = i + 1 < clean.length && isAlertSegment(clean[i + 1]);
+        const nextPal =
+          i + 1 < clean.length
+            ? nextIsAlert
+              ? alertPal
+              : leftPalette[(i + 1) % leftPalette.length]
+            : null;
         const text = stripAnsi(clean[i]);
-        out += `${pal.bg}${pal.fg} ${text} `;
-        out += nextPal ? `${nextPal.bg}${pal.edge}${leftArrow}` : `${R}${pal.edge}${leftArrow}${R}`;
+        const bold = i === 0 || isAlert ? B : '';
+        out += `${pal.bg}${pal.fg}${bold} ${text} ${R}`;
+        if (leftArrow) {
+          out += nextPal ? `${nextPal.bg}${pal.edge}${leftArrow}${R}` : `${pal.edge}${leftArrow}${R}`;
+        }
       }
       return out;
     }
+
     let out = '';
+    let prevBg = '';
     for (let i = 0; i < clean.length; i++) {
-      const pal = palette[(clean.length - 1 - i) % palette.length];
-      const prevBg = i > 0 ? palette[(clean.length - i) % palette.length].bg : R;
-      const text = stripAnsi(clean[i]);
-      out += `${prevBg}${pal.edge}${rightArrow}${pal.bg}${pal.fg} ${text} `;
+      const pal = rightPalette[i % rightPalette.length];
+      const isAlert = isAlertSegment(clean[i]);
+      const segBg = isAlert && theme.pill?.alertBg ? theme.pill.alertBg : pal.bg;
+      const segEdge = isAlert && theme.pill?.alertEdge ? theme.pill.alertEdge : pal.edge;
+      if (rightArrow) {
+        out += `${prevBg}${segEdge}${rightArrow}${R}`;
+      }
+      // Preserve inner semantic colors (green/yellow/red quota, COLD! alert, cost) on dark right surfaces!
+      out += reinjectBg(` ${clean[i]} `, segBg, pal.fg);
+      prevBg = segBg;
     }
     return `${out}${R}`;
+  }
+
+  if (cfg.styleMode === 'pill') {
+    const pill = theme.pill || { bg: '\x1b[100m', edge: '\x1b[90m', alertBg: '\x1b[41m', alertEdge: '\x1b[31m' };
+    const customCaps = cfg.caps || theme.caps || null;
+    const hasRoundCaps = Array.isArray(customCaps) && customCaps.length === 2 && customCaps[0] && customCaps[1];
+    const gap = roomy ? '  ' : ' ';
+    return clean
+      .map((p) => {
+        const alert = isAlertSegment(p);
+        const bg = alert ? pill.alertBg || pill.bg : pill.bg;
+        const edge = alert ? pill.alertEdge || pill.edge : pill.edge;
+        if (hasRoundCaps) {
+          const isNerdFillCap = customCaps[0] === '' || customCaps[0] === '' || customCaps[0] === '';
+          if (isNerdFillCap) {
+            return `${edge}${customCaps[0]}${R}${reinjectBg(p, bg, theme.fg.text)}${edge}${customCaps[1]}${R}`;
+          }
+          return `${theme.fg.muted}${customCaps[0]}${R}${reinjectBg(` ${p} `, bg, theme.fg.text)}${theme.fg.muted}${customCaps[1]}${R}`;
+        }
+        return reinjectBg(` ${p} `, bg, theme.fg.text);
+      })
+      .join(gap);
   }
 
   if (cfg.styleMode === 'capsule') {
     const m = theme.fg.muted;
     const [capL, capR] = cfg.caps || theme.caps || ['[', ']'];
-    return clean.map((p) => `${m}${capL}${R}${p}${m}${capR}${R}`).join(' ');
+    return clean.map((p) => `${m}${capL}${R}${p}${m}${capR}${R}`).join(roomy ? '  ' : ' ');
   }
 
   const rawSep = SEPARATOR_STYLES[cfg.separator] ?? ' · ';
@@ -916,7 +996,7 @@ export function renderStatusLine(
         return wrapBold(formatActivity(toolCounts, theme, opt.compactBadges, colOverride));
       case 'duration':
         return Number.isFinite(durationSec) && durationSec >= 60
-          ? wrapBold(`${colOverride || c.muted}⏱${formatDuration(durationSec, true)}${R}`)
+          ? wrapBold(`${colOverride || c.muted}⏱ ${formatDuration(durationSec, true)}${R}`)
           : '';
       case 'clock': {
         const d = new Date(nowMs);
@@ -968,23 +1048,27 @@ export function renderStatusLine(
   const cols = Number.isFinite(data.terminal_width) && data.terminal_width > 0 ? data.terminal_width : 100;
   const innerWidth = Math.max(40, cols - (cfg.indent ?? 2) - 3);
 
-  const buildFlexRow = (leftNames, rightNames, opt) => {
+  const stateTone = resolveStateTone(data);
+
+  const buildFlexRow = (leftNames, rightNames, opt, rowStyleOverride = null) => {
+    const rowCfg = rowStyleOverride ? { ...cfg, styleMode: rowStyleOverride } : cfg;
+    const roomy = !opt.compactBadges;
     const leftParts = leftNames.map((w) => renderWidget(w, opt)).filter(Boolean);
     const rightParts = rightNames.map((w) => renderWidget(w, opt)).filter(Boolean);
-    const left = joinSegments(leftParts, theme, cfg, 'left');
+    const left = joinSegments(leftParts, theme, rowCfg, 'left', stateTone, roomy);
     let right = '';
     if (
-      cfg.styleMode === 'plain' &&
+      rowCfg.styleMode === 'plain' &&
       rightParts.length >= 2 &&
       rightNames[0] === 'context' &&
       enabled.context !== false
     ) {
       const ctxPart = renderWidget('context', opt);
       const rest = rightNames.slice(1).map((w) => renderWidget(w, opt)).filter(Boolean);
-      const restJoined = joinSegments(rest, theme, cfg, 'right');
+      const restJoined = joinSegments(rest, theme, rowCfg, 'right', stateTone, roomy);
       right = restJoined ? `${ctxPart}${c.muted} │ ${R}${restJoined}` : ctxPart;
     } else {
-      right = joinSegments(rightParts, theme, cfg, 'right');
+      right = joinSegments(rightParts, theme, rowCfg, 'right', stateTone, roomy);
     }
     return joinFlex(left, right, innerWidth, 2);
   };
@@ -998,20 +1082,32 @@ export function renderStatusLine(
     { model: 'tiny', barLen: 0, compactDuration: true, dropSuffix: true, compactBadges: true, maxVcs: 16 },
   ];
 
-  const renderAdaptiveRow = (leftNames, rightNames) => {
+  const renderAdaptiveRow = (leftNames, rightNames, rowStyleOverride = null) => {
+    const rowCfg = rowStyleOverride ? { ...cfg, styleMode: rowStyleOverride } : cfg;
     for (const tier of TIERS) {
-      const line = buildFlexRow(leftNames, rightNames, tier);
+      const line = buildFlexRow(leftNames, rightNames, tier, rowStyleOverride);
       if (line !== null) return line;
     }
     const fallbackOpt = { model: 'tiny', barLen: 0, compactDuration: true, dropSuffix: true, compactBadges: true, maxVcs: 14 };
     const allParts = [...leftNames, ...rightNames].map((w) => renderWidget(w, fallbackOpt)).filter(Boolean);
-    return joinSegments(allParts, theme, cfg, 'left');
+    return joinSegments(allParts, theme, rowCfg, 'left', stateTone, false);
+  };
+
+  // Multi-row background-filled styles (pill / blocks / powerline) automatically layer:
+  // Row 1 keeps the styled capsules/blocks while Row 2+ renders clean plain telemetry
+  // so adjacent rows never weld together vertically and terminal lineHeight breathes naturally.
+  const resolveRowStyle = (row, idx) => {
+    if (row?.styleMode) return row.styleMode;
+    if (idx > 0 && ['pill', 'blocks', 'powerline'].includes(cfg.styleMode)) {
+      return 'plain';
+    }
+    return null;
   };
 
   // Mode 1: Custom freeform 1..3 rows (respects user-designed rows with per-row 6-tier compaction!)
   if (cfg.layout === 'custom' && Array.isArray(cfg.rows) && cfg.rows.length > 0) {
     const rendered = cfg.rows
-      .map((r) => renderAdaptiveRow(r.left || [], r.right || []))
+      .map((r, idx) => renderAdaptiveRow(r.left || [], r.right || [], resolveRowStyle(r, idx)))
       .filter((line) => stripAnsi(line).trim().length > 0);
     if (rendered.length > 0) {
       return rendered.map((l) => `${indent}${l}`).join('\n') + '\n';
@@ -1036,7 +1132,7 @@ export function renderStatusLine(
       : buildDefaultTwoLineRows(cfg.leftWidgets, cfg.rightWidgets);
 
   const renderedRows = twoLineRows
-    .map((r) => renderAdaptiveRow(r.left || [], r.right || []))
+    .map((r, idx) => renderAdaptiveRow(r.left || [], r.right || [], resolveRowStyle(r, idx)))
     .filter((line) => stripAnsi(line).trim().length > 0);
 
   return renderedRows.map((l) => `${indent}${l}`).join('\n') + '\n';
