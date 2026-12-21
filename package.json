@@ -34,9 +34,9 @@
     "./plugins": "./src/plugins.mjs"
   },
   "bin": {
-    "antigravity-statusline": "./bin/cli.mjs",
-    "antigravity-title": "./src/title.mjs",
-    "antigravity-statusline-setup": "./src/setup.mjs"
+    "antigravity-statusline": "bin/cli.mjs",
+    "antigravity-title": "src/title.mjs",
+    "antigravity-statusline-setup": "src/setup.mjs"
   },
   "scripts": {
     "test": "node --test",
