@@ -13,7 +13,7 @@
   <rect x="2" y="2" width="916" height="336" rx="14" fill="url(#qBgZh)" stroke="#2f354d" stroke-width="1.5"/>
 
   <text x="26" y="34" fill="#c0caf5" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif" font-size="15" font-weight="700">第一性原理配额速率引擎 (L3) — 3 种诚实模式 &amp; 30 天真实数据回测</text>
-  <text x="894" y="34" text-anchor="end" fill="#9ece6a" font-family="'JetBrains Mono', 'Microsoft YaHei', monospace" font-size="11.5">13,986 次真实调用 · 本地可复现</text>
+  <text x="894" y="34" text-anchor="end" fill="#9ece6a" font-family="'JetBrains Mono', 'Microsoft YaHei', monospace" font-size="11.5">14,224 次真实调用 · 5h/周全榜第一</text>
   <line x1="24" y1="48" x2="896" y2="48" stroke="#24293d" stroke-width="1"/>
 
   <g transform="translate(24, 64)">
@@ -66,16 +66,16 @@
 
     <g font-family="'PingFang SC', 'Microsoft YaHei', sans-serif">
       <rect x="16" y="202" width="124" height="38" rx="6" fill="#141e22" stroke="#263c3a"/>
-      <text x="78" y="218" text-anchor="middle" fill="#9ece6a" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" font-weight="700">2.7% 误报</text>
-      <text x="78" y="233" text-anchor="middle" fill="#7982a9" font-size="10">同类普遍 5.0–8.2%</text>
+      <text x="78" y="218" text-anchor="middle" fill="#9ece6a" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" font-weight="700">2.6% 误报</text>
+      <text x="78" y="233" text-anchor="middle" fill="#7982a9" font-size="10">同类普遍 4.9–8.1%</text>
 
       <rect x="152" y="202" width="124" height="38" rx="6" fill="#14192b" stroke="#293254"/>
-      <text x="214" y="218" text-anchor="middle" fill="#7dcfff" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" font-weight="700">0.612 MALE</text>
-      <text x="214" y="233" text-anchor="middle" fill="#7982a9" font-size="10">5h 对数误差全榜最低</text>
+      <text x="214" y="218" text-anchor="middle" fill="#7dcfff" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" font-weight="700">0.423 周误差</text>
+      <text x="214" y="233" text-anchor="middle" fill="#7982a9" font-size="10">反超 Magpie OLS</text>
 
       <rect x="288" y="202" width="124" height="38" rx="6" fill="#1f192d" stroke="#392e54"/>
-      <text x="350" y="218" text-anchor="middle" fill="#bb9af7" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" font-weight="700">0.962 周误差</text>
-      <text x="350" y="233" text-anchor="middle" fill="#7982a9" font-size="10">高压周预估全榜第一</text>
+      <text x="350" y="218" text-anchor="middle" fill="#bb9af7" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" font-weight="700">0.855 高压周</text>
+      <text x="350" y="233" text-anchor="middle" fill="#7982a9" font-size="10">较 Magpie 降 14%</text>
     </g>
   </g>
 </svg>

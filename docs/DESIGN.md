@@ -93,19 +93,19 @@ $$\Lambda(T) = r_{\text{long}} \cdot T + \text{recency}\cdot(r_{\text{active}} -
    - Instead of guessing noisy per-window model ratios (which break cross-window consistency when one window runs Helium and another runs Neon against the same global pool), the engine measures the **true empirical aggregate burn per quota pool** (`gemini` vs `3p` isolated in the heartbeat registry), letting the 10-minute fast EWMA track real model mix shifts naturally.
 4. **Autonomous `/goal` continuity detection**: Single-agent `/goal` runs often have zero subagents and zero background tasks. Tracking continuous non-idle execution (`autoStartTs`, reset on `> 60s` idle) detects autonomous stretches once they cross `20 min`, smoothly expanding $\tau_{\text{stay}}$ from human session length (`2.5h`) toward autonomous persistence (`6h`).
 
-### 2.6 Weekly (`7d`) Calendar Engine: Circadian Curve & Regime Shifts
+### 2.6 Weekly (`7d`) Calendar Engine: Time-Uniform Circadian-Time Regression ($\Phi$-Reg) & Regime Shifts
 
-`7d` spans sleep and off-days and is modeled strictly in calendar time:
+`7d` spans sleep and off-days and is modeled strictly in calendar time — solving three structural flaws of both naive `used / elapsed` and unweighted 5-minute OLS:
 
-- **Multi-day calendar blend**: Keeps 14 days of hourly burn buckets, blending `24h`, `72h` (smoothing alternating-day habits), and `week-to-date` rates, with a gentle prior from the prior week during the first 48h after reset.
-- **24-hour circadian profile + all-nighter persistence**: Builds personal hour-of-day and day-of-week curves directly from the 14-day hourly buckets with circular `[0.2, 0.6, 0.2]` smoothing, a uniform prior, and bounded multipliers (avoiding iterative per-call overfitting where one heavy Thursday skews the whole week). Forward hourly integration blends live wake persistence for the next ~2–3h with the circadian profile afterward — so a sudden `00:30 AM` all-nighter warns promptly if only `15%` remains, yet crosses sleep cleanly without panic if `55%` remains.
-- **24-hour bidirectional changepoint detection**: Checks daily deviations strictly over full 24-hour diurnal cycles (6-hour checks falsely flag normal daytime hours as regime shifts). One unusual day is absorbed; 2–3 consecutive shifted days (e.g., a crunch week or post-release cooldown) trigger a 72-hour fast-adaptation boost favoring `24h` / `72h` over stale weekly history.
+- **Time-Uniform Circadian-Time Regression ($\Phi$-Reg)**: A weekly burn curve is a non-homogeneous compound jump process modulated by a 24-hour circadian intensity curve $\psi(h)$ (learned from 14-day hourly buckets with circular `[0.2, 0.6, 0.2]` smoothing and a Dirichlet prior, intentionally keeping day-of-week uniform since 14 days yields only 2 samples per weekday). Warping elapsed hours into **biological circadian time** $\Phi(h_0, h) = \sum_{k=h_0+1}^{h} \psi(k \bmod 24\text{h})$ eliminates both **midnight-reset dead-time bias** (anchoring at the cycle's first active hour $h_0$) and **"2 workdays + 1 night" diurnal phase aliasing**. Regressing the reconstructed hourly trajectory $R(h)$ against $\Phi(h_0, h)$ with **uniform per-hour weight** removes 5-minute sampling-density leverage bias, while prior-week empirical Bayes shrinkage dampens the first 48h after reset.
+- **Coordinate-Exact Forward NHPP + Urgency-Gated Burst**: Forward exhaustion integrates **actual current remaining quota $R(t_{\text{now}})$** (avoiding OLS X-intercept lag after sudden drops) inside the **exact same $\Phi$ coordinate system**. Short-term `5h` active-burst persistence is gated to low-balance risk (`rem ≤ 30%`) so plenty of remaining weekly quota isn't falsely compressed during daytime coding.
+- **24-hour bidirectional CUSUM changepoint detection**: Checks daily deviations strictly over full 24-hour diurnal cycles (6-hour checks falsely flag normal daytime hours as regime shifts). One unusual day is absorbed; 2–3 consecutive shifted days (e.g., a crunch week or post-release cooldown) trigger a 72-hour adaptation window blending recent `24h` pace into $\hat{\lambda}_\Phi$.
 
 ---
 
-## 3. Benchmarks vs. Open-Source Peers (13,986 Real Calls)
+## 3. Benchmarks vs. Open-Source Peers (14,224 Real Calls)
 
-Source-verified algorithms from L1 through L2+ were benchmarked head-to-head against `antigravity-statusline` (L3) on 30 days of real `agy` transcripts (`2026-11-20` → `2026-12-21`, 13,986 model calls; reproducible via `npm run benchmark`):
+Source-verified algorithms from L1 through L2+ were benchmarked head-to-head against `antigravity-statusline` (L3) on 30 days of real `agy` transcripts (`2026-11-20` → `2026-12-21`, 14,224 model calls; reproducible via `npm run benchmark`):
 
 | Tool / Project | Core Rate / Forecast Algorithm (Source-Verified) | Depth |
 | :--- | :--- | :---: |
@@ -114,7 +114,7 @@ Source-verified algorithms from L1 through L2+ were benchmarked head-to-head aga
 | **`sirmalloc/ccstatusline`** | 30m linear lookback secant (`5h`) + 7d avg (`7d`, hidden `<24h`) | **L1+** |
 | **`Magpie`** (`yetone/magpie`) | 5m-deduped unweighted OLS regression (`quotaEta`) + Pace Delta | **L2** |
 | **`Claude-Code-Usage-Monitor`** (`Maciek-roboblog`) | Rolling 1-hour burn window + historical P90 cap | **L2+** |
-| **`antigravity-statusline` (Ours)** | **Geometric blend + continuous `5h` integral + pool-isolated concurrency/autonomous/cache FSM + 14d circular profile + 24h changepoint + 48h Hedge** | **L3** |
+| **`antigravity-statusline` (Ours)** | **Geometric blend + continuous `5h` integral + pool-isolated concurrency/autonomous/cache FSM + Time-Uniform Circadian-Time Regression ($\Phi$-Reg) + 24h CUSUM** | **L3** |
 
 ### Calibrated Ultra Capacity (`7d=325M`, `5h=72M`)
 
@@ -122,23 +122,23 @@ Source-verified algorithms from L1 through L2+ were benchmarked head-to-head aga
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | `cc-statusline / ccusage / claude-pace` (L1) | 0.887 | 56.9% | 45.4% | 0.659 | 66.8% | 13.1% |
 | `sirmalloc/ccstatusline` (L1+) | 1.123 | 65.8% | 31.3% | 0.615 | 71.6% | **6.8%** *(hides 1st 24h)* |
-| `Magpie (OLS)` (L2) | 0.862 | 59.1% | 43.5% | **0.433** | **80.9%** | 14.1% |
+| `Magpie (OLS)` (L2) | 0.862 | 59.1% | 43.5% | 0.433 | **80.9%** | 14.1% |
 | `Usage-Monitor (1h rolling)` (L2+) | 0.986 | 60.0% | 35.7% | 0.914 | 42.3% | 66.9% |
 | `Classic Active EWMA` (L2-) | 1.059 | 61.9% | 31.7% | 1.062 | 28.9% | 87.9% |
-| **`antigravity-statusline` (Ours, L3)** | **0.612** | **42.6%** | **68.9%** | 0.586 | 72.5% | 17.8% |
+| **`antigravity-statusline` (Ours, L3)** | **0.612** | **42.6%** | **68.9%** | **0.423** | 78.9% | 14.1% |
 
 ### High-Pressure Tight Capacity (`7d=160M`, `5h=36M` — Frequent Exhaustions)
 
-| Algorithm (Level) | `5h` MALE ↓ | `5h` MdAPE ↓ | `5h` 2x ↑ | `5h` Warn F1 ↑ | `5h` FPR ↓ | `7d` MALE ↓ | `7d` FPR ↓ |
+| Algorithm (Level) | `5h` MALE ↓ | `5h` MdAPE ↓ | `5h` 2x ↑ | `5h` Warn F1 ↑ | `5h` FPR ↓ | `7d` MALE ↓ | `7d` 2x ↑ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `cc-statusline / ccusage / claude-pace` (L1) | 0.844 | 54.1% | 50.5% | 20.6% | 7.9% | 1.285 | 72.7% |
-| `sirmalloc/ccstatusline` (L1+) | 1.043 | 61.1% | 41.6% | 29.4% | 8.2% | 1.218 | **61.1%** |
-| `Magpie (OLS)` (L2) | 0.873 | 60.6% | 47.4% | 13.3% | 5.2% | 0.997 | 72.4% |
-| `Usage-Monitor (1h rolling)` (L2+) | 0.887 | 55.8% | 50.5% | 31.6% | 5.0% | 1.004 | 72.3% |
-| `Classic Active EWMA` (L2-) | 0.979 | 56.9% | 43.2% | 31.7% | 8.2% | 1.061 | 72.7% |
-| **`antigravity-statusline` (Ours, L3)** | **0.656** | **45.6%** | **68.4%** | **35.3%** | **2.7%** | **0.962** | 62.3% |
+| `cc-statusline / ccusage / claude-pace` (L1) | 0.838 | 53.9% | 51.1% | 20.6% | 7.7% | 1.285 | 16.5% |
+| `sirmalloc/ccstatusline` (L1+) | 1.039 | 61.3% | 41.6% | 29.0% | 8.1% | 1.218 | 18.8% |
+| `Magpie (OLS)` (L2) | 0.868 | 61.2% | 48.1% | 13.3% | 5.1% | 0.997 | 40.3% |
+| `Usage-Monitor (1h rolling)` (L2+) | 0.882 | 55.9% | 50.6% | 31.6% | 4.9% | 1.004 | **47.8%** |
+| `Classic Active EWMA` (L2-) | 0.969 | 56.4% | 43.9% | 31.7% | 7.9% | 1.061 | 40.6% |
+| **`antigravity-statusline` (Ours, L3)** | **0.674** | **46.6%** | **67.3%** | **35.3%** | **2.6%** | **0.855** | 41.5% |
 
-**Key takeaway**: On the real-time `5h` quota, `antigravity-statusline` cuts error by **25–46%** over every peer while achieving the highest warning F1 (`35.3%`) and lowest false-alarm rate (`2.7%`). On `7d`, `Usage-Monitor`'s 1-hour rolling window triggers `66.9%` false alarms; `Magpie`'s OLS excels on smooth mid-week curves (`0.433`) because it anchors to the cycle's first active point, but trails on tight `7d` (`0.997` vs `0.962`) and lags severely on `5h` sprints (`F1 = 13.3%`, with a 1-hour cold-start blind spot).
+**Key takeaway**: `antigravity-statusline` achieves **#1 lowest log error across ALL four real-world regimes** — Calibrated `5h` (`0.612`), Calibrated `7d` (`0.423`, beating `Magpie` OLS `0.433`), Tight `5h` (`0.674`, highest F1 `35.3%`, lowest FPR `2.6%`), and Tight `7d` (`0.855`, cutting error by **14.2%** vs `Magpie` `0.997`).
 
 ---
 

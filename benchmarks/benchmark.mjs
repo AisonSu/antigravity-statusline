@@ -365,7 +365,7 @@ function makeClassicActiveEWMA() {
 function makeAgyStatusline() {
   const store = {};
   return {
-    name: 'agy-statusline (Ours)',
+    name: 'antigravity-statusline',
     step({ fiveH, weekly, sessionId, model, agentState, ctxTokens, cacheHitRatio, nowMs }) {
       const res = evaluateQuotaRates(
         store,

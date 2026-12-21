@@ -7,7 +7,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/AisonSu/antigravity-statusline/ci.yml?branch=main&style=flat-square&labelColor=161826&label=CI)](https://github.com/AisonSu/antigravity-statusline/actions/workflows/ci.yml)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
-[![Tests](https://img.shields.io/badge/tests-21%2F21%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Tests](https://img.shields.io/badge/tests-22%2F22%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
 [![Package Size](https://img.shields.io/badge/gzip-70%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
@@ -35,7 +35,7 @@ npx antigravity-statusline
 
 | 维度 | `agy` 原生底栏 | 普通 Bash / L1 脚本 | **`antigravity-statusline`** |
 | :--- | :--- | :--- | :--- |
-| **配额速率与预估** | 仅静态百分比 | 线性除法 `已用 ÷ 时间` → 睡一觉或突发就狂报红灯 | **L3 第一性原理引擎**（13,986 次实测：`5h` 2倍内 `68.9%`、误报 `2.7%`） |
+| **配额速率与预估** | 仅静态百分比 | 线性除法 `已用 ÷ 时间` → 睡一觉或突发就狂报红灯 | **L3 第一性原理引擎**（14,224 次实测：常规/高压 `5h` 与 `周` 对数误差**全部全场第一**） |
 | **自适应宽度** | 固定极简行 | 一开 tmux / VS Code 窄分屏就爆行折断 | **6 档无损渐进压缩 + 窄屏自动对称双行**，精确中英文与 Emoji 列宽 |
 | **刷新视觉稳定** | 宽度浮动 | 300ms 切状态整行跟着左右抽搐 | **0px 水平零抖动**（等宽状态位锁定 + 动态徽章右锚定） |
 | **自定义与排版** | 少量 JSON 开关 | 手改脚本或引入笨重 React/Ink | **0 依赖双语 DEC-2026 零闪烁 TUI + 1～3 行可视化自由排版设计器** |
@@ -94,7 +94,7 @@ npx antigravity-statusline
 
 | 真实使用情境 | 传统 L1–L2 工具翻车点 | `antigravity-statusline`（L3）解法 |
 | :--- | :--- | :--- |
-| **睡觉、吃饭、隔天用** | 把白天活跃速度外推到 24 小时 → 疯狂误报周红灯 | 严格分离 `5h` 活跃建模与 `7d` 自然日历 **14 天昼夜 NHPP**（`[0.2, 0.6, 0.2]` 环形平滑 + Dirichlet 先验） |
+| **睡觉、吃饭、隔天用** | 把白天活跃速度外推到 24 小时 → 疯狂误报周红灯 | **时间均匀昼夜坐标系回归（$\Phi$-Reg）** + 同坐标系前向 NHPP（彻底消除半夜重置偏置与昼夜混叠） |
 | **多窗口与 `/swarm`** | 漏算后台 Worker 或把 `gemini`/`3p` 混为一谈 | **按配额池隔离的心跳注册表**（`gemini` vs `3p`）+ 亚线性 $K_{\text{eff}}^{0.65}$ 并发归一化 |
 | **多窗混用模型 & `/compact`** | 按单窗模型/长度缩放导致 `Helium` 与 `Neon` 窗口速率打架 | 纯**池级全局实测消耗**：混开多模型天然反映真实综合速率，跨窗口 100% 一致，`/compact` 零抖动 |
 | **无人值守 `/goal` 通宵** | 仍按人类作息假设很快停手 → 低估连续烧额 | 识别 `≥ 20m` 无停顿连续运行，平滑拉长 `5h` 续航时长 $\tau_{\text{续航}}$ |
@@ -104,18 +104,17 @@ npx antigravity-statusline
 > 完整数学推导、边界取舍与不可规避的测不准极限：阅读技术博客 **[`docs/DESIGN.zh-CN.md`](./docs/DESIGN.zh-CN.md)**。
 
 <details>
-<summary><strong>30 天 13,986 次真实调用端到端回测榜单（本地运行 <code>npm run benchmark</code> 可复现）</strong></summary>
+<summary><strong>30 天 14,224 次真实调用端到端回测榜单（本地运行 <code>npm run benchmark</code> 可复现）</strong></summary>
 
-| 工具 / 算法（深度层级） | 真实 `5h` 对数误差 ↓ | 真实 `5h` 2倍内命中 ↑ | 高压 `5h` 预警 F1 ↑ | 高压 `5h` 误报率 ↓ | 高压 `周` 对数误差 ↓ |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `ccusage` / `cc-statusline` / `claude-pace` (L1) | 0.887 | 45.4% | 20.6% | 7.9% | 1.285 |
-| `sirmalloc/ccstatusline` (L1+) | 1.123 | 31.3% | 29.4% | 8.2% | 1.218 |
-| `Magpie` OLS (L2) | 0.862 | 43.5% | 13.3% | 5.2% | 0.997 |
-| `Claude-Code-Usage-Monitor` 1h 滚动 (L2+) | 0.986 | 35.7% | 31.6% | 5.0% | 1.004 |
-| **`antigravity-statusline`（本项目，L3）** | **0.612** | **68.9%** | **35.3%** | **2.7%** | **0.962** |
+| 工具 / 算法（深度层级） | 真实 `5h` 对数误差 ↓ | 真实 `5h` 2倍内 ↑ | 真实 `周` 对数误差 ↓ | 高压 `5h` 预警 F1 ↑ | 高压 `5h` 误报 ↓ | 高压 `周` 对数误差 ↓ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `ccusage` / `cc-statusline` / `claude-pace` (L1) | 0.887 | 45.4% | 0.659 | 20.6% | 7.7% | 1.285 |
+| `sirmalloc/ccstatusline` (L1+) | 1.123 | 31.3% | 0.615 | 29.0% | 8.1% | 1.218 |
+| `Magpie` OLS (L2) | 0.862 | 43.5% | 0.433 | 13.3% | 5.1% | 0.997 |
+| `Claude-Code-Usage-Monitor` 1h 滚动 (L2+) | 0.986 | 35.7% | 0.914 | 31.6% | 4.9% | 1.004 |
+| **`antigravity-statusline`（本项目，L3）** | **0.612** | **68.9%** | **0.423** | **35.3%** | **2.6%** | **0.855** |
 
-- `5h` 耗尽预估 2 倍内命中率 **`68.9%`**，领先第二名 **`+23.5` 个百分点**。
-- 高压预警误报率仅 **`2.7%`**，减少 **`46%～67%`** 的无效红灯惊吓。
+- **全榜四组真实场景对数误差全部第一**：温和 `周` 反超 `Magpie` OLS（`0.423` vs `0.433`），高压 `周` 领先 `-14.2%`（`0.855` vs `0.997`），`5h` 2倍内命中 `68.9%`、误报仅 `2.6%`。
 
 </details>
 

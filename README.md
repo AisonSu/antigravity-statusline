@@ -7,7 +7,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/AisonSu/antigravity-statusline/ci.yml?branch=main&style=flat-square&labelColor=161826&label=CI)](https://github.com/AisonSu/antigravity-statusline/actions/workflows/ci.yml)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
-[![Tests](https://img.shields.io/badge/tests-21%2F21%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Tests](https://img.shields.io/badge/tests-22%2F22%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
 [![Package Size](https://img.shields.io/badge/gzip-70%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
@@ -35,7 +35,7 @@ Running via `npx` launches the **live interactive configurator** and automatical
 
 | Dimension | Default `agy` | Typical Bash / L1 Scripts | **`antigravity-statusline`** |
 | :--- | :--- | :--- | :--- |
-| **Quota Intelligence** | Static `%` only | Naive `used / elapsed` → false red alarms after sleep or bursts | **L3 First-Principles Engine** (`68.9%` 2× acc, `2.7%` FPR on 13,986 real calls) |
+| **Quota Intelligence** | Static `%` only | Naive `used / elapsed` → false red alarms after sleep or bursts | **L3 First-Principles Engine** (`#1` lowest log error across all `5h` & `7d` regimes on 14,224 real calls) |
 | **Responsive Width** | Fixed minimal footer | Overflows / wraps awkwardly in tmux & VS Code split panes | **6-tier progressive compaction + auto 2-row flex HUD**, exact CJK/Emoji math |
 | **Repaint Stability** | Variable widths | Jitters left/right every 300ms as state text changes length | **0px horizontal jitter** (fixed-width state lock + right-anchored dynamic badges) |
 | **Customization** | Static JSON flags | Hand-edit shell scripts or heavy React/Ink bundles | **0-dep bilingual DEC-2026 zero-flicker TUI + 1–3 row visual layout designer** |
@@ -94,7 +94,7 @@ Naive `used / elapsed` division and short rolling averages collapse on real AI c
 
 | Real-World Scenario | Failure Mode of L1–L2 Tools | `antigravity-statusline` (L3) Defense |
 | :--- | :--- | :--- |
-| **Sleep, meals & weekends** | Extrapolates burst speed across 24h → fake weekly panic | Separates active-time `5h` from calendar-time `7d` **14-day circadian NHPP** (`[0.2, 0.6, 0.2]` circular smoothing + Dirichlet prior) |
+| **Sleep, meals & weekends** | Extrapolates burst speed across 24h → fake weekly panic | **Time-Uniform Circadian-Time Regression ($\Phi$-Reg)** in biological time + coordinate-exact NHPP (eliminates midnight-reset bias & diurnal aliasing) |
 | **Multi-window & `/swarm`** | Ignores background workers or mixes `gemini`/`3p` pools | **Pool-isolated heartbeat registry** (`gemini` vs `3p`) with sublinear $K_{\text{eff}}^{0.65}$ concurrency normalization |
 | **Mixed-model windows & `/compact`** | Per-window model/context factors make `Helium` + `Neon` windows contradict each other | Pure **pool-level empirical burn** — identical combined pace across all windows, zero `/compact` sawtooth jitter |
 | **Autonomous `/goal` runs** | Assumes human breaks during unattended overnight loops | Detects sustained `≥ 20m` continuous execution and smoothly expands `5h` stay horizon $\tau_{\text{stay}}$ |
@@ -104,18 +104,17 @@ Naive `used / elapsed` division and short rolling averages collapse on real AI c
 > Full mathematical derivation, failure boundaries, and why we avoid fake minute-level countdowns: **[`docs/DESIGN.md`](./docs/DESIGN.md)**.
 
 <details>
-<summary><strong>30-Day Head-to-Head Benchmark Table (13,986 Real Calls — Reproducible via <code>npm run benchmark</code>)</strong></summary>
+<summary><strong>30-Day Head-to-Head Benchmark Table (14,224 Real Calls — Reproducible via <code>npm run benchmark</code>)</strong></summary>
 
-| Tool / Algorithm (Depth) | Calibrated `5h` MALE ↓ | Calibrated `5h` 2× Acc ↑ | Tight `5h` Warn F1 ↑ | Tight `5h` FPR ↓ | Tight `7d` MALE ↓ |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `ccusage` / `cc-statusline` / `claude-pace` (L1) | 0.887 | 45.4% | 20.6% | 7.9% | 1.285 |
-| `sirmalloc/ccstatusline` (L1+) | 1.123 | 31.3% | 29.4% | 8.2% | 1.218 |
-| `Magpie` OLS (L2) | 0.862 | 43.5% | 13.3% | 5.2% | 0.997 |
-| `Claude-Code-Usage-Monitor` 1h rolling (L2+) | 0.986 | 35.7% | 31.6% | 5.0% | 1.004 |
-| **`antigravity-statusline` (Ours, L3)** | **0.612** | **68.9%** | **35.3%** | **2.7%** | **0.962** |
+| Tool / Algorithm (Depth) | Calibrated `5h` MALE ↓ | Calibrated `5h` 2× Acc ↑ | Calibrated `7d` MALE ↓ | Tight `5h` Warn F1 ↑ | Tight `5h` FPR ↓ | Tight `7d` MALE ↓ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `ccusage` / `cc-statusline` / `claude-pace` (L1) | 0.887 | 45.4% | 0.659 | 20.6% | 7.7% | 1.285 |
+| `sirmalloc/ccstatusline` (L1+) | 1.123 | 31.3% | 0.615 | 29.0% | 8.1% | 1.218 |
+| `Magpie` OLS (L2) | 0.862 | 43.5% | 0.433 | 13.3% | 5.1% | 0.997 |
+| `Claude-Code-Usage-Monitor` 1h rolling (L2+) | 0.986 | 35.7% | 0.914 | 31.6% | 4.9% | 1.004 |
+| **`antigravity-statusline` (Ours, L3)** | **0.612** | **68.9%** | **0.423** | **35.3%** | **2.6%** | **0.855** |
 
-- **+23.5 percentage points** higher `5h` within-2× accuracy than the best L1–L2+ peer (`68.9%` vs `45.4%`).
-- **2.7% false-alarm rate** — cutting noisy false alerts by **46%–67%**.
+- **#1 lowest log error across ALL 4 regimes** — beating `Magpie` OLS on both Calibrated `7d` (`0.423` vs `0.433`) and Tight `7d` (`0.855` vs `0.997`), while crushing `5h` (`68.9%` vs `45.4%`, `2.6%` FPR).
 
 </details>
 

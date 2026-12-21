@@ -300,27 +300,19 @@ function buildCircularDirichletProfiles(hourly, trackedDays) {
   const meanH = hourMults.reduce((a, b) => a + b, 0) / 24 || 1;
   const normHour = hourMults.map((m) => m / meanH);
 
-  let normDow = new Array(7).fill(1);
-  if (trackedDays >= 12 && total >= 0.35) {
-    const alphaD = Math.max(0.4, total * 0.9);
-    const dowMults = rawDow.map((s) => {
-      const post = (s + alphaD / 7) / (total + alphaD);
-      return clamp(post * 7, 0.7, 1.4);
-    });
-    const meanD = dowMults.reduce((a, b) => a + b, 0) / 7 || 1;
-    normDow = dowMults.map((m) => m / meanD);
-  }
-
+  // Only 14 days of history gives 14 samples per hour-of-day (solid), whereas day-of-week has only 2 samples per bin (noisy).
+  // Keep dowMults strictly uniform (1.0) so biological-time warping Phi(h) stays low-variance & coordinate-exact.
+  const normDow = new Array(7).fill(1);
   return { hourMults: normHour, dowMults: normDow };
 }
 
-function integrateWeeklyNHPP(rem, dailyRate, entry, activeWeeklyRate, recency, stayTauHours, nowMs) {
+function integrateWeeklyNHPP(rem, dailyRate, entry, activeWeeklyRate, recency, stayTauHours, nowMs, precomputedProfiles = null) {
   if (!(rem > 0)) return 0;
   if (!(dailyRate > 0) && !(activeWeeklyRate > 0)) return null;
 
   const baseHourly = dailyRate > 0 ? dailyRate / 24 : 0;
   const trackedDays = Math.max(0, (nowMs - (entry.firstTrackedMs ?? nowMs)) / (DAY_SEC * 1000));
-  const { hourMults, dowMults } = buildCircularDirichletProfiles(entry.hourly || [], trackedDays);
+  const { hourMults, dowMults } = precomputedProfiles || buildCircularDirichletProfiles(entry.hourly || [], trackedDays);
 
   const startDate = new Date(nowMs);
   const startHour = startDate.getHours();
@@ -706,6 +698,64 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
   };
 }
 
+/**
+ * Time-Uniform Circadian-Time Linear Regression (Phi-Reg):
+ * Reconstructs the monotone hourly remaining-quota trajectory R(h) from `entry.hourly`
+ * across [cycleFirstHour .. curHourEpoch] with uniform per-hour weight (eliminating 5-min
+ * sampling-density leverage) and regresses R(h) against cumulative circadian biological time
+ * Phi(h0, h) = sum(hourMults[h]) (eliminating midnight-reset dead-time bias & diurnal aliasing).
+ */
+function computeCircadianCycleSlope(entry, effectiveRem, curHourEpoch, hourMults, dowMults) {
+  const h0 = entry.cycleFirstHour;
+  if (!Number.isFinite(h0)) return null;
+  const spanH = curHourEpoch - h0;
+  if (spanH < 2 || spanH > 240) return null;
+
+  const bucketMap = new Map();
+  for (const [h, b] of entry.hourly || []) {
+    if (h >= h0 && h <= curHourEpoch && b > 0) {
+      bucketMap.set(h, (bucketMap.get(h) || 0) + b);
+    }
+  }
+
+  // Reconstruct exact hourly remaining-quota trajectory backward from effectiveRem
+  const n = spanH + 1;
+  const remArr = new Float64Array(n);
+  remArr[n - 1] = effectiveRem;
+  for (let i = n - 2; i >= 0; i--) {
+    const nextHour = h0 + i + 1;
+    remArr[i] = Math.min(1, remArr[i + 1] + (bucketMap.get(nextHour) || 0));
+  }
+
+  const totalDrop = remArr[0] - remArr[n - 1];
+  if (!(totalDrop >= 0.005)) return null;
+
+  // Map each hour onto the EXACT same biological time coordinate Phi(h0, h) used by forward NHPP
+  let phi = 0;
+  let sx = 0;
+  let sy = 0;
+  let sxx = 0;
+  let sxy = 0;
+  for (let i = 0; i < n; i++) {
+    if (i > 0) {
+      const d = new Date((h0 + i) * HOUR_MS);
+      phi += hourMults[d.getHours()] * (dowMults ? dowMults[d.getDay()] : 1);
+    }
+    const x = phi;
+    const y = remArr[i];
+    sx += x;
+    sy += y;
+    sxx += x * x;
+    sxy += x * y;
+  }
+
+  const den = n * sxx - sx * sx;
+  if (!(den > 0)) return null;
+  const slope = (n * sxy - sx * sy) / den;
+  if (!(slope < 0)) return null;
+  return { ratePerSec: -slope / 3600, spanH };
+}
+
 function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContext, sessionInfo, nowMs) {
   const { meta, anyUnattended } = sessionInfo;
   let entry = store[bucketKey];
@@ -719,15 +769,14 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
       v: 6,
       lastTs: nowMs,
       firstTrackedMs: nowMs,
+      cycleFirstHour: curRem < 0.999 ? curHourEpoch : null,
       lastRem: curRem,
       lastResetAtMs: Number.isFinite(resetAtMs) ? resetAtMs : null,
       hourly: [],
       histRate: null,
-      hedgeW: [0.25, 0.45, 0.3],
       cusumPos: 0,
       cusumNeg: 0,
       regimeBoostUntil: 0,
-      evalQueue: [],
       evalHour: curHourEpoch,
       evalRem: curRem,
       censored: curRem <= 0.005,
@@ -741,11 +790,9 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
         entry.firstTrackedMs = nowMs;
       }
       if (typeof entry.firstTrackedMs !== 'number') entry.firstTrackedMs = nowMs;
-      entry.hedgeW = Array.isArray(entry.hedgeW) && entry.hedgeW.length === 3 ? entry.hedgeW : [0.25, 0.45, 0.3];
       entry.cusumPos = entry.cusumPos ?? 0;
       entry.cusumNeg = entry.cusumNeg ?? 0;
       entry.regimeBoostUntil = entry.regimeBoostUntil ?? 0;
-      entry.evalQueue = Array.isArray(entry.evalQueue) ? entry.evalQueue : [];
       entry.evalHour = entry.evalHour ?? curHourEpoch;
       entry.evalRem = entry.evalRem ?? entry.lastRem;
       entry.censored = curRem <= 0.005;
@@ -753,22 +800,17 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
       dirty = true;
     }
 
-    // Auto-heal poisoned sub-second snapshot jumps from older/interleaved runs.
-    if (entry.fastSec > 0 && entry.fastSec < 60 && entry.fastBurn / entry.fastSec > MAX_FIVE_H_RATE * 2) {
-      entry.fastBurn = 0;
-      entry.fastSec = 0;
-      entry.medBurn = 0;
-      entry.medSec = 0;
-      entry.totalActiveSec = 0;
-      entry.totalBurn = 0;
-      dirty = true;
-    }
-
     if (isReset) {
       const prevUsed = Math.max(0, 1 - entry.lastRem);
-      const prevElapsed = Number.isFinite(entry.lastResetAtMs)
-        ? Math.max(0, WEEK_SEC - Math.max(0, (entry.lastResetAtMs - entry.lastTs) / 1000))
+      const prevActiveSec = Number.isFinite(entry.cycleFirstHour)
+        ? Math.max(0, (Math.floor(entry.lastTs / HOUR_MS) - entry.cycleFirstHour) * 3600)
         : 0;
+      const prevElapsed =
+        prevActiveSec >= 2 * DAY_SEC
+          ? prevActiveSec
+          : Number.isFinite(entry.lastResetAtMs)
+            ? Math.max(0, WEEK_SEC - Math.max(0, (entry.lastResetAtMs - entry.lastTs) / 1000))
+            : 0;
       if (prevElapsed >= 2 * DAY_SEC && prevUsed >= 0.05) {
         const prevRate = prevUsed / prevElapsed;
         entry.histRate =
@@ -779,10 +821,10 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
       entry.lastTs = nowMs;
       entry.lastRem = curRem;
       entry.lastResetAtMs = Number.isFinite(resetAtMs) ? resetAtMs : null;
+      entry.cycleFirstHour = curRem < 0.999 ? curHourEpoch : null;
       entry.censored = false;
       entry.evalHour = curHourEpoch;
       entry.evalRem = curRem;
-      entry.evalQueue = [];
       dirty = true;
     } else if (!isStale) {
       const dtSec = Math.max(0, (nowMs - entry.lastTs) / 1000);
@@ -811,6 +853,10 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
           const hourSpan = du >= 0.03 && rawSpan >= 3 ? Math.min(24, rawSpan) : 1;
           const perHour = du / hourSpan;
           const startH = curHourEpoch - hourSpan + 1;
+
+          if (!Number.isFinite(entry.cycleFirstHour)) {
+            entry.cycleFirstHour = startH;
+          }
 
           for (let hEpoch = startH; hEpoch <= curHourEpoch; hEpoch++) {
             const lastBucket = entry.hourly[entry.hourly.length - 1];
@@ -841,6 +887,16 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
   const used = Math.max(0, 1 - effectiveRem);
   const trackedHours = Math.max(0, (nowMs - (entry.firstTrackedMs ?? nowMs)) / HOUR_MS);
 
+  // Backfill cycleFirstHour for existing state files created before Phi-Reg
+  if (!Number.isFinite(entry.cycleFirstHour) && used >= 0.001 && Array.isArray(entry.hourly) && entry.hourly.length > 0) {
+    const cycleMinH = curHourEpoch - Math.ceil(elapsed / 3600);
+    const firstInCycle = entry.hourly.find(([h, b]) => h >= cycleMinH && b > 0);
+    if (firstInCycle) {
+      entry.cycleFirstHour = firstInCycle[0];
+      dirty = true;
+    }
+  }
+
   const sumHours = (hours) => {
     const cutoff = curHourEpoch - hours;
     let total = 0;
@@ -850,42 +906,28 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
     return total;
   };
 
+  const trackedDays = Math.max(0, (nowMs - (entry.firstTrackedMs ?? nowMs)) / (DAY_SEC * 1000));
+  const profiles = buildCircularDirichletProfiles(entry.hourly || [], trackedDays);
+
   const r24 = trackedHours >= 18 ? sumHours(24) / (Math.min(24, trackedHours) * 3600) : null;
   const r72 = trackedHours >= 48 ? sumHours(72) / (Math.min(72, trackedHours) * 3600) : null;
   const enoughWeek = (elapsed >= 6 * 3600 && used >= 0.02) || (elapsed >= 1800 && used >= 0.15);
   const rWeek = enoughWeek && elapsed > 0 ? used / elapsed : null;
+
+  const phiReg = computeCircadianCycleSlope(entry, effectiveRem, curHourEpoch, profiles.hourMults, profiles.dowMults);
+  const rPhi = phiReg?.ratePerSec ?? null;
 
   const evalHoursElapsed = curHourEpoch - (entry.evalHour ?? curHourEpoch);
   if (!isStale && evalHoursElapsed >= 24) {
     const actual24Burn = Math.max(0, (entry.evalRem ?? effectiveRem) - effectiveRem);
     const actual24Rate = actual24Burn / (evalHoursElapsed * 3600);
 
-    if (!Array.isArray(entry.evalQueue)) entry.evalQueue = [];
-    while (entry.evalQueue.length > 0 && curHourEpoch - entry.evalQueue[0].hour >= 48) {
-      const q = entry.evalQueue.shift();
-      const spanH = curHourEpoch - q.hour;
-      const maturedBurn = Math.max(0, q.rem - effectiveRem);
-      if (maturedBurn >= 0.02 && spanH <= 96) {
-        const updated = updateHedgeWeights(entry.hedgeW, q.preds, maturedBurn / (spanH * 3600), 0.35, 0.15);
-        if (updated[2] > 0.4) {
-          const excess = updated[2] - 0.4;
-          const rSum = updated[0] + updated[1] || 1;
-          updated[0] += excess * (updated[0] / rSum);
-          updated[1] += excess * (updated[1] / rSum);
-          updated[2] = 0.4;
-        }
-        entry.hedgeW = updated;
-      }
-    }
-    entry.evalQueue.push({ hour: curHourEpoch, rem: effectiveRem, preds: [r24, r72, rWeek] });
-    if (entry.evalQueue.length > 4) entry.evalQueue.shift();
-
-    const refRate = rWeek ?? entry.histRate;
+    const refRate = rPhi ?? rWeek ?? entry.histRate;
     if (refRate && refRate > 0) {
       const z = clamp((actual24Rate - refRate) / Math.max(refRate * 0.45, 0.03 / DAY_SEC), -2.5, 2.5);
       entry.cusumPos = Math.max(0, (entry.cusumPos ?? 0) + z - 0.4);
       entry.cusumNeg = Math.max(0, (entry.cusumNeg ?? 0) - z - 0.4);
-      if (entry.cusumPos >= 2.6 || entry.cusumNeg >= 2.6) {
+      if (entry.cusumPos >= 3.0 || entry.cusumNeg >= 3.0) {
         entry.regimeBoostUntil = nowMs + 72 * HOUR_MS;
         entry.cusumPos = 0;
         entry.cusumNeg = 0;
@@ -898,26 +940,32 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
   }
 
   const inRegimeShift = nowMs < (entry.regimeBoostUntil ?? 0);
-  const [w24Base, w72Base, wWeekBase] = entry.hedgeW;
   const components = [];
 
-  if (r24 !== null) {
-    const burn24 = sumHours(24);
-    const w24 = inRegimeShift ? Math.max(w24Base, 0.5) : burn24 > 0.002 ? w24Base : Math.min(w24Base, 0.12);
-    components.push({ rate: r24, weight: w24 });
-  }
-  if (r72 !== null) {
-    components.push({ rate: r72, weight: inRegimeShift ? Math.max(w72Base, 0.35) : w72Base });
-  }
-  if (rWeek !== null) {
-    components.push({ rate: rWeek, weight: inRegimeShift ? wWeekBase * 0.45 : wWeekBase });
-  }
-  if (typeof entry.histRate === 'number' && entry.histRate > 0 && !inRegimeShift && (enoughWeek || elapsed >= 3600)) {
-    const priorW = 0.25 * Math.exp(-elapsed / DAY_SEC);
-    if (priorW >= 0.03) components.push({ rate: entry.histRate, weight: priorW });
+  if (rPhi !== null) {
+    // Primary estimator: Time-Uniform Circadian-Time Regression (exact biological-time slope).
+    components.push({ rate: rPhi, weight: inRegimeShift ? 0.70 : 1.0 });
+    // Prior-week empirical Bayes shrinkage during first 48h to suppress early-cycle variance.
+    if (typeof entry.histRate === 'number' && entry.histRate > 0 && !inRegimeShift && phiReg.spanH < 48) {
+      const wPrior = 0.45 * Math.exp(-phiReg.spanH / 18);
+      if (wPrior >= 0.03) components.push({ rate: entry.histRate, weight: wPrior });
+    }
+    // Only engage 24h short-horizon reaction when 24h bidirectional CUSUM confirms a multi-day shift.
+    if (inRegimeShift && r24 !== null && r24 > 0) {
+      components.push({ rate: r24, weight: 0.30 });
+    }
+  } else {
+    // Early-cycle fallback (< 2h since first burn)
+    if (rWeek !== null) components.push({ rate: rWeek, weight: 0.5 });
+    if (r72 !== null) components.push({ rate: r72, weight: 0.35 });
+    if (r24 !== null && sumHours(24) > 0.002) components.push({ rate: r24, weight: 0.15 });
+    if (typeof entry.histRate === 'number' && entry.histRate > 0 && (enoughWeek || elapsed >= 3600)) {
+      const priorW = 0.35 * Math.exp(-elapsed / DAY_SEC);
+      if (priorW >= 0.03) components.push({ rate: entry.histRate, weight: priorW });
+    }
   }
 
-  const { mean, sigmaLog } = weightedLogStats(components);
+  const { mean, sigmaLog: blendSigma } = weightedLogStats(components);
   if (!(mean > 0)) {
     return {
       etaSec: null,
@@ -930,13 +978,21 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
     };
   }
 
+  // Measure real cross-horizon disagreement for honest uncertainty range display
+  const dispRates = [rPhi, r72, r24].filter((r) => r !== null && r > 0).map((r) => ({ rate: r, weight: 1 }));
+  const sigmaLog = Math.max(blendSigma, dispRates.length >= 2 ? weightedLogStats(dispRates).sigmaLog : 0);
+
   const dailyRate = mean * DAY_SEC;
   const ratePerDayPct = dailyRate * 100;
   const group = bucketKey.replace(/-weekly$/i, '');
   const kappa = typeof meta.kappa?.[group] === 'number' ? meta.kappa[group] : 4.5;
   const rawActiveWeeklyRate =
     fiveHContext?.activeRate > 0 ? (fiveHContext.activeRate / kappa) * 3600 : 0;
-  const activeWeeklyRate = Math.min(rawActiveWeeklyRate, Math.max(dailyRate * 1.5, 0.25));
+  // Gate short-term active-burst front-loading to low-balance risk (rem <= 30%),
+  // avoiding false weekly compression when plenty of weekly budget remains.
+  const urgencyGate = clamp((0.30 - effectiveRem) / 0.18, 0, 1);
+  const activeWeeklyRate =
+    urgencyGate > 0.05 ? Math.min(rawActiveWeeklyRate, Math.max(dailyRate * 1.5, 0.25)) * urgencyGate : 0;
   const recency = fiveHContext?.recency ?? 0;
   const stayTauHours = anyUnattended
     ? 8.0
@@ -950,6 +1006,7 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
     recency,
     stayTauHours,
     nowMs,
+    profiles,
   );
 
   if (etaSec !== null && effectiveRem < 0.2 && sigmaLog > 0.2) {

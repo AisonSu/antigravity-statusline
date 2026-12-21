@@ -283,3 +283,32 @@ test('rate-engine: mixed-model windows (Helium + Neon) report identical combined
   assert.ok(outNeon.fiveH.ratePerHourPct > 18 && outNeon.fiveH.ratePerHourPct < 30, `Got ${outNeon.fiveH.ratePerHourPct}%/h`);
   assert.equal(store['gemini-5h'].lastKEff, 2, 'Should count only gemini pool windows (2), excluding 3p window');
 });
+
+test('rate-engine: weekly Circadian-Time Regression (Phi-Reg) eliminates midnight-reset dead-time bias', () => {
+  const store = {};
+  // Weekly cycle reset at 02:00 AM, user sleeps 10 hours until 12:00 PM, then burns ~12%/day steadily for 3 days.
+  const resetMs = new Date('2026-12-01T02:00:00').getTime();
+  const firstActiveMs = resetMs + 10 * HOUR_MS;
+  let rem = 1.0;
+
+  // Simulate 36 hours of steady 0.5%/hr burn (12%/day) starting 10h after reset
+  let lastRes = null;
+  for (let h = 0; h <= 36; h++) {
+    const t = firstActiveMs + h * HOUR_MS;
+    if (h > 0) rem -= 0.005;
+    const resetSec = Math.max(60, (resetMs + 7 * DAY_MS - t) / 1000);
+    lastRes = evaluateQuotaRates(
+      store,
+      { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: rem, reset_in_seconds: resetSec } } },
+      { sessionId: 'w1', agentState: 'working', model: { id: 'gemini-4-neon-high' } },
+      t,
+    );
+  }
+
+  // True burn rate is 12%/day; naive used/elapsed would be 18% / (46h/24h) = 9.4%/day (biased down by 10h sleep).
+  // Phi-Reg should track close to true 12%/day (> 10.8%/day, < 13.5%/day).
+  assert.ok(
+    lastRes.weekly.ratePerDayPct > 10.8 && lastRes.weekly.ratePerDayPct < 13.5,
+    `Expected Phi-Reg ~12%/d, got ${lastRes.weekly.ratePerDayPct}%/d`,
+  );
+});
