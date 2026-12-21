@@ -9,8 +9,10 @@ export const DEFAULT_RATE_FILE = path.join(DEFAULT_AGY_DIR, 'quota-rate.json');
 
 export const VALID_QUOTA_MODES = ['rate', 'eta', 'hybrid', 'off'];
 export const VALID_LANGUAGES = ['zh', 'en'];
-export const VALID_LAYOUTS = ['auto', 'two-line'];
+export const VALID_LAYOUTS = ['auto', 'two-line', 'custom'];
 export const VALID_STYLE_MODES = ['plain', 'powerline', 'capsule'];
+export const VALID_COST_SCOPES = ['session', 'session+today', 'all'];
+export const VALID_VCS_PATH_STYLES = ['name', 'parent'];
 
 export const ALL_WIDGETS = [
   'state',
@@ -24,6 +26,9 @@ export const ALL_WIDGETS = [
   'cache',
   'quota',
   'cost',
+  'activity',
+  'duration',
+  'clock',
   'subagents',
   'artifacts',
   'queued',
@@ -50,6 +55,13 @@ export function detectDefaultLanguage() {
   }
 }
 
+export const DEFAULT_WIDGET_OPTIONS = {
+  costScope: 'session+today', // 'session' | 'session+today' | 'all'
+  vcsDirty: true,
+  vcsPathStyle: 'name', // 'name' | 'parent'
+  globalBold: false,
+};
+
 export const DEFAULT_CONFIG = {
   preset: 'clean',
   theme: 'ansi',
@@ -62,7 +74,8 @@ export const DEFAULT_CONFIG = {
   indent: 2,
   leftWidgets: [...PRESETS.clean.leftWidgets],
   rightWidgets: [...PRESETS.clean.rightWidgets],
-  // Individual widget visibility overrides (true = enabled when present in left/rightWidgets)
+  rows: PRESETS.clean.rows.map((r) => ({ left: [...r.left], right: [...r.right] })),
+  // Individual widget visibility overrides (true = enabled when present in layout)
   widgets: {
     state: true,
     model: true,
@@ -74,20 +87,60 @@ export const DEFAULT_CONFIG = {
     context: true,
     cache: true,
     quota: true,
-    cost: false, // opt-in (great for API/PAYG or tracking session spend)
+    cost: false, // opt-in (great for API/PAYG or tracking subscription API-equivalent spend)
+    activity: false, // opt-in live tool activity summary from transcript
+    duration: false, // opt-in session elapsed time
+    clock: false, // opt-in wall-clock HH:MM
     subagents: true,
     artifacts: true,
     queued: true,
     custom: true,
   },
+  widgetColors: {},
+  widgetOptions: { ...DEFAULT_WIDGET_OPTIONS },
   titleTemplate: TITLE_PRESETS.default,
   customWidgets: [],
   rateStateFile: DEFAULT_RATE_FILE,
 };
 
+function sanitizeRows(rows, fallbackLeft, fallbackRight) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return [{ left: [...fallbackLeft], right: [...fallbackRight] }];
+  }
+  const cleaned = [];
+  for (const r of rows.slice(0, 3)) {
+    if (!r || typeof r !== 'object') continue;
+    const left = Array.isArray(r.left) ? r.left.filter((x) => typeof x === 'string' && x.trim()) : [];
+    const right = Array.isArray(r.right) ? r.right.filter((x) => typeof x === 'string' && x.trim()) : [];
+    if (left.length > 0 || right.length > 0) cleaned.push({ left, right });
+  }
+  return cleaned.length > 0 ? cleaned : [{ left: [...fallbackLeft], right: [...fallbackRight] }];
+}
+
+export function buildDefaultTwoLineRows(leftWidgets, rightWidgets) {
+  const all = [...new Set([...(leftWidgets || []), ...(rightWidgets || [])])];
+  const r1L = ['state', 'model', 'agent', 'mode', 'vim', 'sandbox'].filter((w) => all.includes(w));
+  const r1R = ['vcs', 'activity', 'subagents', 'artifacts', 'queued', 'duration', 'custom'].filter((w) =>
+    all.includes(w),
+  );
+  const r2L = ['context', 'cache'].filter((w) => all.includes(w));
+  const r2R = ['quota', 'cost', 'clock'].filter((w) => all.includes(w));
+  // Preserve any inline text: widgets on row 1 right
+  for (const w of all) {
+    if (w.startsWith('text:') && !r1R.includes(w)) r1R.push(w);
+  }
+  return [
+    { left: r1L, right: r1R },
+    { left: r2L, right: r2R },
+  ];
+}
+
 export function applyPreset(baseConfig, presetName) {
   const preset = PRESETS[presetName];
   if (!preset) return baseConfig;
+  const rows = Array.isArray(preset.rows)
+    ? preset.rows.map((r) => ({ left: [...r.left], right: [...r.right] }))
+    : [{ left: [...preset.leftWidgets], right: [...preset.rightWidgets] }];
   return {
     ...baseConfig,
     preset: presetName,
@@ -98,6 +151,7 @@ export function applyPreset(baseConfig, presetName) {
     styleMode: preset.styleMode,
     leftWidgets: [...preset.leftWidgets],
     rightWidgets: [...preset.rightWidgets],
+    rows,
   };
 }
 
@@ -111,8 +165,12 @@ export function loadConfig(configPath = process.env.AGY_STATUSLINE_CONFIG || DEF
     // Missing or unreadable config -> use defaults.
   }
 
-  // Start with preset base if user specified a preset, then layer explicit user overrides on top.
-  let base = { ...DEFAULT_CONFIG, widgets: { ...DEFAULT_CONFIG.widgets } };
+  let base = {
+    ...DEFAULT_CONFIG,
+    widgets: { ...DEFAULT_CONFIG.widgets },
+    widgetColors: {},
+    widgetOptions: { ...DEFAULT_WIDGET_OPTIONS },
+  };
   if (fileCfg.preset && VALID_PRESETS.includes(fileCfg.preset)) {
     base = applyPreset(base, fileCfg.preset);
   }
@@ -121,9 +179,16 @@ export function loadConfig(configPath = process.env.AGY_STATUSLINE_CONFIG || DEF
     ...base,
     ...fileCfg,
     widgets: { ...base.widgets, ...(fileCfg.widgets && typeof fileCfg.widgets === 'object' ? fileCfg.widgets : {}) },
+    widgetColors: {
+      ...(fileCfg.widgetColors && typeof fileCfg.widgetColors === 'object' ? fileCfg.widgetColors : {}),
+    },
+    widgetOptions: {
+      ...DEFAULT_WIDGET_OPTIONS,
+      ...(fileCfg.widgetOptions && typeof fileCfg.widgetOptions === 'object' ? fileCfg.widgetOptions : {}),
+    },
   };
 
-  // Backward compatibility with v1 boolean flags (showBar, showModel, showMode, showVcs, showSandbox)
+  // Backward compatibility with v1 boolean flags
   if (fileCfg.showBar === false) merged.barStyle = 'none';
   if (fileCfg.showModel === false) merged.widgets.model = false;
   if (fileCfg.showMode === false) merged.widgets.mode = false;
@@ -155,6 +220,12 @@ export function loadConfig(configPath = process.env.AGY_STATUSLINE_CONFIG || DEF
   if (!VALID_SEPARATORS.includes(merged.separator)) merged.separator = 'dot';
   if (!VALID_LAYOUTS.includes(merged.layout)) merged.layout = 'auto';
   if (!VALID_STYLE_MODES.includes(merged.styleMode)) merged.styleMode = 'plain';
+  if (!VALID_COST_SCOPES.includes(merged.widgetOptions.costScope)) {
+    merged.widgetOptions.costScope = DEFAULT_WIDGET_OPTIONS.costScope;
+  }
+  if (!VALID_VCS_PATH_STYLES.includes(merged.widgetOptions.vcsPathStyle)) {
+    merged.widgetOptions.vcsPathStyle = DEFAULT_WIDGET_OPTIONS.vcsPathStyle;
+  }
 
   if (process.env.AGY_STATUSLINE_RATE_FILE) {
     merged.rateStateFile = process.env.AGY_STATUSLINE_RATE_FILE;
@@ -163,6 +234,16 @@ export function loadConfig(configPath = process.env.AGY_STATUSLINE_CONFIG || DEF
   merged.indent = Number.isInteger(merged.indent) && merged.indent >= 0 && merged.indent <= 8 ? merged.indent : 2;
   if (!Array.isArray(merged.leftWidgets)) merged.leftWidgets = [...DEFAULT_CONFIG.leftWidgets];
   if (!Array.isArray(merged.rightWidgets)) merged.rightWidgets = [...DEFAULT_CONFIG.rightWidgets];
+
+  // If file didn't explicitly define `rows`, derive sensibly from layout/preset
+  if (Array.isArray(fileCfg.rows) && fileCfg.rows.length > 0) {
+    merged.rows = sanitizeRows(fileCfg.rows, merged.leftWidgets, merged.rightWidgets);
+  } else if (merged.layout === 'two-line' && (!Array.isArray(merged.rows) || merged.rows.length < 2)) {
+    merged.rows = buildDefaultTwoLineRows(merged.leftWidgets, merged.rightWidgets);
+  } else {
+    merged.rows = sanitizeRows(merged.rows, merged.leftWidgets, merged.rightWidgets);
+  }
+
   if (!Array.isArray(merged.customWidgets)) merged.customWidgets = [];
   if (typeof merged.titleTemplate !== 'string' || !merged.titleTemplate.trim()) {
     merged.titleTemplate = TITLE_PRESETS.default;
@@ -172,6 +253,15 @@ export function loadConfig(configPath = process.env.AGY_STATUSLINE_CONFIG || DEF
 }
 
 export function serializeConfig(cfg) {
+  const leftWidgets = Array.isArray(cfg.leftWidgets) ? cfg.leftWidgets : [...DEFAULT_CONFIG.leftWidgets];
+  const rightWidgets = Array.isArray(cfg.rightWidgets) ? cfg.rightWidgets : [...DEFAULT_CONFIG.rightWidgets];
+  const rows = sanitizeRows(cfg.rows, leftWidgets, rightWidgets);
+  const widgetColors = {};
+  if (cfg.widgetColors && typeof cfg.widgetColors === 'object') {
+    for (const [k, v] of Object.entries(cfg.widgetColors)) {
+      if (typeof v === 'string' && v.trim()) widgetColors[k] = v.trim();
+    }
+  }
   return {
     preset: VALID_PRESETS.includes(cfg.preset) ? cfg.preset : 'clean',
     theme: VALID_THEMES.includes(cfg.theme) ? cfg.theme : 'ansi',
@@ -182,9 +272,12 @@ export function serializeConfig(cfg) {
     quotaMode: VALID_QUOTA_MODES.includes(cfg.quotaMode) ? cfg.quotaMode : 'rate',
     language: VALID_LANGUAGES.includes(cfg.language) ? cfg.language : detectDefaultLanguage(),
     indent: cfg.indent ?? 2,
-    leftWidgets: Array.isArray(cfg.leftWidgets) ? cfg.leftWidgets : [...DEFAULT_CONFIG.leftWidgets],
-    rightWidgets: Array.isArray(cfg.rightWidgets) ? cfg.rightWidgets : [...DEFAULT_CONFIG.rightWidgets],
+    leftWidgets,
+    rightWidgets,
+    rows,
     widgets: { ...DEFAULT_CONFIG.widgets, ...(cfg.widgets || {}) },
+    ...(Object.keys(widgetColors).length > 0 ? { widgetColors } : {}),
+    widgetOptions: { ...DEFAULT_WIDGET_OPTIONS, ...(cfg.widgetOptions || {}) },
     titleTemplate: cfg.titleTemplate || TITLE_PRESETS.default,
     ...(Array.isArray(cfg.customWidgets) && cfg.customWidgets.length > 0 ? { customWidgets: cfg.customWidgets } : {}),
   };
@@ -200,6 +293,8 @@ export function saveConfig(partial, configPath = DEFAULT_CONFIG_FILE) {
     ...next,
     ...partial,
     widgets: { ...next.widgets, ...(partial.widgets || {}) },
+    widgetColors: { ...(next.widgetColors || {}), ...(partial.widgetColors || {}) },
+    widgetOptions: { ...(next.widgetOptions || DEFAULT_WIDGET_OPTIONS), ...(partial.widgetOptions || {}) },
   };
   const toSave = serializeConfig(next);
   fs.mkdirSync(path.dirname(configPath), { recursive: true });

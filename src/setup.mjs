@@ -10,8 +10,11 @@ import {
   saveConfig,
   serializeConfig,
   TITLE_PRESETS,
+  VALID_COST_SCOPES,
   VALID_LANGUAGES,
+  VALID_LAYOUTS,
   VALID_QUOTA_MODES,
+  VALID_VCS_PATH_STYLES,
 } from './config.mjs';
 import { VALID_BAR_STYLES, VALID_PRESETS, VALID_SEPARATORS, VALID_THEMES } from './themes.mjs';
 import { runInteractiveTui } from './tui.mjs';
@@ -28,15 +31,19 @@ function formatNodeCommand(scriptPath) {
 function printHelp() {
   console.log(`Usage: node src/setup.mjs [options]
 
-Run with no options in an interactive terminal to open the live-preview TUI configurator.
+Run with no options in an interactive terminal to open the bilingual live-preview TUI & layout designer.
 
 Options:
   --preset <name>            ${VALID_PRESETS.join(' | ')}
   --theme <name>             ${VALID_THEMES.join(' | ')}
   --bar <style>              ${VALID_BAR_STYLES.join(' | ')}
   --sep <style>              ${VALID_SEPARATORS.join(' | ')}
+  --layout <mode>            ${VALID_LAYOUTS.join(' | ')}
   --mode <quotaMode>         ${VALID_QUOTA_MODES.join(' | ')}
   --lang <lang>              ${VALID_LANGUAGES.join(' | ')}
+  --cost-scope <scope>       ${VALID_COST_SCOPES.join(' | ')}
+  --vcs-path <style>         ${VALID_VCS_PATH_STYLES.join(' | ')}
+  --no-vcs-dirty             Disable Git dirty / ahead-behind indicator
   --title-template <tpl>     Template or preset (${Object.keys(TITLE_PRESETS).join(' | ')})
   --no-title                 Do not configure dynamic terminal title
   --config-only              Only save statusline.config.json without touching settings.json
@@ -89,13 +96,14 @@ function uninstallFromAgySettings() {
 async function main() {
   const args = process.argv.slice(2);
 
-  // Launch interactive live-preview TUI when invoked with no flags in a TTY
   if (args.length === 0 && process.stdin.isTTY && process.stdout.isTTY) {
     const initial = loadConfig(DEFAULT_CONFIG_FILE);
     await runInteractiveTui(initial, (cfg) => {
       saveConfig(cfg, DEFAULT_CONFIG_FILE);
       installToAgySettings(true);
-      return `Saved config & updated ${SETTINGS_FILE} — run /statusline enable if needed.`;
+      return cfg.language === 'zh'
+        ? `已保存配置并写入 ${SETTINGS_FILE}（按 q 退出）`
+        : `Saved config & updated ${SETTINGS_FILE} — run /statusline enable if needed.`;
     });
     return;
   }
@@ -119,7 +127,7 @@ async function main() {
       const imported = JSON.parse(fs.readFileSync(src, 'utf8'));
       const saved = saveConfig(imported, DEFAULT_CONFIG_FILE);
       console.log(`Imported config from ${src} -> ${DEFAULT_CONFIG_FILE}`);
-      console.log(`  preset=${saved.preset}, theme=${saved.theme}, quotaMode=${saved.quotaMode}`);
+      console.log(`  preset=${saved.preset}, theme=${saved.theme}, layout=${saved.layout}, quotaMode=${saved.quotaMode}`);
       return;
     } else if (a === '--uninstall') {
       uninstallFromAgySettings();
@@ -153,6 +161,13 @@ async function main() {
         process.exit(1);
       }
       cfg.separator = s;
+    } else if (a === '--layout' && args[i + 1]) {
+      const l = args[++i].toLowerCase();
+      if (!VALID_LAYOUTS.includes(l)) {
+        console.error(`Invalid --layout "${l}". Valid: ${VALID_LAYOUTS.join(', ')}`);
+        process.exit(1);
+      }
+      cfg.layout = l;
     } else if (a === '--mode' && args[i + 1]) {
       const m = args[++i].toLowerCase();
       if (!VALID_QUOTA_MODES.includes(m)) {
@@ -167,6 +182,22 @@ async function main() {
         process.exit(1);
       }
       cfg.language = l;
+    } else if (a === '--cost-scope' && args[i + 1]) {
+      const sc = args[++i].toLowerCase();
+      if (!VALID_COST_SCOPES.includes(sc)) {
+        console.error(`Invalid --cost-scope "${sc}". Valid: ${VALID_COST_SCOPES.join(', ')}`);
+        process.exit(1);
+      }
+      cfg.widgetOptions = { ...(cfg.widgetOptions || {}), costScope: sc };
+    } else if (a === '--vcs-path' && args[i + 1]) {
+      const vp = args[++i].toLowerCase();
+      if (!VALID_VCS_PATH_STYLES.includes(vp)) {
+        console.error(`Invalid --vcs-path "${vp}". Valid: ${VALID_VCS_PATH_STYLES.join(', ')}`);
+        process.exit(1);
+      }
+      cfg.widgetOptions = { ...(cfg.widgetOptions || {}), vcsPathStyle: vp };
+    } else if (a === '--no-vcs-dirty') {
+      cfg.widgetOptions = { ...(cfg.widgetOptions || {}), vcsDirty: false };
     } else if (a === '--title-template' && args[i + 1]) {
       const tpl = args[++i];
       cfg.titleTemplate = TITLE_PRESETS[tpl] || tpl;
@@ -180,7 +211,7 @@ async function main() {
   const savedCfg = saveConfig(cfg, DEFAULT_CONFIG_FILE);
   console.log(`Saved config -> ${DEFAULT_CONFIG_FILE}`);
   console.log(
-    `  preset=${savedCfg.preset}, theme=${savedCfg.theme}, bar=${savedCfg.barStyle}, quotaMode=${savedCfg.quotaMode}, lang=${savedCfg.language}`,
+    `  preset=${savedCfg.preset}, theme=${savedCfg.theme}, layout=${savedCfg.layout}, bar=${savedCfg.barStyle}, quotaMode=${savedCfg.quotaMode}, lang=${savedCfg.language}`,
   );
 
   if (configOnly) return;

@@ -1,4 +1,4 @@
-// Color themes (ANSI-16 + 24-bit TrueColor), progress bar styles, separators, and presets.
+// Color themes (ANSI-16 + 24-bit TrueColor), per-widget color resolver, progress bars, separators, and presets.
 
 export const R = '\x1b[0m';
 export const B = '\x1b[1m';
@@ -9,6 +9,41 @@ function fgRgb(r, g, b) {
 }
 function bgRgb(r, g, b) {
   return `\x1b[48;2;${r};${g};${b}m`;
+}
+
+export function hexToFg(hex) {
+  const m = String(hex || '').trim().match(/^#?([0-9a-fA-F]{6})$/);
+  if (!m) return '';
+  const n = parseInt(m[1], 16);
+  return fgRgb((n >> 16) & 255, (n >> 8) & 255, n & 255);
+}
+
+export const WIDGET_COLOR_CHOICES = [
+  '', // theme default
+  'ok',
+  'info',
+  'warn',
+  'danger',
+  'accent',
+  'dir',
+  'branch',
+  'cost',
+  'text',
+  'muted',
+  '#ff79c6',
+  '#50fa7b',
+  '#8be9fd',
+  '#ffb86c',
+  '#bd93f9',
+];
+
+export function resolveColor(spec, theme) {
+  if (!spec || typeof spec !== 'string') return '';
+  const trimmed = spec.trim();
+  if (!trimmed) return '';
+  if (theme?.fg?.[trimmed]) return theme.fg[trimmed];
+  if (/^#?[0-9a-fA-F]{6}$/.test(trimmed)) return hexToFg(trimmed);
+  return '';
 }
 
 export const THEMES = {
@@ -191,10 +226,16 @@ export const PRESETS = {
     theme: 'ansi',
     barStyle: 'line',
     separator: 'dot',
-    layout: 'auto', // 'auto' | 'two-line'
+    layout: 'auto', // 'auto' | 'two-line' | 'custom'
     styleMode: 'plain', // 'plain' | 'powerline' | 'capsule'
     leftWidgets: ['state', 'model', 'agent', 'mode', 'vim', 'sandbox', 'vcs'],
-    rightWidgets: ['context', 'cache', 'quota', 'cost', 'subagents', 'artifacts', 'queued', 'custom'],
+    rightWidgets: ['context', 'cache', 'quota', 'cost', 'activity', 'duration', 'subagents', 'artifacts', 'queued', 'custom'],
+    rows: [
+      {
+        left: ['state', 'model', 'agent', 'mode', 'vim', 'sandbox', 'vcs'],
+        right: ['context', 'cache', 'quota', 'cost', 'activity', 'duration', 'subagents', 'artifacts', 'queued', 'custom'],
+      },
+    ],
   },
   minimal: {
     description: 'Ultra-clean, low-noise essentials only',
@@ -205,6 +246,12 @@ export const PRESETS = {
     styleMode: 'plain',
     leftWidgets: ['state', 'model', 'vcs'],
     rightWidgets: ['context', 'quota'],
+    rows: [
+      {
+        left: ['state', 'model', 'vcs'],
+        right: ['context', 'quota'],
+      },
+    ],
   },
   powerline: {
     description: 'Segmented Nerd-Font Powerline arrows',
@@ -214,7 +261,13 @@ export const PRESETS = {
     layout: 'auto',
     styleMode: 'powerline',
     leftWidgets: ['state', 'model', 'mode', 'vcs'],
-    rightWidgets: ['context', 'cache', 'quota', 'subagents', 'queued'],
+    rightWidgets: ['context', 'cache', 'quota', 'cost', 'subagents', 'queued'],
+    rows: [
+      {
+        left: ['state', 'model', 'mode', 'vcs'],
+        right: ['context', 'cache', 'quota', 'cost', 'subagents', 'queued'],
+      },
+    ],
   },
   capsule: {
     description: 'Bracketed HUD pills with braille progress',
@@ -224,7 +277,13 @@ export const PRESETS = {
     layout: 'auto',
     styleMode: 'capsule',
     leftWidgets: ['state', 'model', 'mode', 'vim', 'vcs'],
-    rightWidgets: ['context', 'cache', 'quota', 'cost', 'subagents', 'queued'],
+    rightWidgets: ['context', 'cache', 'quota', 'cost', 'activity', 'subagents', 'queued'],
+    rows: [
+      {
+        left: ['state', 'model', 'mode', 'vim', 'vcs'],
+        right: ['context', 'cache', 'quota', 'cost', 'activity', 'subagents', 'queued'],
+      },
+    ],
   },
   'hud-2line': {
     description: 'Dedicated balanced 2-row telemetry cockpit',
@@ -234,7 +293,17 @@ export const PRESETS = {
     layout: 'two-line',
     styleMode: 'plain',
     leftWidgets: ['state', 'model', 'agent', 'mode', 'vim', 'sandbox', 'vcs', 'subagents', 'artifacts', 'queued'],
-    rightWidgets: ['context', 'cache', 'quota', 'cost', 'custom'],
+    rightWidgets: ['context', 'cache', 'quota', 'cost', 'activity', 'duration', 'custom'],
+    rows: [
+      {
+        left: ['state', 'model', 'agent', 'mode', 'vim', 'sandbox'],
+        right: ['vcs', 'activity', 'subagents', 'artifacts', 'queued', 'duration', 'custom'],
+      },
+      {
+        left: ['context', 'cache'],
+        right: ['quota', 'cost', 'clock'],
+      },
+    ],
   },
 };
 
@@ -250,7 +319,6 @@ export function renderProgressBar(pct, len, barStyle = 'line', fillColor = '', e
   const clamped = Math.max(0, Math.min(100, pct));
 
   if (style.steps) {
-    // Sub-cell braille bar (4 levels per cell -> high visual precision in small width!)
     const totalSub = len * 4;
     let filledSub = Math.round((clamped / 100) * totalSub);
     if (clamped > 0 && clamped < 100 && filledSub >= totalSub) filledSub = totalSub - 1;

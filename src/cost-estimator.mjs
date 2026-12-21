@@ -41,6 +41,25 @@ export function computeStepUsd(modelName, inputTokens = 0, cacheReadTokens = 0, 
   );
 }
 
+function localDayKey(ms) {
+  const d = new Date(ms);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function classifyToolBucket(toolName) {
+  const s = String(toolName || '').toLowerCase();
+  if (!s) return '';
+  if (s.includes('edit') || s.includes('write') || s.includes('replace')) return 'edit';
+  if (s.includes('run_command') || s.includes('bash') || s.includes('shell') || s.includes('terminal')) return 'run';
+  if (s.includes('read') || s.includes('view')) return 'read';
+  if (s.includes('search') || s.includes('grep') || s.includes('find') || s.includes('glob')) return 'find';
+  if (s.includes('subagent') || s.includes('swarm') || s.includes('workflow')) return 'agent';
+  return 'tool';
+}
+
 function resolveTranscriptPath(data) {
   const candidates = [];
   if (typeof data.transcript_path === 'string' && data.transcript_path.trim()) {
@@ -74,16 +93,21 @@ function loadCache(cacheFile) {
 }
 
 function saveCache(cacheFile, cache) {
-  // Keep at most 30 recent conversations so cache file stays tiny (< 4KB).
-  const entries = Object.entries(cache);
+  // Keep _daily ledger + at most 30 recent conversations so cache file stays tiny (< 6KB).
+  const daily = cache._daily && typeof cache._daily === 'object' ? cache._daily : {};
+  const entries = Object.entries(cache).filter(([k]) => k !== '_daily');
   if (entries.length > 30) {
     entries.sort((a, b) => (b[1]?.ts || 0) - (a[1]?.ts || 0));
-    cache = Object.fromEntries(entries.slice(0, 30));
   }
+  const next = Object.fromEntries(entries.slice(0, 30));
+  // Prune _daily to last 31 day keys
+  const dayKeys = Object.keys(daily).sort().slice(-31);
+  next._daily = Object.fromEntries(dayKeys.map((k) => [k, daily[k]]));
+
   const tmp = `${cacheFile}.${process.pid}.tmp`;
   try {
     fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
-    fs.writeFileSync(tmp, JSON.stringify(cache), 'utf8');
+    fs.writeFileSync(tmp, JSON.stringify(next), 'utf8');
     fs.renameSync(tmp, cacheFile);
   } catch {
     try {
@@ -94,9 +118,11 @@ function saveCache(cacheFile, cache) {
   }
 }
 
-function scanTranscriptRange(filePath, startOffset, endOffset, fallbackModel) {
+function scanTranscriptRange(filePath, startOffset, endOffset, fallbackModel, nowMs) {
   const len = endOffset - startOffset;
-  if (len <= 0) return { deltaUsd: 0, consumedOffset: startOffset };
+  if (len <= 0) {
+    return { deltaUsd: 0, deltaDaily: {}, toolCounts: {}, firstTsMs: null, lastTool: '', consumedOffset: startOffset };
+  }
 
   const buf = Buffer.allocUnsafe(len);
   let fd;
@@ -105,7 +131,7 @@ function scanTranscriptRange(filePath, startOffset, endOffset, fallbackModel) {
     fd = fs.openSync(filePath, 'r');
     bytesRead = fs.readSync(fd, buf, 0, len, startOffset);
   } catch {
-    return { deltaUsd: 0, consumedOffset: startOffset };
+    return { deltaUsd: 0, deltaDaily: {}, toolCounts: {}, firstTsMs: null, lastTool: '', consumedOffset: startOffset };
   } finally {
     if (fd !== undefined) {
       try {
@@ -116,79 +142,162 @@ function scanTranscriptRange(filePath, startOffset, endOffset, fallbackModel) {
     }
   }
 
-  if (bytesRead <= 0) return { deltaUsd: 0, consumedOffset: startOffset };
+  if (bytesRead <= 0) {
+    return { deltaUsd: 0, deltaDaily: {}, toolCounts: {}, firstTsMs: null, lastTool: '', consumedOffset: startOffset };
+  }
   const slice = buf.subarray(0, bytesRead);
   const lastNewline = slice.lastIndexOf(0x0a); // '\n'
   if (lastNewline === -1) {
-    // Only an incomplete line so far; wait for next flush.
-    return { deltaUsd: 0, consumedOffset: startOffset };
+    return { deltaUsd: 0, deltaDaily: {}, toolCounts: {}, firstTsMs: null, lastTool: '', consumedOffset: startOffset };
   }
 
   const text = slice.subarray(0, lastNewline).toString('utf8');
   let deltaUsd = 0;
+  const deltaDaily = {};
+  const toolCounts = {};
+  let firstTsMs = null;
+  let lastTool = '';
+
   for (const line of text.split('\n')) {
-    if (!line.includes('PLANNER_RESPONSE') || !line.includes('input_tokens')) continue;
+    if (!line || line[0] !== '{') continue;
+    const isCostLine = line.includes('PLANNER_RESPONSE') && line.includes('input_tokens');
+    const isToolLine = line.includes('tool_calls') || line.includes('"tool_name"') || line.includes('"tool"');
+    const needTs = firstTsMs === null && (line.includes('"timestamp"') || line.includes('"ts"'));
+    if (!isCostLine && !isToolLine && !needTs) continue;
     try {
       const j = JSON.parse(line);
-      deltaUsd += computeStepUsd(
-        j.model || fallbackModel,
-        j.input_tokens || 0,
-        j.cache_read_tokens || 0,
-        j.output_tokens || 0,
-      );
+      const tsVal = j.timestamp || j.created_at || j.ts;
+      const parsedMs = typeof tsVal === 'number' ? tsVal : typeof tsVal === 'string' ? Date.parse(tsVal) : NaN;
+      if (firstTsMs === null && Number.isFinite(parsedMs) && parsedMs > 1e12) {
+        firstTsMs = parsedMs;
+      }
+
+      if (isCostLine) {
+        const stepUsd = computeStepUsd(
+          j.model || fallbackModel,
+          j.input_tokens || 0,
+          j.cache_read_tokens || 0,
+          j.output_tokens || 0,
+        );
+        deltaUsd += stepUsd;
+        const dKey = localDayKey(Number.isFinite(parsedMs) && parsedMs > 1e12 ? parsedMs : nowMs);
+        deltaDaily[dKey] = (deltaDaily[dKey] || 0) + stepUsd;
+      }
+
+      if (Array.isArray(j.tool_calls)) {
+        for (const tc of j.tool_calls) {
+          const name = tc?.name || tc?.function?.name || '';
+          const bucket = classifyToolBucket(name);
+          if (bucket) {
+            toolCounts[bucket] = (toolCounts[bucket] || 0) + 1;
+            lastTool = bucket;
+          }
+        }
+      } else if (typeof j.tool_name === 'string' && j.tool_name) {
+        const bucket = classifyToolBucket(j.tool_name);
+        if (bucket) {
+          toolCounts[bucket] = (toolCounts[bucket] || 0) + 1;
+          lastTool = bucket;
+        }
+      }
     } catch {
       // Ignore malformed line
     }
   }
 
-  return { deltaUsd, consumedOffset: startOffset + lastNewline + 1 };
+  return { deltaUsd, deltaDaily, toolCounts, firstTsMs, lastTool, consumedOffset: startOffset + lastNewline + 1 };
 }
 
 /**
- * Estimates current session API-equivalent USD cost incrementally from transcript.jsonl
- * when agy does not report `data.cost` (e.g., personal Pro/Ultra subscriptions).
+ * Incrementally extracts session API-equivalent USD cost, today/30d rollups,
+ * session start time (duration), and tool activity counts from transcript.jsonl.
  */
-export function estimateSessionCostUsd(data, nowMs = Date.now(), cacheFile = DEFAULT_COST_CACHE_FILE) {
+export function readTranscriptTelemetry(data, nowMs = Date.now(), cacheFile = DEFAULT_COST_CACHE_FILE) {
   const fallbackModel = data.model?.id || data.model?.display_name || '';
   const transcriptPath = resolveTranscriptPath(data);
+  const todayKey = localDayKey(nowMs);
+
   if (!transcriptPath) {
-    // Last-resort single-turn fallback if transcript file doesn't exist yet
     const u = data.context_window?.current_usage;
-    if (!u) return null;
-    const usd = computeStepUsd(
-      fallbackModel,
-      u.input_tokens || 0,
-      u.cache_read_input_tokens || 0,
-      u.output_tokens || 0,
-    );
-    return usd >= 0.005 ? { total_usd: usd, estimated: true } : null;
+    const usd = u
+      ? computeStepUsd(fallbackModel, u.input_tokens || 0, u.cache_read_input_tokens || 0, u.output_tokens || 0)
+      : 0;
+    return {
+      cost: usd >= 0.005 ? { total_usd: usd, estimated: true, today_usd: usd, month_usd: usd } : null,
+      durationSec: null,
+      toolCounts: {},
+      lastTool: '',
+    };
   }
 
   let stat;
   try {
     stat = fs.statSync(transcriptPath);
   } catch {
-    return null;
+    return { cost: null, durationSec: null, toolCounts: {}, lastTool: '' };
   }
 
   const key = data.conversation_id || data.session_id || transcriptPath;
   const cache = loadCache(cacheFile);
+  if (!cache._daily || typeof cache._daily !== 'object') cache._daily = {};
   const prev = cache[key];
 
   let offset = 0;
   let usd = 0;
+  let firstTsMs = null;
+  let toolCounts = {};
+  let lastTool = '';
+
   if (prev && prev.path === transcriptPath && typeof prev.offset === 'number' && prev.offset <= stat.size) {
     offset = prev.offset;
     usd = typeof prev.usd === 'number' ? prev.usd : 0;
+    firstTsMs = typeof prev.firstTsMs === 'number' ? prev.firstTsMs : null;
+    toolCounts = prev.toolCounts && typeof prev.toolCounts === 'object' ? { ...prev.toolCounts } : {};
+    lastTool = typeof prev.lastTool === 'string' ? prev.lastTool : '';
   }
 
   if (stat.size > offset) {
-    const { deltaUsd, consumedOffset } = scanTranscriptRange(transcriptPath, offset, stat.size, fallbackModel);
-    usd += deltaUsd;
-    offset = consumedOffset;
-    cache[key] = { path: transcriptPath, offset, usd, ts: nowMs };
+    const scan = scanTranscriptRange(transcriptPath, offset, stat.size, fallbackModel, nowMs);
+    usd += scan.deltaUsd;
+    if (firstTsMs === null && scan.firstTsMs !== null) firstTsMs = scan.firstTsMs;
+    if (firstTsMs === null && Number.isFinite(stat.birthtimeMs) && stat.birthtimeMs > 1e12) {
+      firstTsMs = stat.birthtimeMs;
+    }
+    for (const [b, cnt] of Object.entries(scan.toolCounts)) {
+      toolCounts[b] = (toolCounts[b] || 0) + cnt;
+    }
+    if (scan.lastTool) lastTool = scan.lastTool;
+    for (const [dKey, val] of Object.entries(scan.deltaDaily)) {
+      cache._daily[dKey] = (cache._daily[dKey] || 0) + val;
+    }
+    offset = scan.consumedOffset;
+    cache[key] = { path: transcriptPath, offset, usd, firstTsMs, toolCounts, lastTool, ts: nowMs };
     saveCache(cacheFile, cache);
   }
 
-  return usd >= 0.005 ? { total_usd: usd, estimated: true } : null;
+  const cutoffMs = nowMs - 30 * 86400_000;
+  const cutoffKey = localDayKey(cutoffMs);
+  let monthUsd = 0;
+  for (const [dKey, val] of Object.entries(cache._daily)) {
+    if (dKey >= cutoffKey && Number.isFinite(val)) monthUsd += val;
+  }
+  const todayUsd = Math.max(cache._daily[todayKey] || 0, 0);
+  monthUsd = Math.max(monthUsd, todayUsd, usd);
+
+  const startMs = firstTsMs || (Number.isFinite(stat.birthtimeMs) && stat.birthtimeMs > 1e12 ? stat.birthtimeMs : null);
+  const durationSec = startMs && nowMs >= startMs ? Math.round((nowMs - startMs) / 1000) : null;
+
+  return {
+    cost: usd >= 0.005 ? { total_usd: usd, estimated: true, today_usd: todayUsd, month_usd: monthUsd } : null,
+    durationSec,
+    toolCounts,
+    lastTool,
+  };
+}
+
+/**
+ * Backward-compatible wrapper returning session cost object (plus today/30d rollups).
+ */
+export function estimateSessionCostUsd(data, nowMs = Date.now(), cacheFile = DEFAULT_COST_CACHE_FILE) {
+  return readTranscriptTelemetry(data, nowMs, cacheFile).cost;
 }

@@ -187,3 +187,50 @@ test('rate-engine: single-agent /goal overnight run expands horizon without suba
 
   assert.equal(store['gemini-5h'].autoStartTs, night0 + 3 * 60_000, 'Should track continuous autonomous run start');
 });
+
+test('rate-engine: sub-second snapshot jump cannot poison 5h or cause weekly !<1m alarm', () => {
+  const t0 = new Date('2026-12-20T20:00:00').getTime();
+  const store = {
+    'gemini-weekly': {
+      v: 6,
+      lastTs: t0 - 60_000,
+      firstTrackedMs: t0 - 2 * DAY_MS,
+      lastRem: 0.89,
+      lastResetAtMs: t0 + 6 * DAY_MS,
+      hourly: [[Math.floor(t0 / HOUR_MS) - 24, 0.11]],
+      histRate: 0.11 / (DAY_MS / 1000),
+      hedgeW: [0.25, 0.45, 0.3],
+      cusumPos: 0,
+      cusumNeg: 0,
+      regimeBoostUntil: 0,
+      evalQueue: [],
+      evalHour: Math.floor(t0 / HOUR_MS),
+      evalRem: 0.89,
+      censored: false,
+    },
+  };
+
+  // Cold init at 0.996, then 374ms later real snapshot arrives at 0.783
+  evaluateQuotaRates(
+    store,
+    {
+      fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: 0.996, reset_in_seconds: 4.5 * 3600 } },
+      weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.89, reset_in_seconds: 6 * 86400 } },
+    },
+    { sessionId: 's1', agentState: 'working', model: { id: 'gemini-4-neon-high' } },
+    t0,
+  );
+  const res = evaluateQuotaRates(
+    store,
+    {
+      fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: 0.783, reset_in_seconds: 4.5 * 3600 } },
+      weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.89, reset_in_seconds: 6 * 86400 } },
+    },
+    { sessionId: 's1', agentState: 'working', model: { id: 'gemini-4-neon-high' } },
+    t0 + 374,
+  );
+
+  // Weekly ETA must stay multi-day (> 4d), NEVER collapse to <1m
+  assert.ok(res.weekly.etaSec === null || res.weekly.etaSec > 4 * 86400, `Unexpected weekly etaSec=${res.weekly.etaSec}`);
+  assert.equal(store['gemini-5h'].fastBurn, 0, 'Initial sub-second jump should not poison fastBurn');
+});

@@ -5,6 +5,8 @@ const HOUR_MS = 3600_000;
 const DAY_SEC = 86400;
 const FIVE_H_SEC = 5 * 3600;
 const WEEK_SEC = 7 * DAY_SEC;
+// Physical upper bound for a single normalized 5h step (400%/h) to block sub-second snapshot jump explosions.
+const MAX_FIVE_H_RATE = 4.0 / 3600;
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
@@ -448,6 +450,17 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
       dirty = true;
     }
 
+    // Auto-heal poisoned sub-second snapshot jumps from older/interleaved runs.
+    if (entry.fastSec > 0 && entry.fastSec < 60 && entry.fastBurn / entry.fastSec > MAX_FIVE_H_RATE * 2) {
+      entry.fastBurn = 0;
+      entry.fastSec = 0;
+      entry.medBurn = 0;
+      entry.medSec = 0;
+      entry.totalActiveSec = 0;
+      entry.totalBurn = 0;
+      dirty = true;
+    }
+
     if (!isStale) {
       const dtSec = Math.max(0, (nowMs - entry.lastTs) / 1000);
       const du = Math.max(0, entry.lastRem - curRem);
@@ -523,13 +536,15 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
           if (shouldFlush) {
             const dtFlush = entry.pendingSec + dtTick;
             entry.pendingSec = 0;
-            if (dtFlush > 0) {
+            const isInitialSnapshotJump = du >= 0.03 && dtFlush < 30 && entry.totalActiveSec < 60;
+            if (dtFlush > 0 && !isInitialSnapshotJump) {
               if (du >= 0.001 && kObs <= 1) {
                 recordModelObservation(meta, obsModelKey, du, dtFlush);
               }
 
               const normScale = mObs * kScaleObs;
-              const duNorm = du / normScale;
+              const rawDuNorm = du / normScale;
+              const duNorm = Math.min(rawDuNorm, MAX_FIVE_H_RATE * Math.max(dtFlush, 10));
               const medRateNorm = entry.medSec >= 300 && entry.medBurn > 0 ? entry.medBurn / entry.medSec : 0;
 
               let isFirstLumpSumMiss = false;
@@ -626,7 +641,7 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
       ratePerHourPct: null,
       sigmaLog: 0,
       uncertain: false,
-      activeRate: rMed ?? rFast ?? null,
+      activeRate: null,
       recency,
       tauRemSec,
       isAutonomous,
@@ -700,7 +715,7 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
     ratePerHourPct,
     sigmaLog,
     uncertain,
-    activeRate: rMed ?? rFast ?? activeMean,
+    activeRate: activeMean,
     recency,
     tauRemSec,
     isAutonomous,
@@ -752,6 +767,17 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
       entry.evalRem = entry.evalRem ?? entry.lastRem;
       entry.censored = curRem <= 0.005;
       entry.v = 6;
+      dirty = true;
+    }
+
+    // Auto-heal poisoned sub-second snapshot jumps from older/interleaved runs.
+    if (entry.fastSec > 0 && entry.fastSec < 60 && entry.fastBurn / entry.fastSec > MAX_FIVE_H_RATE * 2) {
+      entry.fastBurn = 0;
+      entry.fastSec = 0;
+      entry.medBurn = 0;
+      entry.medSec = 0;
+      entry.totalActiveSec = 0;
+      entry.totalBurn = 0;
       dirty = true;
     }
 
@@ -925,8 +951,9 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
   const ratePerDayPct = dailyRate * 100;
   const group = bucketKey.replace(/-weekly$/i, '');
   const kappa = typeof meta.kappa?.[group] === 'number' ? meta.kappa[group] : 4.5;
-  const activeWeeklyRate =
+  const rawActiveWeeklyRate =
     fiveHContext?.activeRate > 0 ? (fiveHContext.activeRate / kappa) * 3600 : 0;
+  const activeWeeklyRate = Math.min(rawActiveWeeklyRate, Math.max(dailyRate * 1.5, 0.25));
   const recency = fiveHContext?.recency ?? 0;
   const stayTauHours = anyUnattended
     ? 8.0

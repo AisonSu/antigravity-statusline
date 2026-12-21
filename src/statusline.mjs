@@ -1,12 +1,29 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { applyPreset, loadConfig, VALID_LANGUAGES, VALID_QUOTA_MODES } from './config.mjs';
-import { estimateSessionCostUsd } from './cost-estimator.mjs';
+import {
+  applyPreset,
+  buildDefaultTwoLineRows,
+  loadConfig,
+  VALID_LANGUAGES,
+  VALID_QUOTA_MODES,
+} from './config.mjs';
+import { readTranscriptTelemetry } from './cost-estimator.mjs';
 import { resolveCustomWidgets } from './custom-widgets.mjs';
 import { evaluateQuotaRates, loadRateStore, resolveResetTiming, saveRateStore } from './rate-engine.mjs';
-import { B, getTheme, R, renderProgressBar, SEPARATOR_STYLES, VALID_BAR_STYLES, VALID_PRESETS, VALID_SEPARATORS, VALID_THEMES } from './themes.mjs';
-import { detectVcsInfo } from './vcs.mjs';
+import {
+  B,
+  getTheme,
+  R,
+  renderProgressBar,
+  resolveColor,
+  SEPARATOR_STYLES,
+  VALID_BAR_STYLES,
+  VALID_PRESETS,
+  VALID_SEPARATORS,
+  VALID_THEMES,
+} from './themes.mjs';
+import { detectGitDirtyStatus, detectVcsInfo } from './vcs.mjs';
 
 const I18N = {
   zh: {
@@ -29,6 +46,7 @@ const I18N = {
     etaSuffix: '完',
     cacheCold: '冷缓存!',
     cacheLabel: '缓存',
+    todayLabel: '今日',
   },
   en: {
     states: {
@@ -50,6 +68,7 @@ const I18N = {
     etaSuffix: ' left',
     cacheCold: 'COLD!',
     cacheLabel: 'cache',
+    todayLabel: 'day',
   },
 };
 
@@ -94,6 +113,14 @@ function formatTokens(tokens) {
   const k = tokens / 1000;
   if (k >= 100) return `${Math.round(k)}K`;
   return `${k.toFixed(1).replace(/\.0$/, '')}K`;
+}
+
+function formatUsdShort(val) {
+  if (!Number.isFinite(val) || val < 0.005) return '';
+  if (val >= 1000) return `$${(val / 1000).toFixed(1)}K`;
+  if (val >= 100) return `$${Math.round(val)}`;
+  if (val >= 10) return `$${val.toFixed(1)}`;
+  return `$${val.toFixed(2)}`;
 }
 
 function formatDuration(seconds, compact = false) {
@@ -228,8 +255,9 @@ function renderQuotaItem(item, theme, { quotaMode = 'rate', lang = 'zh', compact
   const c = theme.fg;
   const dict = I18N[lang] || I18N.zh;
   const { label, pct, remFraction, resetSec, etaSec, etaRange, ratePct, rateUnit } = item;
-  const resetStr =
-    pct < 100 && Number.isFinite(resetSec) && resetSec > 0 ? formatDuration(resetSec, compactDuration) : '';
+  // Show reset countdown even when rounded pct === 100 if window is already ticking (< 0.9999)
+  const isTicking = pct < 100 || (remFraction !== null && remFraction < 0.9999);
+  const resetStr = isTicking && Number.isFinite(resetSec) && resetSec > 0 ? formatDuration(resetSec, compactDuration) : '';
 
   const willExhaustEarly =
     Number.isFinite(etaSec) && etaSec > 0 && Number.isFinite(resetSec) && resetSec > 0 && etaSec < resetSec;
@@ -338,7 +366,7 @@ function formatState(data, theme, lang = 'zh') {
   return `${color}${bold}● ${label}${R}`;
 }
 
-function renderModel(model, theme, level = 'full') {
+function renderModel(model, theme, level = 'full', colorOverride = '') {
   if (!model) return '';
   let name = String(model.display_name || model.id || '').trim();
   if (!name) return '';
@@ -360,12 +388,13 @@ function renderModel(model, theme, level = 'full') {
       .replace(/\s*\(low\)/i, '(L)')
       .replace(/\s*\(max\)/i, '(MAX)');
   }
-  return `${theme.fg.accent}${name.trim()}${R}`;
+  return `${colorOverride || theme.fg.accent}${name.trim()}${R}`;
 }
 
-function formatMode(cycleMode, theme) {
+function formatMode(cycleMode, theme, colorOverride = '') {
   if (!cycleMode) return '';
   const c = theme.fg;
+  if (colorOverride) return `${colorOverride}${cycleMode}${R}`;
   switch (cycleMode) {
     case 'auto':
       return `${c.warn}auto${R}`;
@@ -378,16 +407,16 @@ function formatMode(cycleMode, theme) {
   }
 }
 
-function formatVimMode(vim, theme) {
+function formatVimMode(vim, theme, colorOverride = '') {
   const m = vim?.mode;
   if (!m) return '';
   const c = theme.fg;
   const upper = String(m).toUpperCase();
-  if (upper === 'INSERT') return `${c.ok}${B}INS${R}`;
-  if (upper === 'NORMAL') return `${c.info}${B}NOR${R}`;
-  if (upper === 'VISUAL LINE') return `${c.accent}${B}V-L${R}`;
-  if (upper === 'VISUAL') return `${c.accent}${B}VIS${R}`;
-  return `${c.text}${upper.slice(0, 3)}${R}`;
+  if (upper === 'INSERT') return `${colorOverride || c.ok}${B}INS${R}`;
+  if (upper === 'NORMAL') return `${colorOverride || c.info}${B}NOR${R}`;
+  if (upper === 'VISUAL LINE') return `${colorOverride || c.accent}${B}V-L${R}`;
+  if (upper === 'VISUAL') return `${colorOverride || c.accent}${B}VIS${R}`;
+  return `${colorOverride || c.text}${upper.slice(0, 3)}${R}`;
 }
 
 function formatCacheHealth(cacheHitRatio, ctxTokens, theme, lang, compact = false) {
@@ -402,29 +431,66 @@ function formatCacheHealth(cacheHitRatio, ctxTokens, theme, lang, compact = fals
   return compact ? `${c.muted}c${color}${pct}%${R}` : `${c.muted}${dict.cacheLabel} ${color}${pct}%${R}`;
 }
 
-function formatCost(cost, theme, compact = false) {
+function formatCost(cost, theme, { compact = false, scope = 'session+today', lang = 'zh', colorOverride = '' } = {}) {
   if (!cost || typeof cost.total_usd !== 'number' || cost.total_usd < 0.005) return '';
   const c = theme.fg;
+  const dict = I18N[lang] || I18N.zh;
   const prefix = cost.estimated ? '~' : '';
-  const total = cost.total_usd >= 10 ? cost.total_usd.toFixed(1) : cost.total_usd.toFixed(2);
-  const sub = !compact && typeof cost.subagent_usd === 'number' && cost.subagent_usd >= 0.01
-    ? `${c.muted}+${cost.subagent_usd.toFixed(2)}${R}`
-    : '';
-  return `${c.cost}${prefix}$${total}${R}${sub}`;
+  const mainCol = colorOverride || c.cost;
+  const total = formatUsdShort(cost.total_usd);
+  const sub =
+    !compact && typeof cost.subagent_usd === 'number' && cost.subagent_usd >= 0.01
+      ? `${c.muted}+${cost.subagent_usd.toFixed(2)}${R}`
+      : '';
+
+  let rollup = '';
+  if (scope !== 'session') {
+    const parts = [];
+    if (typeof cost.today_usd === 'number' && cost.today_usd > cost.total_usd + 0.05) {
+      parts.push(
+        compact ? `${dict.todayLabel}${formatUsdShort(cost.today_usd)}` : `${dict.todayLabel} ${formatUsdShort(cost.today_usd)}`,
+      );
+    }
+    if (scope === 'all' && !compact && typeof cost.month_usd === 'number' && cost.month_usd > (cost.today_usd || cost.total_usd) + 0.5) {
+      parts.push(`30d ${formatUsdShort(cost.month_usd)}`);
+    }
+    if (parts.length > 0) {
+      rollup = `${c.muted}(${parts.join('·')})${R}`;
+    }
+  }
+
+  return `${mainCol}${prefix}${total}${R}${sub}${rollup}`;
 }
 
-function formatSubagents(subagents, theme, compact = false) {
+function formatActivity(toolCounts, theme, compact = false, colorOverride = '') {
+  if (!toolCounts || typeof toolCounts !== 'object') return '';
+  const entries = Object.entries(toolCounts)
+    .filter(([, n]) => Number.isFinite(n) && n > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, compact ? 2 : 3);
+  if (entries.length === 0) return '';
+  const c = theme.fg;
+  const col = colorOverride || c.info;
+  const shortMap = { edit: 'e', run: 'r', read: 'rd', find: 'f', agent: 'ag', tool: 't' };
+  const body = entries
+    .map(([k, n]) => (compact ? `${shortMap[k] || k[0]}${n}` : `${k}×${n}`))
+    .join('·');
+  return `${col}${body}${R}`;
+}
+
+function formatSubagents(subagents, theme, compact = false, colorOverride = '') {
   if (!Array.isArray(subagents)) return '';
   const running = subagents.filter((s) => s && s.status === 'running');
   if (running.length === 0) return '';
   const c = theme.fg;
-  if (compact) return `${c.info}S${running.length}${R}`;
+  const col = colorOverride || c.info;
+  if (compact) return `${col}S${running.length}${R}`;
   const names = running
     .map((s) => s.name || s.role || '')
     .filter(Boolean)
     .slice(0, 2);
   const tail = names.length > 0 && running.length <= 3 ? `${c.muted}(${names.join(',')})${R}` : '';
-  return `${c.info}sub:${running.length}${R}${tail}`;
+  return `${col}sub:${running.length}${R}${tail}`;
 }
 
 function resolveCompactOverride(rawWindowSize) {
@@ -470,10 +536,10 @@ function resolveContextData(ctx) {
   return { usedTokens, compactWindow, pct };
 }
 
-function renderContext(ctxData, theme, barStyle, barLen = 8) {
+function renderContext(ctxData, theme, barStyle, barLen = 8, colorOverride = '') {
   const c = theme.fg;
   const { usedTokens, compactWindow, pct } = ctxData;
-  const barColor = pct >= 90 ? c.danger : pct >= 60 ? c.warn : c.info;
+  const barColor = pct >= 90 ? c.danger : pct >= 60 ? c.warn : colorOverride || c.info;
   const pctColor = pct >= 90 ? c.danger : pct >= 60 ? c.warn : c.muted;
   const usedRaw = formatTokens(usedTokens);
   const totalStr = compactWindow > 0 ? formatTokens(compactWindow) : '?';
@@ -485,17 +551,40 @@ function renderContext(ctxData, theme, barStyle, barLen = 8) {
   return bar ? `${bar} ${nums}` : nums;
 }
 
-function renderVcs(dirName, branch, theme, maxCols = Infinity) {
-  if (!dirName) return '';
+function renderVcs(dirLabel, vcsInfo, gitDirty, theme, maxCols = Infinity, colorOverride = '') {
+  if (!dirLabel) return '';
   const c = theme.fg;
-  if (!branch) return `${c.dir}${truncateText(dirName, maxCols)}${R}`;
-  const full = `${dirName}(${branch})`;
-  if (displayWidth(full) <= maxCols) {
-    return `${c.dir}${dirName}${c.muted}(${c.branch}${branch}${c.muted})${R}`;
+  const dirCol = colorOverride || c.dir;
+  const branch = vcsInfo?.branch || '';
+  if (!branch) return `${dirCol}${truncateText(dirLabel, maxCols)}${R}`;
+
+  let suffixPlain = '';
+  let suffixStyled = '';
+  if (gitDirty) {
+    if (gitDirty.dirty) {
+      suffixPlain += '*';
+      suffixStyled += `${c.warn}*${R}`;
+    }
+    if (gitDirty.ahead > 0) {
+      suffixPlain += `↑${gitDirty.ahead}`;
+      suffixStyled += `${c.ok}↑${gitDirty.ahead}${R}`;
+    }
+    if (gitDirty.behind > 0) {
+      suffixPlain += `↓${gitDirty.behind}`;
+      suffixStyled += `${c.danger}↓${gitDirty.behind}${R}`;
+    }
   }
-  const branchBudget = Math.max(6, Math.floor((maxCols - 2) * 0.55));
-  const dirBudget = Math.max(4, maxCols - 2 - Math.min(displayWidth(branch), branchBudget));
-  return `${c.dir}${truncateText(dirName, dirBudget)}${c.muted}(${c.branch}${truncateText(branch, branchBudget)}${c.muted})${R}`;
+  const wtPlain = vcsInfo?.isWorktree ? ' wt' : '';
+  const wtStyled = vcsInfo?.isWorktree ? `${c.muted} wt${R}` : '';
+
+  const fullPlain = `${dirLabel}(${branch}${suffixPlain}${wtPlain})`;
+  if (displayWidth(fullPlain) <= maxCols) {
+    return `${dirCol}${dirLabel}${c.muted}(${c.branch}${branch}${suffixStyled}${wtStyled}${c.muted})${R}`;
+  }
+  const extraW = displayWidth(suffixPlain) + 2;
+  const branchBudget = Math.max(6, Math.floor((maxCols - extraW) * 0.55));
+  const dirBudget = Math.max(4, maxCols - extraW - Math.min(displayWidth(branch), branchBudget));
+  return `${dirCol}${truncateText(dirLabel, dirBudget)}${c.muted}(${c.branch}${truncateText(branch, branchBudget)}${suffixStyled}${c.muted})${R}`;
 }
 
 function joinSegments(parts, theme, cfg, side = 'left') {
@@ -515,7 +604,6 @@ function joinSegments(parts, theme, cfg, side = 'left') {
       }
       return out;
     }
-    // Right-aligned powerline segments (left-pointing arrows )
     let out = '';
     for (let i = 0; i < clean.length; i++) {
       const pal = palette[(clean.length - 1 - i) % palette.length];
@@ -541,10 +629,26 @@ export function renderStatusLine(data = {}, cfg = loadConfig(), nowMs = Date.now
   const c = theme.fg;
   const dict = I18N[cfg.language] || I18N.zh;
   const enabled = cfg.widgets || {};
+  const wColors = cfg.widgetColors || {};
+  const wOpts = cfg.widgetOptions || {};
 
   const currentDir = data.workspace?.current_dir || data.cwd || '';
-  const dirName = currentDir ? path.basename(path.resolve(currentDir)) || currentDir : '';
-  const vcsInfo = currentDir ? detectVcsInfo(currentDir, data.vcs?.type || '') : { type: '', branch: '' };
+  let dirLabel = '';
+  if (currentDir) {
+    const resolved = path.resolve(currentDir);
+    const base = path.basename(resolved) || resolved;
+    if (wOpts.vcsPathStyle === 'parent') {
+      const parent = path.basename(path.dirname(resolved));
+      dirLabel = parent && parent !== base ? `${parent}/${base}` : base;
+    } else {
+      dirLabel = base;
+    }
+  }
+  const vcsInfo = currentDir ? detectVcsInfo(currentDir, data.vcs?.type || '') : { type: '', branch: '', root: '', isWorktree: false };
+  const gitDirty =
+    enabled.vcs !== false && wOpts.vcsDirty !== false && vcsInfo.type === 'git' && vcsInfo.root && !externalStore
+      ? detectGitDirtyStatus(vcsInfo.root, nowMs)
+      : data.git_dirty || null;
 
   const runningSubagents = Array.isArray(data.subagents)
     ? data.subagents.filter((s) => s && s.status === 'running').length
@@ -587,59 +691,111 @@ export function renderStatusLine(data = {}, cfg = loadConfig(), nowMs = Date.now
       ? resolveCustomWidgets(cfg.customWidgets, nowMs)
       : [];
 
+  // Read incremental transcript telemetry only if cost, activity, or duration is enabled
+  const needTranscript = enabled.cost !== false || enabled.activity !== false || enabled.duration !== false;
+  const telemetry = needTranscript ? readTranscriptTelemetry(data, nowMs) : null;
+
   let resolvedCost = null;
   if (enabled.cost !== false) {
     const hasOfficial = data.cost && typeof data.cost.total_usd === 'number' && data.cost.total_usd >= 0.005;
-    resolvedCost = hasOfficial ? data.cost : estimateSessionCostUsd(data, nowMs);
+    if (hasOfficial) {
+      resolvedCost = {
+        ...data.cost,
+        today_usd: data.cost.today_usd ?? telemetry?.cost?.today_usd,
+        month_usd: data.cost.month_usd ?? telemetry?.cost?.month_usd,
+      };
+    } else {
+      resolvedCost = telemetry?.cost || null;
+    }
   }
 
+  const toolCounts = data.activity || telemetry?.toolCounts || null;
+  const durationSec =
+    typeof data.session_duration_sec === 'number' ? data.session_duration_sec : (telemetry?.durationSec ?? null);
+
   const renderWidget = (name, opt) => {
+    if (!name) return '';
+    // Inline static text segment: "text:PROD"
+    if (name.startsWith('text:')) {
+      const txt = name.slice(5);
+      if (!txt) return '';
+      const col = resolveColor(wColors[name], theme) || c.text;
+      return `${col}${txt}${R}`;
+    }
     if (enabled[name] === false) return '';
+    const colOverride = resolveColor(wColors[name], theme);
+    const wrapBold = (s) => (s && wOpts.globalBold ? `${B}${s}${R}` : s);
+
     switch (name) {
       case 'state':
-        return formatState(data, theme, cfg.language);
+        return wrapBold(formatState(data, theme, cfg.language));
       case 'model':
-        return renderModel(data.model, theme, opt.model);
+        return wrapBold(renderModel(data.model, theme, opt.model, colOverride));
       case 'agent':
-        return data.agent?.name ? `${c.info}@${data.agent.name}${R}` : '';
+        return data.agent?.name ? wrapBold(`${colOverride || c.info}@${data.agent.name}${R}`) : '';
       case 'mode':
-        return formatMode(data.cycle_mode, theme);
+        return wrapBold(formatMode(data.cycle_mode, theme, colOverride));
       case 'vim':
-        return formatVimMode(data.vim, theme);
+        return wrapBold(formatVimMode(data.vim, theme, colOverride));
       case 'sandbox':
-        return data.sandbox?.enabled ? `${c.ok}sbx${R}` : '';
+        return data.sandbox?.enabled ? wrapBold(`${colOverride || c.ok}sbx${R}`) : '';
       case 'vcs':
-        return renderVcs(dirName, vcsInfo.branch, theme, opt.maxVcs);
+        return wrapBold(renderVcs(dirLabel, vcsInfo, gitDirty, theme, opt.maxVcs, colOverride));
       case 'context':
-        return renderContext(ctxData, theme, cfg.barStyle, opt.barLen);
+        return wrapBold(renderContext(ctxData, theme, cfg.barStyle, opt.barLen, colOverride));
       case 'cache':
-        return formatCacheHealth(cacheHitRatio, ctxData.usedTokens, theme, cfg.language, opt.compactBadges);
+        return wrapBold(formatCacheHealth(cacheHitRatio, ctxData.usedTokens, theme, cfg.language, opt.compactBadges));
       case 'quota': {
         if (cfg.quotaMode === 'off') return '';
         const dot = `${c.muted} · ${R}`;
-        return quotaItems
-          .map((q) => renderQuotaItem(q, theme, { ...opt, quotaMode: cfg.quotaMode, lang: cfg.language }))
-          .filter(Boolean)
-          .join(dot);
+        return wrapBold(
+          quotaItems
+            .map((q) => renderQuotaItem(q, theme, { ...opt, quotaMode: cfg.quotaMode, lang: cfg.language }))
+            .filter(Boolean)
+            .join(dot),
+        );
       }
       case 'cost':
-        return formatCost(resolvedCost, theme, opt.compactBadges);
+        return wrapBold(
+          formatCost(resolvedCost, theme, {
+            compact: opt.compactBadges,
+            scope: wOpts.costScope || 'session+today',
+            lang: cfg.language,
+            colorOverride: colOverride,
+          }),
+        );
+      case 'activity':
+        return wrapBold(formatActivity(toolCounts, theme, opt.compactBadges, colOverride));
+      case 'duration':
+        return Number.isFinite(durationSec) && durationSec >= 60
+          ? wrapBold(`${colOverride || c.muted}⏱${formatDuration(durationSec, true)}${R}`)
+          : '';
+      case 'clock': {
+        const d = new Date(nowMs);
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return wrapBold(`${colOverride || c.muted}${hh}:${mm}${R}`);
+      }
       case 'subagents':
-        return formatSubagents(data.subagents, theme, opt.compactBadges);
+        return wrapBold(formatSubagents(data.subagents, theme, opt.compactBadges, colOverride));
       case 'artifacts':
         return (data.artifact_count ?? 0) > 0
-          ? `${c.muted}${opt.compactBadges ? 'A' : 'art:'}${c.text}${data.artifact_count}${R}`
+          ? wrapBold(`${colOverride || c.muted}${opt.compactBadges ? 'A' : 'art:'}${c.text}${data.artifact_count}${R}`)
           : '';
       case 'queued':
-        return pendingInput > 0 ? `${c.accent}${opt.compactBadges ? `Q${pendingInput}` : `Q:${pendingInput}`}${R}` : '';
+        return pendingInput > 0
+          ? wrapBold(`${colOverride || c.accent}${opt.compactBadges ? `Q${pendingInput}` : `Q:${pendingInput}`}${R}`)
+          : '';
       case 'custom': {
         if (customResolved.length === 0) return '';
-        return customResolved
-          .map((cw) => {
-            const col = c[cw.color] || c.info;
-            return cw.label ? `${c.muted}${cw.label}:${col}${cw.value}${R}` : `${col}${cw.value}${R}`;
-          })
-          .join(' ');
+        return wrapBold(
+          customResolved
+            .map((cw) => {
+              const col = colOverride || c[cw.color] || c.info;
+              return cw.label ? `${c.muted}${cw.label}:${col}${cw.value}${R}` : `${col}${cw.value}${R}`;
+            })
+            .join(' '),
+        );
       }
       default:
         return '';
@@ -650,15 +806,19 @@ export function renderStatusLine(data = {}, cfg = loadConfig(), nowMs = Date.now
   const cols = Number.isFinite(data.terminal_width) && data.terminal_width > 0 ? data.terminal_width : 100;
   const innerWidth = Math.max(40, cols - (cfg.indent ?? 2) - 3);
 
-  const buildSingleLine = (opt) => {
-    const leftParts = cfg.leftWidgets.map((w) => renderWidget(w, opt)).filter(Boolean);
-    const rightParts = cfg.rightWidgets.map((w) => renderWidget(w, opt)).filter(Boolean);
+  const buildFlexRow = (leftNames, rightNames, opt) => {
+    const leftParts = leftNames.map((w) => renderWidget(w, opt)).filter(Boolean);
+    const rightParts = rightNames.map((w) => renderWidget(w, opt)).filter(Boolean);
     const left = joinSegments(leftParts, theme, cfg, 'left');
-    // For plain style, keep a distinct pipe between context and remaining metrics
     let right = '';
-    if (cfg.styleMode === 'plain' && rightParts.length >= 2 && cfg.rightWidgets[0] === 'context' && enabled.context !== false) {
+    if (
+      cfg.styleMode === 'plain' &&
+      rightParts.length >= 2 &&
+      rightNames[0] === 'context' &&
+      enabled.context !== false
+    ) {
       const ctxPart = renderWidget('context', opt);
-      const rest = cfg.rightWidgets.slice(1).map((w) => renderWidget(w, opt)).filter(Boolean);
+      const rest = rightNames.slice(1).map((w) => renderWidget(w, opt)).filter(Boolean);
       const restJoined = joinSegments(rest, theme, cfg, 'right');
       right = restJoined ? `${ctxPart}${c.muted} │ ${R}${restJoined}` : ctxPart;
     } else {
@@ -667,72 +827,57 @@ export function renderStatusLine(data = {}, cfg = loadConfig(), nowMs = Date.now
     return joinFlex(left, right, innerWidth, 2);
   };
 
-  if (cfg.layout !== 'two-line') {
-    const singleLineTiers = [
-      { model: 'full', barLen: 8, compactDuration: false, dropSuffix: false, compactBadges: false, maxVcs: Infinity },
-      { model: 'full', barLen: 6, compactDuration: true, dropSuffix: false, compactBadges: true, maxVcs: 30 },
-      { model: 'short', barLen: 6, compactDuration: true, dropSuffix: false, compactBadges: true, maxVcs: 26 },
-      { model: 'tiny', barLen: 6, compactDuration: true, dropSuffix: false, compactBadges: true, maxVcs: 24 },
-      { model: 'tiny', barLen: 4, compactDuration: true, dropSuffix: true, compactBadges: true, maxVcs: 20 },
-      { model: 'tiny', barLen: 0, compactDuration: true, dropSuffix: true, compactBadges: true, maxVcs: 16 },
-    ];
+  const TIERS = [
+    { model: 'full', barLen: 8, compactDuration: false, dropSuffix: false, compactBadges: false, maxVcs: Infinity },
+    { model: 'full', barLen: 6, compactDuration: true, dropSuffix: false, compactBadges: true, maxVcs: 30 },
+    { model: 'short', barLen: 6, compactDuration: true, dropSuffix: false, compactBadges: true, maxVcs: 26 },
+    { model: 'tiny', barLen: 6, compactDuration: true, dropSuffix: false, compactBadges: true, maxVcs: 24 },
+    { model: 'tiny', barLen: 4, compactDuration: true, dropSuffix: true, compactBadges: true, maxVcs: 20 },
+    { model: 'tiny', barLen: 0, compactDuration: true, dropSuffix: true, compactBadges: true, maxVcs: 16 },
+  ];
 
-    for (const tier of singleLineTiers) {
-      const line = buildSingleLine(tier);
-      if (line !== null) {
-        return `${indent}${line}\n`;
-      }
+  const renderAdaptiveRow = (leftNames, rightNames) => {
+    for (const tier of TIERS) {
+      const line = buildFlexRow(leftNames, rightNames, tier);
+      if (line !== null) return line;
+    }
+    const fallbackOpt = { model: 'tiny', barLen: 0, compactDuration: true, dropSuffix: true, compactBadges: true, maxVcs: 14 };
+    const allParts = [...leftNames, ...rightNames].map((w) => renderWidget(w, fallbackOpt)).filter(Boolean);
+    return joinSegments(allParts, theme, cfg, 'left');
+  };
+
+  // Mode 1: Custom freeform 1..3 rows (respects user-designed rows with per-row 6-tier compaction!)
+  if (cfg.layout === 'custom' && Array.isArray(cfg.rows) && cfg.rows.length > 0) {
+    const rendered = cfg.rows
+      .map((r) => renderAdaptiveRow(r.left || [], r.right || []))
+      .filter((line) => stripAnsi(line).trim().length > 0);
+    if (rendered.length > 0) {
+      return rendered.map((l) => `${indent}${l}`).join('\n') + '\n';
     }
   }
 
-  // Balanced 2-line flex layout (either forced by `hud-2line` preset or narrow terminal fallback).
-  const row1LeftNames = ['state', 'model', 'agent', 'mode', 'vim', 'sandbox'].filter(
-    (w) => cfg.leftWidgets.includes(w) || cfg.rightWidgets.includes(w),
-  );
-  const row1RightNames = ['vcs', 'subagents', 'artifacts', 'queued', 'custom'].filter(
-    (w) => cfg.leftWidgets.includes(w) || cfg.rightWidgets.includes(w),
-  );
-  const row2LeftNames = ['context', 'cache'].filter(
-    (w) => cfg.leftWidgets.includes(w) || cfg.rightWidgets.includes(w),
-  );
-  const row2RightNames = ['quota', 'cost'].filter(
-    (w) => cfg.leftWidgets.includes(w) || cfg.rightWidgets.includes(w),
-  );
-
-  let row1 = null;
-  for (const opt of [
-    { model: 'full', compactBadges: false, maxVcs: Infinity },
-    { model: 'short', compactBadges: true, maxVcs: 28 },
-    { model: 'tiny', compactBadges: true, maxVcs: 18 },
-  ]) {
-    const r1L = joinSegments(row1LeftNames.map((w) => renderWidget(w, opt)), theme, cfg, 'left');
-    const r1R = joinSegments(row1RightNames.map((w) => renderWidget(w, opt)), theme, cfg, 'right');
-    row1 = joinFlex(r1L, r1R, innerWidth, 2);
-    if (row1 !== null) break;
-  }
-  if (row1 === null) {
-    const opt = { model: 'tiny', compactBadges: true, maxVcs: 14 };
-    row1 = joinSegments([...row1LeftNames, ...row1RightNames].map((w) => renderWidget(w, opt)), theme, cfg, 'left');
+  // Mode 2: Auto 1-line with 6-tier compaction, falling back to balanced 2-row HUD when narrow
+  if (cfg.layout === 'auto') {
+    const r0 = Array.isArray(cfg.rows) && cfg.rows.length === 1 ? cfg.rows[0] : null;
+    const singleLeft = r0 ? r0.left : cfg.leftWidgets;
+    const singleRight = r0 ? r0.right : cfg.rightWidgets;
+    for (const tier of TIERS) {
+      const line = buildFlexRow(singleLeft, singleRight, tier);
+      if (line !== null) return `${indent}${line}\n`;
+    }
   }
 
-  let row2 = null;
-  for (const opt of [
-    { barLen: 8, compactDuration: false, dropSuffix: false, compactBadges: false },
-    { barLen: 6, compactDuration: true, dropSuffix: false, compactBadges: true },
-    { barLen: 4, compactDuration: true, dropSuffix: true, compactBadges: true },
-    { barLen: 0, compactDuration: true, dropSuffix: true, compactBadges: true },
-  ]) {
-    const r2L = joinSegments(row2LeftNames.map((w) => renderWidget(w, opt)), theme, cfg, 'left');
-    const r2R = joinSegments(row2RightNames.map((w) => renderWidget(w, opt)), theme, cfg, 'right');
-    row2 = joinFlex(r2L, r2R, innerWidth, 2);
-    if (row2 !== null) break;
-  }
-  if (row2 === null) {
-    const opt = { barLen: 0, compactDuration: true, dropSuffix: true, compactBadges: true };
-    row2 = joinSegments([...row2LeftNames, ...row2RightNames].map((w) => renderWidget(w, opt)), theme, cfg, 'left');
-  }
+  // Mode 3: Balanced 2-row layout (forced by `two-line` / `hud-2line` or narrow `auto` fallback)
+  const twoLineRows =
+    Array.isArray(cfg.rows) && cfg.rows.length >= 2
+      ? cfg.rows.slice(0, 3)
+      : buildDefaultTwoLineRows(cfg.leftWidgets, cfg.rightWidgets);
 
-  return `${indent}${row1}\n${indent}${row2}\n`;
+  const renderedRows = twoLineRows
+    .map((r) => renderAdaptiveRow(r.left || [], r.right || []))
+    .filter((line) => stripAnsi(line).trim().length > 0);
+
+  return renderedRows.map((l) => `${indent}${l}`).join('\n') + '\n';
 }
 
 function parseCliArgs(argv) {
@@ -769,8 +914,7 @@ function parseCliArgs(argv) {
   return overrides;
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
-if (isMain) {
+export async function runStatusLineCli(argv = process.argv.slice(2)) {
   const raw = await readStdin();
   let data = {};
   if (raw.trim()) {
@@ -781,8 +925,13 @@ if (isMain) {
     }
   }
   let cfg = loadConfig();
-  const cli = parseCliArgs(process.argv.slice(2));
+  const cli = parseCliArgs(argv);
   if (cli.preset) cfg = applyPreset(cfg, cli.preset);
   cfg = { ...cfg, ...cli };
   process.stdout.write(renderStatusLine(data, cfg));
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+if (isMain) {
+  await runStatusLineCli();
 }

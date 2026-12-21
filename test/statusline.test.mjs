@@ -1,10 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { applyPreset, DEFAULT_CONFIG, TITLE_PRESETS } from '../src/config.mjs';
+import { runDoctorChecks } from '../src/doctor.mjs';
 import { displayWidth, renderStatusLine, stripAnsi } from '../src/statusline.mjs';
 import { VALID_BAR_STYLES, VALID_PRESETS, VALID_THEMES } from '../src/themes.mjs';
 import { renderTitle } from '../src/title.mjs';
-import { createPreviewScenes, renderTuiFrame } from '../src/tui.mjs';
+import {
+  addNextUnusedWidget,
+  createPreviewScenes,
+  flattenLayoutSlots,
+  moveLayoutItemRow,
+  moveLayoutItemSide,
+  removeLayoutItem,
+  renderTuiFrame,
+  reorderLayoutItem,
+} from '../src/tui.mjs';
 
 const now = new Date('2026-12-15T14:00:00').getTime();
 const curHour = Math.floor(now / 3600_000);
@@ -240,4 +250,97 @@ test('cost-estimator: falls back to local list-price estimate (~$X.XX) when agy 
     renderStatusLine(noCostPayload, { ...DEFAULT_CONFIG, language: 'en', widgets: { ...DEFAULT_CONFIG.widgets, cost: true } }, now, makeStore()),
   );
   assert.match(out, /~\$\d+\.\d{2}/);
+});
+
+test('statusline: custom 3-row layout, inline text, per-widget hex colors, and new telemetry widgets', () => {
+  const customCfg = {
+    ...DEFAULT_CONFIG,
+    layout: 'custom',
+    language: 'zh',
+    rows: [
+      { left: ['state', 'model', 'text:PROD'], right: ['vcs', 'activity'] },
+      { left: ['context', 'cache'], right: ['quota', 'cost'] },
+      { left: ['duration'], right: ['clock'] },
+    ],
+    widgets: { ...DEFAULT_CONFIG.widgets, cost: true, activity: true, duration: true, clock: true },
+    widgetColors: { model: '#ff79c6', 'text:PROD': 'danger' },
+    widgetOptions: { costScope: 'all', vcsDirty: true, vcsPathStyle: 'parent', globalBold: false },
+  };
+  const payload = {
+    ...samplePayload,
+    cost: { total_usd: 12.4, today_usd: 68.5, month_usd: 1460, estimated: true },
+    activity: { edit: 6, run: 4 },
+    session_duration_sec: 42 * 60,
+    git_dirty: { dirty: true, modified: 2, untracked: 1, ahead: 1, behind: 0 },
+    terminal_width: 120,
+  };
+  const raw = renderStatusLine(payload, customCfg, now, makeStore());
+  const plain = stripAnsi(raw);
+  const lines = plain.trimEnd().split('\n');
+  assert.equal(lines.length, 3, 'Custom 3-row layout should render 3 lines');
+  assert.ok(raw.includes('\x1b[38;2;255;121;198m'), 'Hex color override #ff79c6 should emit 24-bit ANSI');
+  assert.match(lines[0], /PROD/);
+  assert.match(lines[0], /code\/agy-statusline/);
+  assert.match(lines[0], /\*↑1/);
+  assert.match(lines[0], /edit×6/);
+  assert.match(lines[1], /~\$12\.4\(今日 \$68\.5·30d \$1\.5K\)/);
+  assert.match(lines[2], /⏱42m/);
+  assert.match(lines[2], /\d{2}:\d{2}/);
+});
+
+test('statusline: shows active 5h reset countdown even when rounded pct is 100%', () => {
+  const tickingPayload = {
+    ...samplePayload,
+    quota: {
+      'gemini-5h': { remaining_fraction: 0.996, reset_in_seconds: 4 * 3600 + 34 * 60 },
+      'gemini-weekly': { remaining_fraction: 0.99995, reset_in_seconds: 7 * 86400 },
+    },
+  };
+  const store = makeStore(0, 0);
+  store['gemini-5h'].lastRem = 0.996;
+  store['gemini-5h'].fastBurn = 0;
+  store['gemini-5h'].medBurn = 0;
+  const out = stripAnsi(renderStatusLine(tickingPayload, { ...DEFAULT_CONFIG, language: 'zh' }, now, store));
+  assert.match(out, /5h 100%\(4h34m\)/);
+});
+
+test('tui: bilingual frames (zh/en) and visual layout designer mutations work cleanly', () => {
+  const cfg = structuredClone({ ...DEFAULT_CONFIG, language: 'zh' });
+  const scenes = createPreviewScenes(now);
+
+  const mainZh = stripAnsi(renderTuiFrame({ cfg, scenes, sceneIdx: 0, cursor: 0, page: 'main', statusMsg: '' }));
+  const layoutZh = stripAnsi(renderTuiFrame({ cfg, scenes, sceneIdx: 0, cursor: 0, page: 'layout', statusMsg: '' }));
+  assert.match(mainZh, /交互式实时配置器/);
+  assert.match(layoutZh, /可视化自由排版设计器/);
+
+  // Reorder within Row 1 Left
+  const slot0 = flattenLayoutSlots(cfg)[0];
+  assert.equal(slot0.widget, 'state');
+  const moved = reorderLayoutItem(cfg, slot0, 1);
+  assert.equal(cfg.rows[0].left[1], 'state');
+
+  // Move side Left -> Right
+  const flipped = moveLayoutItemSide(cfg, moved);
+  assert.equal(flipped.side, 'right');
+  assert.ok(cfg.rows[0].right.includes('state'));
+
+  // Move to Row 2 -> creates Row 2 and switches layout to custom
+  const toRow2 = moveLayoutItemRow(cfg, flipped, 1);
+  assert.equal(cfg.rows.length, 2);
+  assert.equal(cfg.layout, 'custom');
+  assert.ok(cfg.rows[1].right.includes('state'));
+
+  // Add unused widget and remove it
+  const added = addNextUnusedWidget(cfg, 1, 'left');
+  assert.ok(added);
+  removeLayoutItem(cfg, toRow2);
+  assert.ok(!cfg.rows[1]?.right?.includes('state'));
+});
+
+test('doctor: runs environment and live render smoke checks cleanly', () => {
+  const { results, rendered } = runDoctorChecks();
+  assert.ok(results.length >= 4);
+  assert.ok(results.some((r) => r.name === 'Node.js' && r.level === 'ok'));
+  assert.ok(results.some((r) => r.name === 'Render smoke test' && r.level === 'ok'));
+  assert.ok(stripAnsi(rendered).trim().length > 10);
 });

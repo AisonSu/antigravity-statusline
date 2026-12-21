@@ -6,13 +6,13 @@
 
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-00c7b7?style=flat-square)](./package.json)
-[![Tests](https://img.shields.io/badge/tests-12%2F12%20passing-22c55e?style=flat-square)](./test)
+[![Tests](https://img.shields.io/badge/tests-17%2F17%20passing-22c55e?style=flat-square)](./test)
 [![Themes](https://img.shields.io/badge/themes-7%20built--in-8b5cf6?style=flat-square)](#presets-themes--visual-styles)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-e11d48?style=flat-square)](./LICENSE)
 
 **English** | [简体中文](./README.zh-CN.md)
 
-[Adaptive Width Engine](#zero-jitter-6-tier-adaptive-width-engine) · [First-Principles Quota Engine](#first-principles-quota-rate-engine-l3) · [30-Day Benchmarks](#30-day-real-world-benchmarks-13805-calls) · [Deep Telemetry](#antigravity-native-deep-telemetry--dynamic-title) · [Live TUI](#zero-dependency-interactive-tui) · [Design Deep Dive](./docs/DESIGN.md)
+[Adaptive Width Engine](#zero-jitter-6-tier-adaptive-width-engine) · [First-Principles Quota Engine](#first-principles-quota-rate-engine-l3) · [30-Day Benchmarks](#30-day-real-world-benchmarks-13805-calls) · [Deep Telemetry](#antigravity-native-deep-telemetry--dynamic-title) · [Bilingual TUI & Layout Designer](#zero-dependency-bilingual-tui--visual-multi-row-layout-designer) · [Design Deep Dive](./docs/DESIGN.md)
 
 </div>
 
@@ -96,17 +96,21 @@ Source-verified head-to-head backtest against popular L1–L2+ CLI quota tools o
 Everything `agy` knows, surfaced cleanly without sluggish shell forks:
 
 - **🔥 Prompt Cache Health Monitor** — Displays live cache hit ratio (`cache 95%`) and flashes red **`COLD!`** when large-context cache misses spike so you spot silent 5×–10× quota burns immediately.
-- **💰 Local API-Equivalent Session Cost (`~$24.5`)** — Uses native `data.cost` when available, and automatically falls back to an **incremental byte-offset-cached transcript estimator** on Pro/Ultra subscriptions where `agy` omits `data.cost` (`< 2ms` warm reads).
+- **💰 Local API-Equivalent Cost & Today/30d Rollups (`~$24.5 (day $68·30d $1.5K)`)** — Uses native `data.cost` when available, and automatically falls back to an **incremental byte-offset-cached transcript estimator** on Pro/Ultra subscriptions where `agy` omits `data.cost` (`< 2ms` warm reads), with configurable `session` / `session+today` / `all` rollups.
 - **📊 Compaction-Aligned Context Bar** — Reflects the **true auto-compaction ceiling** (automatically honoring `AGY_CLI_AUTO_COMPACT_OVERRIDE`), never misleading you with raw model capacity.
-- **🌿 Zero-Subprocess Multi-VCS (`< 1ms`)** — Reads **Git (including worktrees)**, **Jujutsu (`jj`)**, and **Mercurial (`hg`)** straight from disk with zero child-process spawning.
-- **🧩 Full Agent Awareness** — Swarm/Subagent roles (`sub:3(research,test)`), Vim mode (`NOR`/`INS`/`VIS`), Sandbox badge, Artifact count (`art:2`), Custom Agent (`@name`), Queued inputs (`Q:1`), and **TTL-cached Custom Shell Widgets**.
+- **🌿 Fast Multi-VCS + TTL-Cached Git Dirty (`< 1ms` hot path)** — Reads **Git (including worktrees `wt`)**, **Jujutsu (`jj`)**, and **Mercurial (`hg`)** straight from disk, with optional 10s TTL-cached dirty/ahead-behind indicators (`main*↑1`) and `name` / `parent/name` path styles.
+- **🧩 Full Agent & Session Observability (18 Built-In Widgets)** — Live tool activity (`edit×6·run×4`), session duration (`⏱42m`), clock (`18:52`), Swarm/Subagent roles (`sub:3(research,test)`), Vim mode (`NOR`/`INS`/`VIS`), Sandbox badge, Artifact count (`art:2`), Custom Agent (`@name`), Queued inputs (`Q:1`), inline static text (`text:PROD`), and **TTL-cached Custom Shell Widgets**.
 - **🪟 Dynamic Terminal Tab Title** — Template-driven titles (`{icon} {dir} ({ctx}) · {title}`) with colored Emoji state indicators (`🟢` idle · `⚡` working · `🔧` tool · `⚠️` confirm · `❌` error) so you can monitor 5 tabs from the taskbar at a glance.
 
 ---
 
-## Zero-Dependency Interactive TUI
+## Zero-Dependency Bilingual TUI & Visual Multi-Row Layout Designer
 
-Run `npm run config` (`node src/setup.mjs`) in any terminal — live-preview both the status bar and tab title in real time as you tweak settings (zero React/Ink bloat, instant startup, auto-adapts to terminal resize):
+Run `npm run config` (or `npx agy-statusline`) in any terminal — live-preview both the status bar and tab title in real time, in **English or Chinese**, with zero React/Ink bloat:
+
+- **Visual 1–3 Row Layout Designer (`[v]` in TUI)**: Reorder widgets (`[`/`]`), flip Left ↔ Right (`←/→`/`Tab`), move widgets across **Row 1 / Row 2 / Row 3** (`1`/`2`/`3`), add/remove widgets (`a`/`d`), and still get **automatic 6-tier adaptive width compaction on every custom row**!
+- **Per-Widget TrueColor Overrides (`[c]` in TUI)**: Override any individual widget with semantic theme tokens or 24-bit `#RRGGBB` hex colors, plus `globalBold`, `costScope`, and `vcsPathStyle` options.
+- **Self-Diagnostics (`npm run doctor` / `agy-statusline doctor`)**: Verifies Node version, `settings.json` wiring, Windows `cmd /c` quote safety, `usageIndicators`, `AGY_CLI_AUTO_COMPACT_OVERRIDE`, TrueColor support, and live render latency.
 
 ```text
   agy-statusline · Interactive Configurator  (0-dependency live TUI)
@@ -154,13 +158,17 @@ Requires **Node.js >= 18** (`0` dependencies, no `npm install` needed).
 git clone https://github.com/<your-username>/agy-statusline.git
 cd agy-statusline
 
-# Launch interactive live-preview configurator
+# Launch interactive live-preview configurator & visual layout designer
 npm run config
+# (or unified CLI: node bin/cli.mjs / npx agy-statusline)
+
+# Run environment & render latency diagnostics
+npm run doctor
 
 # Or install & configure non-interactively via CLI flags
 node src/setup.mjs --preset clean --theme colorblind --mode rate --lang en
-node src/setup.mjs --preset hud-2line --theme tokyo-night --mode hybrid
-node src/setup.mjs --preset powerline --bar pill --title-template telemetry
+node src/setup.mjs --preset hud-2line --theme tokyo-night --mode hybrid --cost-scope all
+node src/setup.mjs --preset powerline --bar pill --vcs-path parent --title-template telemetry
 
 # Export / import config or uninstall cleanly
 node src/setup.mjs --export my-hud.json

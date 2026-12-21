@@ -6,13 +6,13 @@
 
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-00c7b7?style=flat-square)](./package.json)
-[![Tests](https://img.shields.io/badge/tests-12%2F12%20passing-22c55e?style=flat-square)](./test)
+[![Tests](https://img.shields.io/badge/tests-17%2F17%20passing-22c55e?style=flat-square)](./test)
 [![Themes](https://img.shields.io/badge/themes-7%20套内置主题-8b5cf6?style=flat-square)](#预设主题与视觉样式)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-e11d48?style=flat-square)](./LICENSE)
 
 [English](./README.md) | **简体中文**
 
-[自适应宽度引擎](#零抖动-6-档渐进自适应宽度引擎) · [第一性原理速率引擎](#第一性原理配额速率引擎l3) · [30天实测对比](#30-天真实调用实测对比13805-次调用) · [原生深度遥测](#antigravity-原生深度遥测与动态标题) · [实时交互配置器](#零依赖实时预览交互配置器) · [算法设计博客](./docs/DESIGN.zh-CN.md)
+[自适应宽度引擎](#零抖动-6-档渐进自适应宽度引擎) · [第一性原理速率引擎](#第一性原理配额速率引擎l3) · [30天实测对比](#30-天真实调用实测对比13805-次调用) · [原生深度遥测](#antigravity-原生深度遥测与动态标题) · [双语 TUI 与自由排版](#零依赖双语实时-tui-与可视化自由排版设计器) · [算法设计博客](./docs/DESIGN.zh-CN.md)
 
 </div>
 
@@ -96,17 +96,21 @@
 把 `agy` 暴露的所有底层信号榨干，同时保持极速响应：
 
 - **🔥 Prompt Cache 实时体检仪** — 实时展示缓存命中率（`缓存 95%`），大上下文下若缓存失效立刻亮红告警 **`冷缓存!`**，帮你一眼揪出暗中多烧 5～10 倍额度的元凶。
-- **💰 本地等效美元花费估算（`~$24.5`）** — 优先展示官方 `data.cost`；当 Pro/Ultra 订阅账号不下发 `data.cost` 时，自动切换为**按字节偏移增量缓存的本地转录估算器**（热读 `< 2ms`），让你直观感知本会话等效消耗了多少美元 API 额度。
+- **💰 本地等效花费 + 今日/30天累计（`~$24.5(今日 $68·30d $1.5K)`）** — 优先展示官方 `data.cost`；订阅账号不下发时自动切换为**按字节偏移增量缓存的本地转录估算器**（热读 `< 2ms`），支持 `session` / `session+today` / `all` 三档统计范围。
 - **📊 对齐自动压缩上限的上下文进度条** — 精确同步服务端/本地 **`AGY_CLI_AUTO_COMPACT_OVERRIDE`** 实际触发压缩的上限，而不是拿 1M 理论容量糊弄人。
-- **🌿 零子进程多 VCS 识别（`< 1ms`）** — 不 `exec` 外部进程，直接读盘解析 **Git（含 Worktree）**、**Jujutsu (`jj`)** 与 **Mercurial (`hg`)**。
-- **🧩 全维度 Agent 状态挂件** — Swarm/Subagent 角色透视（`sub:3(research,test)`）、Vim 模式（`NOR`/`INS`/`VIS`）、沙箱标记、产物计数（`art:2`）、自定义 Agent（`@name`）、排队消息（`Q:1`）以及 **带 TTL 缓存的自定义外部命令挂件**。
+- **🌿 极速多 VCS + TTL 缓存 Git 脏状态（`< 1ms` 热读）** — 直接读盘解析 **Git（含 Worktree `wt`）**、**Jujutsu (`jj`)** 与 **Mercurial (`hg`)**，并支持 10 秒 TTL 缓存的脏标记与超前/落后提交提示（`main*↑1`）及 `仓库名` / `父目录/仓库名` 路径样式。
+- **🧩 18 个全维度 Agent 与会话挂件** — 实时工具活动（`edit×6·run×4`）、会话持续时长（`⏱42m`）、时钟（`18:52`）、Swarm/Subagent 角色透视（`sub:3(research,test)`）、Vim 模式（`NOR`/`INS`/`VIS`）、沙箱、产物计数（`art:2`）、自定义 Agent（`@name`）、排队消息（`Q:1`）、行内静态标签（`text:PROD`）及 **TTL 缓存外部命令挂件**。
 - **🪟 模板化动态终端标签页标题** — 支持 `{icon} {dir} ({ctx}) · {title}` 自定义模板，搭配 Windows Terminal / iTerm2 原生彩色 Emoji 状态标（`🟢` 待命 · `⚡` 运行 · `🔧` 工具 · `⚠️` 确认 · `❌` 报错），同时开 5 个窗口扫一眼任务栏就能定位哪个在等你审批。
 
 ---
 
-## 零依赖实时预览交互配置器
+## 零依赖双语实时 TUI 与可视化自由排版设计器
 
-终端运行 `npm run config`（或 `node src/setup.mjs`），纯 Node.js 原生 raw-mode TUI，**零 React/Ink 依赖、毫秒秒开、自动响应终端窗口缩放**，顶部实时预览状态栏与标签页标题效果（按 `p` 随时切换 4 套预览场景）：
+终端运行 `npm run config`（或 `npx agy-statusline`），纯 Node.js 原生 raw-mode TUI，**零 React/Ink 依赖、毫秒秒开、中英双语即时切换、自动响应终端缩放**：
+
+- **可视化 1～3 行自由排版设计器（TUI 内按 `v`）**：方向键选中任意挂件，按 `[`/`]` 调顺序、按 `←/→`/`Tab` 左右互移、按 `1`/`2`/`3` 跨行挪动到第 1～3 行、按 `a`/`d` 增删——并且**用户自由排出的每一行都自动享受 6 档渐进自适应宽度压缩**！
+- **单挂件 24-bit 独立配色覆盖（TUI 内按 `c`）**：除 7 套全局主题外，可为单个挂件指定语义色或 `#RRGGBB` 十六进制真彩色，支持 `globalBold`、`costScope`、`vcsPathStyle` 等精细选项。
+- **一键环境体检（`npm run doctor` / `agy-statusline doctor`）**：自动排查 Node 版本、`settings.json` 钩子、Windows `cmd /c` 引号陷阱、`usageIndicators` 重复项、`AGY_CLI_AUTO_COMPACT_OVERRIDE`、真彩色支持与实时渲染耗时。
 
 ```text
   agy-statusline · Interactive Configurator  (0-dependency live TUI)
@@ -154,13 +158,17 @@
 git clone https://github.com/<your-username>/agy-statusline.git
 cd agy-statusline
 
-# 打开实时预览交互式配置器
+# 打开双语实时预览交互配置器与自由排版设计器
 npm run config
+# （或使用统一入口：node bin/cli.mjs / npx agy-statusline）
+
+# 运行一键环境与渲染耗时体检
+npm run doctor
 
 # 或用命令行参数一键安装配置
 node src/setup.mjs --preset clean --theme colorblind --mode rate --lang zh
-node src/setup.mjs --preset hud-2line --theme tokyo-night --mode hybrid
-node src/setup.mjs --preset powerline --bar pill --title-template telemetry
+node src/setup.mjs --preset hud-2line --theme tokyo-night --mode hybrid --cost-scope all
+node src/setup.mjs --preset powerline --bar pill --vcs-path parent --title-template telemetry
 
 # 导出 / 导入配置，或一键干净卸载
 node src/setup.mjs --export my-hud.json
