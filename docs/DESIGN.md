@@ -4,7 +4,7 @@
 
 When working intensively with terminal AI coding agents (such as Antigravity CLI or Claude Code), a static remaining-quota percentage (`5h` and `7d`) only tells half the story. What developers actually want to know at a glance is **how fast quota is being burned right now** and **whether the current pace will survive until the next reset**.
 
-This write-up walks through the real-world complexities of agent quota estimation, the overall architecture and mathematical trade-offs behind `agy-statusline`, head-to-head benchmarks against open-source peers on 30 days of real usage logs, and the physical prediction limits that no algorithm can bypass.
+This write-up walks through the real-world complexities of agent quota estimation, the overall architecture and mathematical trade-offs behind `antigravity-statusline`, head-to-head benchmarks against open-source peers on 30 days of real usage logs, and the physical prediction limits that no algorithm can bypass.
 
 ---
 
@@ -19,7 +19,7 @@ AI agent quota consumption is never a smooth constant-rate stream. In real daily
    - Context growth and `/compact` cycles: long conversations naturally climb from `50K → 600K`, compact back to `50K`, and climb again.
    - Prompt cache-expiry cliffs: resuming a `700K`-token conversation after lunch (especially on Claude) triggers a full uncached recompute on the very first turn, burning a large chunk at once before returning to normal cached cost on the next turn.
    - Concurrency and autonomous loops: chatting in one terminal, running three repositories in parallel, launching a 4-worker `/swarm` (where the coordinator itself goes idle while workers burn quota), or leaving a single-agent `/goal` running overnight.
-   - Model and reasoning-effort switches: switching between lightweight models and high-reasoning tiers (`XHigh`) changes per-turn cost by 3–5× instantaneously.
+   - Model switches & mixed-model concurrency: switching between lightweight models and high-reasoning tiers (`XHigh`) changes per-turn cost by 3–5×, and developers often run one window on `Helium` while another runs `Neon` against the same global quota pool.
 3. **Noisy, delayed, asynchronous observations**
    - Quota is settled in discrete steps upon turn completion: zero drop during 2 minutes of deep thinking, then a sudden jump when the response finishes.
    - Multiple open windows share one account quota with independent caches; an idle window waking up can briefly report a stale, higher balance from 30 minutes ago.
@@ -40,9 +40,9 @@ To stay zero-dependency and fast (<100ms cold start), the engine is structured i
 
 Before any rate math runs, incoming observations pass five guards:
 
-- **Shared multi-window heartbeat registry**: Every window writes its active flag, model, running `subagents`, and background `tasks` into a shared local state file (pruning entries older than 3 minutes). This yields global activity and effective worker concurrency across the whole account:
-  $$K_{\text{eff}} = \max\!\Bigl(1,\; \sum_{s \in \text{sessions}} \bigl(\mathbb{1}_{s.\text{active}} + s.\text{subagents}\bigr)\Bigr)$$
-- **Stale-cache rejection**: Within the same reset cycle (unchanged `reset_time`), any reading with a higher remaining fraction than the latest recorded balance is ignored as a stale idle-window snapshot.
+- **Pool-isolated multi-window heartbeat registry**: Every window writes its quota pool (`gemini` vs `3p`), active flag, running `subagents`, and background `tasks` into a shared local state file (pruning entries older than 3 minutes). Concurrency is aggregated strictly within the same quota pool so a `3p` session never inflates `gemini` load:
+  $$K_{\text{eff}}(\text{pool}) = \max\!\Bigl(1,\; \sum_{s \in \text{sessions}(\text{pool})} \bigl(\mathbb{1}_{s.\text{active}} + s.\text{subagents}\bigr)\Bigr)$$
+- **Stale-cache & sub-second spike guards**: Within the same reset cycle (unchanged `reset_time`), any reading with a higher remaining fraction than the latest recorded balance is ignored as a stale idle-window snapshot. Conversely, an unmeasured cold-sync drop (`≥ 3%` in `< 30s` before warm-up) is skipped rather than divided by sub-second `dt`, single-step normalized `5h` burn is physically capped (`400%/h`), and unvalidated `5h` rates are never leaked into `7d` NHPP integration.
 - **Cross-device dark-burn isolation**: Large drops after >30 minutes of local inactivity are excluded from short-term `5h` active rates; for `7d`, burn is spread across spanned hours only when offline gap `≥ 3h` and drop `≥ 3%` (spreading every cross-hour drop blindly would smear a light morning prompt across 12 hours of sleep and artificially depress the 24h rate).
 - **Zero-balance censoring guard**: When remaining quota hits `≤ 0.5%`, zero-burn logging pauses until reset so forced downtime does not masquerade as low demand.
 - **Plan-tier reset & Windows lock resilience**: `plan_tier` changes reset prior scale history; atomic writes use temp-file + short backoff retries on Windows `EPERM`/`EBUSY`.
@@ -87,10 +87,10 @@ $$\Lambda(T) = r_{\text{long}} \cdot T + \text{recency}\cdot(r_{\text{active}} -
    - On large contexts (`≥ 80K`), the **1st** low-hit turn (`< 25%`) is treated as a one-time resume/post-compact fee: balance shrinks immediately, while rate impact is tightly damped so ETA does not plunge falsely.
    - **2+ consecutive** low-hit turns (e.g., slow 10-minute cadence repeatedly busting cache TTL) lift damping so the real cold-cache burn rate is reflected promptly.
    - Any normal turn (`≥ 50%` cache hit) resets the counter.
-3. **`/swarm` concurrency normalization & drift-free model factors**:
+3. **`/swarm` concurrency normalization & per-pool multi-window consistency**:
    - Observed burn is normalized by sublinear effective concurrency $K_{\text{eff}}^{0.65}$ before outlier clipping and scaled back on prediction — so launching a 4-worker `/swarm` warns immediately without being clipped as an outlier, and relaxes the moment workers finish.
    - Whenever any subagent is running globally, single-window cache-miss damping is disabled so a waking coordinator never suppresses real worker burn.
-   - Per-model cost ratios track each model's own decayed `(burn, sec)` and divide against the user's primary model (`1.0`), rather than recursively dividing against an already-normalized baseline (which would self-amplify over time).
+   - Instead of guessing noisy per-window model ratios (which break cross-window consistency when one window runs Helium and another runs Neon against the same global pool), the engine measures the **true empirical aggregate burn per quota pool** (`gemini` vs `3p` isolated in the heartbeat registry), letting the 10-minute fast EWMA track real model mix shifts naturally.
 4. **Autonomous `/goal` continuity detection**: Single-agent `/goal` runs often have zero subagents and zero background tasks. Tracking continuous non-idle execution (`autoStartTs`, reset on `> 60s` idle) detects autonomous stretches once they cross `20 min`, smoothly expanding $\tau_{\text{stay}}$ from human session length (`2.5h`) toward autonomous persistence (`6h`).
 
 ### 2.6 Weekly (`7d`) Calendar Engine: Circadian Curve & Regime Shifts
@@ -103,9 +103,9 @@ $$\Lambda(T) = r_{\text{long}} \cdot T + \text{recency}\cdot(r_{\text{active}} -
 
 ---
 
-## 3. Benchmarks vs. Open-Source Peers (13,805 Real Calls)
+## 3. Benchmarks vs. Open-Source Peers (13,986 Real Calls)
 
-Source-verified algorithms from L1 through L2+ were benchmarked head-to-head against `agy-statusline` (L3) on 30 days of real `agy` transcripts (`2026-11-20` → `2026-12-21`, 13,805 Gemini calls; reproducible via `npm run benchmark`):
+Source-verified algorithms from L1 through L2+ were benchmarked head-to-head against `antigravity-statusline` (L3) on 30 days of real `agy` transcripts (`2026-11-20` → `2026-12-21`, 13,986 model calls; reproducible via `npm run benchmark`):
 
 | Tool / Project | Core Rate / Forecast Algorithm (Source-Verified) | Depth |
 | :--- | :--- | :---: |
@@ -114,18 +114,18 @@ Source-verified algorithms from L1 through L2+ were benchmarked head-to-head aga
 | **`sirmalloc/ccstatusline`** | 30m linear lookback secant (`5h`) + 7d avg (`7d`, hidden `<24h`) | **L1+** |
 | **`Magpie`** (`yetone/magpie`) | 5m-deduped unweighted OLS regression (`quotaEta`) + Pace Delta | **L2** |
 | **`Claude-Code-Usage-Monitor`** (`Maciek-roboblog`) | Rolling 1-hour burn window + historical P90 cap | **L2+** |
-| **`agy-statusline` (Ours)** | **Geometric blend + continuous `5h` integral + concurrency/autonomous/cache FSM + 14d circular profile + 24h changepoint + 48h Hedge** | **L3** |
+| **`antigravity-statusline` (Ours)** | **Geometric blend + continuous `5h` integral + pool-isolated concurrency/autonomous/cache FSM + 14d circular profile + 24h changepoint + 48h Hedge** | **L3** |
 
 ### Calibrated Ultra Capacity (`7d=325M`, `5h=72M`)
 
 | Algorithm (Level) | `5h` MALE ↓ | `5h` MdAPE ↓ | `5h` 2x ↑ | `7d` MALE ↓ | `7d` 2x ↑ | `7d` FPR ↓ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `cc-statusline / ccusage / claude-pace` (L1) | 0.867 | 55.7% | 46.7% | 0.721 | 66.2% | 10.6% |
-| `sirmalloc/ccstatusline` (L1+) | 1.097 | 65.1% | 32.3% | 0.664 | 73.3% | **1.1%** *(hides 1st 24h)* |
-| `Magpie (OLS)` (L2) | 0.848 | 58.6% | 44.7% | **0.441** | **80.7%** | 12.1% |
-| `Usage-Monitor (1h rolling)` (L2+) | 0.959 | 59.5% | 36.7% | 0.783 | 52.4% | 59.5% |
-| `Classic Active EWMA` (L2-) | 1.029 | 60.9% | 32.6% | 0.882 | 40.6% | 82.6% |
-| **`agy-statusline` (Ours, L3)** | **0.585** | **41.7%** | **70.9%** | 0.544 | 76.3% | 7.2% |
+| `cc-statusline / ccusage / claude-pace` (L1) | 0.887 | 56.9% | 45.4% | 0.659 | 66.8% | 13.1% |
+| `sirmalloc/ccstatusline` (L1+) | 1.123 | 65.8% | 31.3% | 0.615 | 71.6% | **6.8%** *(hides 1st 24h)* |
+| `Magpie (OLS)` (L2) | 0.862 | 59.1% | 43.5% | **0.433** | **80.9%** | 14.1% |
+| `Usage-Monitor (1h rolling)` (L2+) | 0.986 | 60.0% | 35.7% | 0.914 | 42.3% | 66.9% |
+| `Classic Active EWMA` (L2-) | 1.059 | 61.9% | 31.7% | 1.062 | 28.9% | 87.9% |
+| **`antigravity-statusline` (Ours, L3)** | **0.612** | **42.6%** | **68.9%** | 0.586 | 72.5% | 17.8% |
 
 ### High-Pressure Tight Capacity (`7d=160M`, `5h=36M` — Frequent Exhaustions)
 
@@ -136,9 +136,9 @@ Source-verified algorithms from L1 through L2+ were benchmarked head-to-head aga
 | `Magpie (OLS)` (L2) | 0.873 | 60.6% | 47.4% | 13.3% | 5.2% | 0.997 | 72.4% |
 | `Usage-Monitor (1h rolling)` (L2+) | 0.887 | 55.8% | 50.5% | 31.6% | 5.0% | 1.004 | 72.3% |
 | `Classic Active EWMA` (L2-) | 0.979 | 56.9% | 43.2% | 31.7% | 8.2% | 1.061 | 72.7% |
-| **`agy-statusline` (Ours, L3)** | **0.656** | **45.8%** | **68.4%** | **35.3%** | **2.7%** | **0.953** | 62.3% |
+| **`antigravity-statusline` (Ours, L3)** | **0.656** | **45.6%** | **68.4%** | **35.3%** | **2.7%** | **0.962** | 62.3% |
 
-**Key takeaway**: On the real-time `5h` quota, `agy-statusline` cuts error by **25–47%** over every peer while achieving the highest warning F1 (`35.3%`) and lowest false-alarm rate (`2.7%`). On `7d`, `Usage-Monitor`'s 1-hour rolling window triggers `59.5%` false alarms; `Magpie`'s OLS excels on smooth mid-week curves (`0.441`) because it anchors to the cycle's first active point, but trails on tight `7d` (`0.997` vs `0.953`) and lags severely on `5h` sprints (`F1 = 13.3%`, with a 1-hour cold-start blind spot).
+**Key takeaway**: On the real-time `5h` quota, `antigravity-statusline` cuts error by **25–46%** over every peer while achieving the highest warning F1 (`35.3%`) and lowest false-alarm rate (`2.7%`). On `7d`, `Usage-Monitor`'s 1-hour rolling window triggers `66.9%` false alarms; `Magpie`'s OLS excels on smooth mid-week curves (`0.433`) because it anchors to the cycle's first active point, but trails on tight `7d` (`0.997` vs `0.962`) and lags severely on `5h` sprints (`F1 = 13.3%`, with a 1-hour cold-start blind spot).
 
 ---
 
@@ -153,7 +153,7 @@ Even with all of these mechanisms, four physical boundaries cannot be eliminated
 
 In our 30-day real replay, predicting a 4–5 day weekly exhaustion time within `±20%` naturally caps around `10–30%`. Minute-accurate countdowns (`~3h25m left`) create false precision.
 
-Accordingly, `agy-statusline` decouples the statistical engine from presentation and lets users pick between three modes:
+Accordingly, `antigravity-statusline` decouples the statistical engine from presentation and lets users pick between three modes:
 
 - **`rate` *(default)***: Clean, noise-filtered objective burn rates (`8.6%/h`, `12%/d`), highlighted yellow/red only when current pace risks exhausting before reset.
 - **`eta`**: Honest coarse values or uncertainty ranges (`~2-4h left`, `~3-5d left`).

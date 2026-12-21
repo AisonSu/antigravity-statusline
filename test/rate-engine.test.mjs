@@ -234,3 +234,52 @@ test('rate-engine: sub-second snapshot jump cannot poison 5h or cause weekly !<1
   assert.ok(res.weekly.etaSec === null || res.weekly.etaSec > 4 * 86400, `Unexpected weekly etaSec=${res.weekly.etaSec}`);
   assert.equal(store['gemini-5h'].fastBurn, 0, 'Initial sub-second jump should not poison fastBurn');
 });
+
+test('rate-engine: mixed-model windows (Helium + Neon) report identical combined rate & isolate 3p pool', () => {
+  const store = {};
+  const t0 = new Date('2026-12-20T14:00:00').getTime();
+  let rem5 = 0.95;
+
+  // Simulate 15 minutes of Window A (Helium) + Window B (Neon) running together on gemini-5h,
+  // plus Window C running a 3p model on 3p-5h.
+  for (let m = 1; m <= 15; m++) {
+    rem5 -= 0.004; // combined 24%/h burn from Helium + Neon together
+    evaluateQuotaRates(
+      store,
+      { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - m * 60 } } },
+      { sessionId: 'win-neon', agentState: 'working', model: { id: 'gemini-4-neon-high' } },
+      t0 + m * 60_000,
+    );
+    evaluateQuotaRates(
+      store,
+      { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - m * 60 } } },
+      { sessionId: 'win-helium', agentState: 'working', model: { id: 'gemini-4-helium-high' } },
+      t0 + m * 60_000 + 2000,
+    );
+    // Unrelated 3p pool window must NOT inflate gemini concurrency
+    evaluateQuotaRates(
+      store,
+      { fiveH: { key: '3p-5h', bucket: { remaining_fraction: 0.9, reset_in_seconds: 5 * 3600 - m * 60 } } },
+      { sessionId: 'win-3p', agentState: 'working', model: { id: 'gpt-5' } },
+      t0 + m * 60_000 + 4000,
+    );
+  }
+
+  const outNeon = evaluateQuotaRates(
+    store,
+    { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 4.7 * 3600 } } },
+    { sessionId: 'win-neon', agentState: 'working', model: { id: 'gemini-4-neon-high' } },
+    t0 + 16 * 60_000,
+  );
+  const outHelium = evaluateQuotaRates(
+    store,
+    { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 4.7 * 3600 } } },
+    { sessionId: 'win-helium', agentState: 'working', model: { id: 'gemini-4-helium-high' } },
+    t0 + 16 * 60_000 + 1000,
+  );
+
+  // Both windows must agree on the exact same combined burn rate (~24%/h) and kEff=2 (ignoring 3p window)
+  assert.ok(Math.abs(outNeon.fiveH.ratePerHourPct - outHelium.fiveH.ratePerHourPct) < 0.5);
+  assert.ok(outNeon.fiveH.ratePerHourPct > 18 && outNeon.fiveH.ratePerHourPct < 30, `Got ${outNeon.fiveH.ratePerHourPct}%/h`);
+  assert.equal(store['gemini-5h'].lastKEff, 2, 'Should count only gemini pool windows (2), excluding 3p window');
+});

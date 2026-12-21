@@ -123,22 +123,27 @@ export function saveRateStore(filePath, store) {
   }
 }
 
+function resolvePoolKey(fiveHKey, weeklyKey, model) {
+  const key = fiveHKey || weeklyKey || '';
+  if (key) return key.replace(/-(?:5h|week(?:ly)?)$/i, '').toLowerCase();
+  const raw = `${model?.id || model?.display_name || ''}`.toLowerCase();
+  return /(claude|gpt|sonnet|opus|haiku|\bo[134]\b)/.test(raw) ? '3p' : 'gemini';
+}
+
 function updateSessionRegistry(store, ctxMeta, nowMs) {
   let dirty = false;
   if (!store._meta || typeof store._meta !== 'object') {
-    store._meta = { planTier: null, sessions: {}, modelStats: {}, kappa: {} };
+    store._meta = { planTier: null, sessions: {}, kappa: {} };
     dirty = true;
   }
   const meta = store._meta;
   if (!meta.sessions || typeof meta.sessions !== 'object') meta.sessions = {};
-  if (!meta.modelStats || typeof meta.modelStats !== 'object') meta.modelStats = {};
   if (!meta.kappa || typeof meta.kappa !== 'object') meta.kappa = {};
 
   if (ctxMeta.planTier && meta.planTier && ctxMeta.planTier !== meta.planTier) {
     for (const key of Object.keys(store)) {
       if (key !== '_meta') delete store[key];
     }
-    meta.modelStats = {};
     meta.kappa = {};
     meta.planTier = ctxMeta.planTier;
     dirty = true;
@@ -148,6 +153,7 @@ function updateSessionRegistry(store, ctxMeta, nowMs) {
   }
 
   const sid = ctxMeta.sessionId || 'default';
+  const pool = ctxMeta.pool || 'gemini';
   const mainActive = Boolean(ctxMeta.agentState && ctxMeta.agentState !== 'idle');
   const subCount = Math.max(0, Math.floor(ctxMeta.runningSubagents || 0));
   const taskCount = Math.max(0, Math.floor(ctxMeta.taskCount || 0));
@@ -157,7 +163,7 @@ function updateSessionRegistry(store, ctxMeta, nowMs) {
     prev.active !== mainActive ||
     prev.subagents !== subCount ||
     prev.tasks !== taskCount ||
-    prev.modelKey !== ctxMeta.modelKey ||
+    prev.pool !== pool ||
     nowMs - prev.ts >= 30_000;
 
   if (sessionChanged) {
@@ -166,7 +172,7 @@ function updateSessionRegistry(store, ctxMeta, nowMs) {
       active: mainActive,
       subagents: subCount,
       tasks: taskCount,
-      modelKey: ctxMeta.modelKey,
+      pool,
     };
     dirty = true;
   }
@@ -182,6 +188,10 @@ function updateSessionRegistry(store, ctxMeta, nowMs) {
       dirty = true;
       continue;
     }
+    // Isolate concurrency aggregation strictly to sessions sharing the same quota pool (`gemini` vs `3p`).
+    const sessionPool = info.pool || 'gemini';
+    if (sessionPool !== pool) continue;
+
     const subs = Math.max(0, info.subagents || 0);
     const tasks = Math.max(0, info.tasks || 0);
     const isAct = Boolean(info.active || subs > 0);
@@ -197,27 +207,6 @@ function updateSessionRegistry(store, ctxMeta, nowMs) {
 
 function concurrencyScale(kEff) {
   return clamp(Math.pow(Math.max(1, kEff), 0.65), 1.0, 5.0);
-}
-
-function recordModelObservation(meta, modelKey, du, dtSec) {
-  if (!modelKey || modelKey === 'default' || !(du > 0) || !(dtSec >= 10) || dtSec > 900) return;
-  const st = meta.modelStats[modelKey] || { burn: 0, sec: 0 };
-  const decay = Math.exp(-dtSec / 7200);
-  st.burn = st.burn * decay + du;
-  st.sec = st.sec * decay + dtSec;
-  meta.modelStats[modelKey] = st;
-}
-
-function getRelativeModelFactor(meta, modelKey) {
-  const entries = Object.entries(meta.modelStats || {}).filter(([, s]) => s && s.sec >= 300 && s.burn >= 0.005);
-  if (entries.length < 2) return 1.0;
-  entries.sort((a, b) => b[1].sec - a[1].sec);
-  const primaryRate = entries[0][1].burn / entries[0][1].sec;
-  const target = meta.modelStats[modelKey];
-  if (!target || target.sec < 300 || target.burn < 0.005 || !(primaryRate > 0)) return 1.0;
-  const rawRatio = (target.burn / target.sec) / primaryRate;
-  const conf = target.sec / (target.sec + 600);
-  return clamp(1 + conf * (rawRatio - 1), 0.35, 3.0);
 }
 
 function detectResetAndStale(entry, curRem, resetAtMs, nowMs) {
@@ -381,7 +370,6 @@ function computeEtaRange(etaSec, sigmaLog, uncertain) {
 function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, sessionInfo, weeklyContext, nowMs) {
   const { meta, anyActive, anyUnattended, totalSubagents, kEff } = sessionInfo;
   const isIdle = !anyActive;
-  const mNow = getRelativeModelFactor(meta, ctxMeta.modelKey);
   const kScaleNow = concurrencyScale(kEff);
   let entry = store[bucketKey];
   let dirty = false;
@@ -495,8 +483,6 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
         }
       } else if (du >= 0.00005 || dtSec >= 30 || (!isIdle && entry.lastState === 'idle') || kEff !== entry.lastKEff) {
         entry.censored = false;
-        const obsModelKey = entry.lastModelKey || ctxMeta.modelKey;
-        const mObs = getRelativeModelFactor(meta, obsModelKey);
         const kObs = Math.max(kEff, entry.lastKEff || 1);
         const kScaleObs = concurrencyScale(kObs);
 
@@ -538,12 +524,9 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
             entry.pendingSec = 0;
             const isInitialSnapshotJump = du >= 0.03 && dtFlush < 30 && entry.totalActiveSec < 60;
             if (dtFlush > 0 && !isInitialSnapshotJump) {
-              if (du >= 0.001 && kObs <= 1) {
-                recordModelObservation(meta, obsModelKey, du, dtFlush);
-              }
-
-              const normScale = mObs * kScaleObs;
-              const rawDuNorm = du / normScale;
+              // Pure pool-level empirical burn normalized only by pool concurrency K_eff^0.65:
+              // guarantees mixed-model windows (e.g. Helium + Neon) measure exact combined burn & stay 100% consistent.
+              const rawDuNorm = du / kScaleObs;
               const duNorm = Math.min(rawDuNorm, MAX_FIVE_H_RATE * Math.max(dtFlush, 10));
               const medRateNorm = entry.medSec >= 300 && entry.medBurn > 0 ? entry.medBurn / entry.medSec : 0;
 
@@ -614,7 +597,7 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
       ? 1.0
       : Math.exp(-(idleSec - 900) / 3600);
 
-  const predScale = mNow * kScaleNow;
+  const predScale = kScaleNow;
   const rFast = entry.fastSec > 0 && entry.fastBurn > 0 ? predScale * (entry.fastBurn / entry.fastSec) : null;
   const rMed = entry.medSec > 0 && entry.medBurn > 0 ? predScale * (entry.medBurn / entry.medSec) : null;
   const rWin = elapsed >= 600 && used >= 0.005 ? used / elapsed : null;
@@ -989,6 +972,7 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
 export function evaluateQuotaRates(store, { fiveH, weekly }, metaInput, nowMs) {
   const ctxMeta = {
     sessionId: metaInput.sessionId || 'default',
+    pool: resolvePoolKey(fiveH?.key, weekly?.key, metaInput.model),
     agentState: metaInput.agentState || 'idle',
     modelKey: normalizeModelKey(metaInput.model),
     planTier: metaInput.planTier || null,
