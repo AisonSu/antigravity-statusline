@@ -224,3 +224,20 @@ test('tui: renders live preview frame cleanly for both main and widgets pages', 
   assert.match(widgetFrame, /Widgets/);
   assert.match(widgetFrame, /\[x\]/);
 });
+
+test('cost-estimator: falls back to local list-price estimate (~$X.XX) when agy omits data.cost', () => {
+  const noCostPayload = {
+    ...samplePayload,
+    cost: undefined,
+    context_window: {
+      total_input_tokens: 189000,
+      context_window_size: 1048576,
+      used_percentage: 24,
+      current_usage: { input_tokens: 100000, cache_read_input_tokens: 200000, output_tokens: 2000 },
+    },
+  };
+  const out = stripAnsi(
+    renderStatusLine(noCostPayload, { ...DEFAULT_CONFIG, language: 'en', widgets: { ...DEFAULT_CONFIG.widgets, cost: true } }, now, makeStore()),
+  );
+  assert.match(out, /~\$\d+\.\d{2}/);
+});

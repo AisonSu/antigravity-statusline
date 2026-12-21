@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyPreset, loadConfig, VALID_LANGUAGES, VALID_QUOTA_MODES } from './config.mjs';
+import { estimateSessionCostUsd } from './cost-estimator.mjs';
 import { resolveCustomWidgets } from './custom-widgets.mjs';
 import { evaluateQuotaRates, loadRateStore, resolveResetTiming, saveRateStore } from './rate-engine.mjs';
 import { B, getTheme, R, renderProgressBar, SEPARATOR_STYLES, VALID_BAR_STYLES, VALID_PRESETS, VALID_SEPARATORS, VALID_THEMES } from './themes.mjs';
@@ -404,11 +405,12 @@ function formatCacheHealth(cacheHitRatio, ctxTokens, theme, lang, compact = fals
 function formatCost(cost, theme, compact = false) {
   if (!cost || typeof cost.total_usd !== 'number' || cost.total_usd < 0.005) return '';
   const c = theme.fg;
+  const prefix = cost.estimated ? '~' : '';
   const total = cost.total_usd >= 10 ? cost.total_usd.toFixed(1) : cost.total_usd.toFixed(2);
   const sub = !compact && typeof cost.subagent_usd === 'number' && cost.subagent_usd >= 0.01
     ? `${c.muted}+${cost.subagent_usd.toFixed(2)}${R}`
     : '';
-  return `${c.cost}$${total}${R}${sub}`;
+  return `${c.cost}${prefix}$${total}${R}${sub}`;
 }
 
 function formatSubagents(subagents, theme, compact = false) {
@@ -585,6 +587,12 @@ export function renderStatusLine(data = {}, cfg = loadConfig(), nowMs = Date.now
       ? resolveCustomWidgets(cfg.customWidgets, nowMs)
       : [];
 
+  let resolvedCost = null;
+  if (enabled.cost !== false) {
+    const hasOfficial = data.cost && typeof data.cost.total_usd === 'number' && data.cost.total_usd >= 0.005;
+    resolvedCost = hasOfficial ? data.cost : estimateSessionCostUsd(data, nowMs);
+  }
+
   const renderWidget = (name, opt) => {
     if (enabled[name] === false) return '';
     switch (name) {
@@ -615,7 +623,7 @@ export function renderStatusLine(data = {}, cfg = loadConfig(), nowMs = Date.now
           .join(dot);
       }
       case 'cost':
-        return formatCost(data.cost, theme, opt.compactBadges);
+        return formatCost(resolvedCost, theme, opt.compactBadges);
       case 'subagents':
         return formatSubagents(data.subagents, theme, opt.compactBadges);
       case 'artifacts':
