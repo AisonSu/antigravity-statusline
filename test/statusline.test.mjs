@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { applyPreset, DEFAULT_CONFIG, TITLE_PRESETS } from '../src/config.mjs';
@@ -437,12 +439,25 @@ test('extensibility: loads JS plugins, fault-isolates broken widgets, custom JSO
     layout: 'custom',
     rows: [{ left: ['state', 'mem', 'broken'], right: ['context', 'branchGuard'] }],
   };
-  const raw = renderStatusLine(samplePayload, cfg, now, makeStore(), widgets);
-  const plain = stripAnsi(raw);
-  assert.match(plain, /RAM \d+%/);
-  assert.match(plain, /MAIN/);
-  assert.match(plain, /\(● /); // custom caps ["(", ")"] from dracula-pill.json
-  assert.match(plain, /▓|░/); // customBar from dracula-pill.json
+  const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-plugin-test-'));
+  try {
+    fs.mkdirSync(path.join(tmpRepo, '.git'), { recursive: true });
+    fs.writeFileSync(path.join(tmpRepo, '.git', 'HEAD'), 'ref: refs/heads/main\n', 'utf8');
+    const raw = renderStatusLine(
+      { ...samplePayload, workspace: { current_dir: tmpRepo } },
+      cfg,
+      now,
+      makeStore(),
+      widgets,
+    );
+    const plain = stripAnsi(raw);
+    assert.match(plain, /RAM \d+%/);
+    assert.match(plain, /MAIN/);
+    assert.match(plain, /\(● /); // custom caps ["(", ")"] from dracula-pill.json
+    assert.match(plain, /▓|░/); // customBar from dracula-pill.json
+  } finally {
+    fs.rmSync(tmpRepo, { recursive: true, force: true });
+  }
 });
 
 test('headless: renderStatusLineJson emits structured telemetry snapshot', () => {
