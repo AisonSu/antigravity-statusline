@@ -39,6 +39,15 @@ export function isEphemeralCachePath(dirPath) {
   );
 }
 
+function readOwnVersion() {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(SRC_DIR, '..', 'package.json'), 'utf8'));
+    return typeof pkg.version === 'string' && pkg.version.trim() ? pkg.version.trim() : '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
+
 function mirrorRuntimeToHome(srcDir, targetDir = INSTALLED_RUNTIME_DIR) {
   const targetSrc = path.join(targetDir, 'src');
   fs.mkdirSync(targetSrc, { recursive: true });
@@ -48,7 +57,16 @@ function mirrorRuntimeToHome(srcDir, targetDir = INSTALLED_RUNTIME_DIR) {
   }
   fs.writeFileSync(
     path.join(targetDir, 'package.json'),
-    `${JSON.stringify({ name: 'antigravity-statusline-runtime', private: true, type: 'module' }, null, 2)}\n`,
+    `${JSON.stringify(
+      {
+        name: 'antigravity-statusline-runtime',
+        version: readOwnVersion(),
+        private: true,
+        type: 'module',
+      },
+      null,
+      2,
+    )}\n`,
     'utf8',
   );
   return targetSrc;
@@ -83,6 +101,7 @@ Options:
   --title-template <tpl>     Template or preset (${Object.keys(TITLE_PRESETS).join(' | ')})
   --no-title                 Do not configure dynamic terminal title
   --install-copy             Copy runtime into ~/.gemini/antigravity-cli/antigravity-statusline (auto for npx)
+  --sync-runtime             Refresh mirrored runtime files only (preserves statusline.config.json & settings.json)
   --config-only              Only save statusline.config.json without touching settings.json
   --export <file>            Export current config to JSON file
   --import <file>            Import config from JSON file
@@ -150,6 +169,12 @@ async function main() {
         ? `已保存配置并写入 ${SETTINGS_FILE}（按 q 退出）`
         : `Saved config & updated ${SETTINGS_FILE} — run /statusline enable if needed.`;
     });
+    return;
+  }
+
+  if (args.includes('--sync-runtime')) {
+    const targetSrc = mirrorRuntimeToHome(SRC_DIR);
+    console.log(`Synced runtime v${readOwnVersion()} -> ${path.dirname(targetSrc)} (config & settings untouched)`);
     return;
   }
 

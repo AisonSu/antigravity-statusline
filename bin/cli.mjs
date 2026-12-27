@@ -22,6 +22,8 @@ if (cmd === 'doctor') {
   process.exit(printDoctorReport());
 } else if (cmd === 'config' || cmd === 'setup') {
   forwardScript('src/setup.mjs', args.slice(1));
+} else if (cmd === 'update') {
+  forwardScript('src/update.mjs', args.slice(1));
 } else if (cmd === 'preview') {
   forwardScript('src/preview.mjs', args.length > 1 ? args.slice(1) : ['--all']);
 } else if (cmd === 'benchmark') {
@@ -37,6 +39,7 @@ Usage:
   antigravity-statusline                  Open interactive live-preview TUI (or render when stdin is piped)
   antigravity-statusline render [--json]  Render ANSI status line or headless JSON telemetry from stdin
   antigravity-statusline config [flags]   Open TUI or apply CLI setup flags (--preset, --theme, --mode, ...)
+  antigravity-statusline update [flags]   Check or update installed runtime without overwriting user config
   antigravity-statusline doctor           Run environment, settings.json, and render latency diagnostics
   antigravity-statusline preview [flags]  Preview presets, themes, bars, and TUI frames
   antigravity-statusline benchmark        Run 30-day head-to-head quota rate benchmarks (--synthetic supported)

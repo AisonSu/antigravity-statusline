@@ -8,7 +8,7 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20请求%20(CI%20强校验)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-27%2F27%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Tests](https://img.shields.io/badge/tests-29%2F29%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
 [![Package Size](https://img.shields.io/badge/gzip-70%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
@@ -210,6 +210,7 @@ agy-payload | npx antigravity-statusline render --json
 | 命令 | 说明 |
 | :--- | :--- |
 | `npx antigravity-statusline` | 打开双语实时 TUI 并自动镜像固化安装 |
+| `npx antigravity-statusline update [--check]` | 按需检查或更新镜像运行时 / 本地仓库（保留用户配置） |
 | `npx antigravity-statusline doctor` | 一键体检 Node、`settings.json`、Windows `cmd /c` 引号、压缩上限与单帧耗时 |
 | `npx antigravity-statusline config --preset hud-2line --theme tokyo-night --mode hybrid` | 命令行非交互一键安装配置 |
 | `npx antigravity-statusline config --export hud.json` / `--import hud.json` | 导出 / 导入整套状态栏配置包 |
@@ -244,7 +245,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 打开双语 TUI 与自由排版设计器
 npm run doctor     # 一键环境与渲染耗时体检
-npm test           # 27 项单元测试与零网络隐私审计
+npm test           # 29 项单元测试与零网络隐私审计
 npm run benchmark  # 复现 30 天配额回测对比（支持 --synthetic）
 ```
 

@@ -8,7 +8,7 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-27%2F27%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Tests](https://img.shields.io/badge/tests-29%2F29%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
 [![Package Size](https://img.shields.io/badge/gzip-70%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
@@ -210,6 +210,7 @@ Requires **Node.js ≥ 18** (`0` runtime dependencies).
 | Command | Action |
 | :--- | :--- |
 | `npx antigravity-statusline` | Launch interactive bilingual TUI & install permanently |
+| `npx antigravity-statusline update [--check]` | Check or update mirrored runtime / git clone without touching user config |
 | `npx antigravity-statusline doctor` | Diagnose Node, `settings.json`, Windows `cmd /c` quoting, compaction ceiling & render latency |
 | `npx antigravity-statusline config --preset hud-2line --theme tokyo-night --mode hybrid` | Non-interactive setup via CLI flags |
 | `npx antigravity-statusline config --export hud.json` / `--import hud.json` | Share or restore your complete HUD configuration |
@@ -244,7 +245,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # interactive bilingual TUI & layout designer
 npm run doctor     # environment & render latency diagnostics
-npm test           # 27 unit & zero-network privacy audit tests
+npm test           # 29 unit & zero-network privacy audit tests
 npm run benchmark  # reproduce 30-day quota benchmarks (--synthetic supported)
 ```
 
