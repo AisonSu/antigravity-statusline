@@ -38,8 +38,9 @@ function loadLocalGeminiEvents() {
       if (fs.existsSync(p)) files.push({ dir, p });
     }
   }
-  const events = [];
+  const byFirstTs = new Map();
   for (const { dir, p } of files) {
+    const fileEvents = [];
     const txt = fs.readFileSync(p, 'utf8');
     for (const line of txt.split('\n')) {
       if (!line.includes('PLANNER_RESPONSE') || !line.includes('input_tokens')) continue;
@@ -56,7 +57,7 @@ function loadLocalGeminiEvents() {
         const cost = (inTok + cacheTok * 0.1 + outTok * 4) * effortMult;
         if (cost <= 0) continue;
         const ctxTokens = inTok + cacheTok;
-        events.push({
+        fileEvents.push({
           ts,
           sessionId: dir,
           model,
@@ -68,7 +69,13 @@ function loadLocalGeminiEvents() {
         // Ignore malformed transcript lines.
       }
     }
+    if (!fileEvents.length) continue;
+    // Deduplicate conversations mirrored across Desktop and CLI (same first-call second, different UUID).
+    const fp = Math.round(fileEvents[0].ts / 1000);
+    const prev = byFirstTs.get(fp);
+    if (!prev || fileEvents.length > prev.length) byFirstTs.set(fp, fileEvents);
   }
+  const events = [...byFirstTs.values()].flat();
   events.sort((a, b) => a.ts - b.ts);
   return events;
 }

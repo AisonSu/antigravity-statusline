@@ -152,21 +152,20 @@ const UI_TEXT = {
 export function createPreviewScenes(now = Date.now()) {
   const curHour = Math.floor(now / 3600_000);
   const makeStore = (rate5, rateDay, rem5, remW) => ({
-    _meta: { planTier: 'Ultra', sessions: {}, modelStats: {}, kappa: { gemini: 4.5 } },
+    _meta: { planTier: 'Ultra', sessions: {}, kappa: { gemini: 4.5 } },
     'gemini-5h': {
-      v: 6, lastTs: now - 10_000, lastActiveTs: now - 10_000, sessionStartTs: now - 25 * 60_000,
+      v: 7, lastTs: now - 10_000, lastActiveTs: now - 10_000, sessionStartTs: now - 25 * 60_000,
       autoStartTs: now - 10 * 60_000, avgSessionSec: 2.5 * 3600, lastKEff: 1, consecutiveCacheMisses: 0,
-      lastRem: rem5, lastResetAtMs: now + 3 * 3600_000, lastState: 'active', lastModelKey: 'neon-high',
+      lastRem: rem5, lastResetAtMs: now + 3 * 3600_000, pendingUp: null, lastState: 'active',
       fastBurn: (rate5 / 100) * (10 / 60), fastSec: 600, medBurn: (rate5 / 100) * (45 / 60), medSec: 2700,
-      pendingSec: 0, totalActiveSec: 3600, totalBurn: 0.15, histRate: null, hedgeW: [0.25, 0.45, 0.3],
-      evalTs: now - 60_000, evalRem: rem5, evalPreds: null, lastDeltaBurn: 0, censored: false,
+      pendingSec: 0, totalActiveSec: 3600, totalBurn: 0.15, hedgeW: [0.25, 0.45, 0.3],
+      evalTs: now - 60_000, evalRem: rem5, evalPreds: null, censored: false,
     },
     'gemini-weekly': {
-      v: 6, lastTs: now - 10_000, firstTrackedMs: now - 96 * 3600_000, lastRem: remW,
-      lastResetAtMs: now + 3 * 86400_000,
+      v: 7, lastTs: now - 10_000, firstTrackedMs: now - 96 * 3600_000, lastRem: remW,
+      lastResetAtMs: now + 3 * 86400_000, pendingUp: null,
       hourly: [[curHour - 72, rateDay / 100], [curHour - 48, rateDay / 100], [curHour - 24, rateDay / 100], [curHour - 4, rateDay / 100]],
-      histRate: rateDay / 100 / 86400, hedgeW: [0.25, 0.45, 0.3], cusumPos: 0, cusumNeg: 0, regimeBoostUntil: 0,
-      evalQueue: [], evalHour: curHour, evalRem: remW, censored: false,
+      priorRate: rateDay / 100 / 24, cycBurn: rateDay / 100 * 3, cycPhi: 72, lastPhiH: curHour, hasBurned: true, censored: false,
     },
   });
 

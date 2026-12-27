@@ -188,24 +188,22 @@ test('rate-engine: single-agent /goal overnight run expands horizon without suba
   assert.equal(store['gemini-5h'].autoStartTs, night0 + 3 * 60_000, 'Should track continuous autonomous run start');
 });
 
-test('rate-engine: sub-second snapshot jump cannot poison 5h or cause weekly !<1m alarm', () => {
+test('rate-engine: sub-second snapshot jump cannot poison 5h or weekly hourly ledger', () => {
   const t0 = new Date('2026-12-20T20:00:00').getTime();
   const store = {
     'gemini-weekly': {
-      v: 6,
+      v: 7,
       lastTs: t0 - 60_000,
       firstTrackedMs: t0 - 2 * DAY_MS,
       lastRem: 0.89,
       lastResetAtMs: t0 + 6 * DAY_MS,
+      pendingUp: null,
       hourly: [[Math.floor(t0 / HOUR_MS) - 24, 0.11]],
-      histRate: 0.11 / (DAY_MS / 1000),
-      hedgeW: [0.25, 0.45, 0.3],
-      cusumPos: 0,
-      cusumNeg: 0,
-      regimeBoostUntil: 0,
-      evalQueue: [],
-      evalHour: Math.floor(t0 / HOUR_MS),
-      evalRem: 0.89,
+      priorRate: 0.11 / 24,
+      cycBurn: 0.11,
+      cycPhi: 24,
+      lastPhiH: Math.floor(t0 / HOUR_MS),
+      hasBurned: true,
       censored: false,
     },
   };
@@ -233,6 +231,22 @@ test('rate-engine: sub-second snapshot jump cannot poison 5h or cause weekly !<1
   // Weekly ETA must stay multi-day (> 4d), NEVER collapse to <1m
   assert.ok(res.weekly.etaSec === null || res.weekly.etaSec > 4 * 86400, `Unexpected weekly etaSec=${res.weekly.etaSec}`);
   assert.equal(store['gemini-5h'].fastBurn, 0, 'Initial sub-second jump should not poison fastBurn');
+
+  // Fresh weekly cold-start sub-second jump must not enter weekly hourly ledger
+  const coldStore = {};
+  evaluateQuotaRates(
+    coldStore,
+    { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.996, reset_in_seconds: 6 * 86400 } } },
+    { sessionId: 's2', agentState: 'working' },
+    t0,
+  );
+  evaluateQuotaRates(
+    coldStore,
+    { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.75, reset_in_seconds: 6 * 86400 } } },
+    { sessionId: 's2', agentState: 'working' },
+    t0 + 500,
+  );
+  assert.equal(coldStore['gemini-weekly'].hourly.length, 0, 'Weekly cold-start jump must not poison hourly ledger');
 });
 
 test('rate-engine: mixed-model windows (Helium + Neon) report identical combined rate & isolate 3p pool', () => {
@@ -284,14 +298,13 @@ test('rate-engine: mixed-model windows (Helium + Neon) report identical combined
   assert.equal(store['gemini-5h'].lastKEff, 2, 'Should count only gemini pool windows (2), excluding 3p window');
 });
 
-test('rate-engine: weekly Circadian-Time Regression (Phi-Reg) eliminates midnight-reset dead-time bias', () => {
+test('rate-engine: weekly reset-invariant CGP-FRP eliminates midnight-reset & holiday-reset cliffs', () => {
   const store = {};
-  // Weekly cycle reset at 02:00 AM, user sleeps 10 hours until 12:00 PM, then burns ~12%/day steadily for 3 days.
+  // Weekly cycle reset at 02:00 AM, user sleeps 10 hours until 12:00 PM, then burns ~12%/day steadily for 36h.
   const resetMs = new Date('2026-12-01T02:00:00').getTime();
   const firstActiveMs = resetMs + 10 * HOUR_MS;
   let rem = 1.0;
 
-  // Simulate 36 hours of steady 0.5%/hr burn (12%/day) starting 10h after reset
   let lastRes = null;
   for (let h = 0; h <= 36; h++) {
     const t = firstActiveMs + h * HOUR_MS;
@@ -304,11 +317,209 @@ test('rate-engine: weekly Circadian-Time Regression (Phi-Reg) eliminates midnigh
       t,
     );
   }
-
-  // True burn rate is 12%/day; naive used/elapsed would be 18% / (46h/24h) = 9.4%/day (biased down by 10h sleep).
-  // Phi-Reg should track close to true 12%/day (> 10.8%/day, < 13.5%/day).
   assert.ok(
     lastRes.weekly.ratePerDayPct > 10.8 && lastRes.weekly.ratePerDayPct < 13.5,
-    `Expected Phi-Reg ~12%/d, got ${lastRes.weekly.ratePerDayPct}%/d`,
+    `Expected ~12%/d, got ${lastRes.weekly.ratePerDayPct}%/d`,
   );
+
+  // Surprise mid-week Christmas reset (rem jumps to 1.0, reset_in_seconds shifts to full 7d)
+  const resetTime = firstActiveMs + 36 * HOUR_MS + 1000;
+  const afterReset = evaluateQuotaRates(
+    store,
+    { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 1.0, reset_in_seconds: 7 * 86400 } } },
+    { sessionId: 'w1', agentState: 'working', model: { id: 'gemini-4-neon-high' } },
+    resetTime,
+  );
+  const ratio = afterReset.weekly.ratePerDayPct / lastRes.weekly.ratePerDayPct;
+  assert.ok(Math.abs(ratio - 1.0) < 0.01, `Expected ~1.00x continuity at reset, got ${ratio.toFixed(4)}x`);
+
+  // Burn 1%, sleep 12h (hour-by-hour clock ticks), then resume at 2%/h -> must stay >= 13%/d (no 1.5%/d cliff!)
+  const s2 = {};
+  const t0 = new Date('2026-12-22T09:00:00').getTime();
+  let rm = 1.0;
+  for (let h = 0; h <= 72; h++) {
+    if (h > 0 && h % 24 < 12) rm -= 0.02083;
+    evaluateQuotaRates(
+      s2,
+      { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: Math.max(0.01, rm), reset_in_seconds: (7 * DAY_MS - h * HOUR_MS) / 1000 } } },
+      { sessionId: 'x', agentState: 'working' },
+      t0 + h * HOUR_MS,
+    );
+  }
+  const tR = t0 + 73 * HOUR_MS;
+  evaluateQuotaRates(
+    s2,
+    { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.99, reset_in_seconds: 7 * 86400 } } },
+    { sessionId: 'x', agentState: 'working' },
+    tR,
+  );
+  let afterSleep = null;
+  for (let h = 1; h <= 13; h++) {
+    const r = h === 13 ? 0.97 : 0.99;
+    afterSleep = evaluateQuotaRates(
+      s2,
+      { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: r, reset_in_seconds: 7 * 86400 - h * 3600 } } },
+      { sessionId: 'x', agentState: 'working' },
+      tR + h * HOUR_MS,
+    );
+  }
+  assert.ok(afterSleep.weekly.ratePerDayPct >= 13, `Expected post-sleep >= 13%/d, got ${afterSleep.weekly.ratePerDayPct}%/d`);
+});
+
+test('rate-engine: mid-5h reset before 20m keeps live intensity with zero plunge', () => {
+  const store = {};
+  const t0 = new Date('2026-12-25T10:00:00').getTime();
+  let rem5 = 1.0;
+  // Burn 36%/h for only 10 minutes (below old 20m histRate gate)
+  for (let m = 2; m <= 10; m += 2) {
+    rem5 -= 0.012;
+    evaluateQuotaRates(
+      store,
+      { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - m * 60 } } },
+      { sessionId: 's1', agentState: 'working' },
+      t0 + m * 60_000,
+    );
+  }
+  const before = evaluateQuotaRates(
+    store,
+    { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_in_seconds: 5 * 3600 - 10 * 60 } } },
+    { sessionId: 's1', agentState: 'working' },
+    t0 + 10 * 60_000 + 1000,
+  );
+  assert.ok(before.fiveH.ratePerHourPct > 25, `Expected live rate >25%/h, got ${before.fiveH.ratePerHourPct}`);
+
+  // Surprise mid-5h reset to 1.00 / 5h
+  const after = evaluateQuotaRates(
+    store,
+    { fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: 1.0, reset_in_seconds: 5 * 3600 } } },
+    { sessionId: 's1', agentState: 'working' },
+    t0 + 10 * 60_000 + 20_000,
+  );
+  assert.ok(after.fiveH.ratePerHourPct > 25, `Mid-5h reset must preserve live rate, got ${after.fiveH.ratePerHourPct}`);
+  assert.ok(after.fiveH.etaSec > before.fiveH.etaSec, 'Higher stock after reset should lengthen ETA while keeping rate intact');
+});
+
+test('rate-engine: hysteresis confirms silent partial refill & rapid <60s full reset without deadlock', () => {
+  const store = {};
+  const t0 = new Date('2026-12-25T10:00:00').getTime();
+  const sameReset = new Date(t0 + 5 * DAY_MS).toISOString();
+  evaluateQuotaRates(
+    store,
+    { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.47, reset_time: sameReset } } },
+    { sessionId: 'a', agentState: 'working' },
+    t0,
+  );
+  // 1st upward reading (0.95) after 10s -> held in pendingUp (guards against 1-poll stale snapshot)
+  evaluateQuotaRates(
+    store,
+    { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.95, reset_time: sameReset } } },
+    { sessionId: 'a', agentState: 'working' },
+    t0 + 10_000,
+  );
+  assert.equal(store['gemini-weekly'].lastRem, 0.47);
+  assert.ok(store['gemini-weekly'].pendingUp);
+
+  // Persistent 2nd upward reading (0.95) 35s later -> confirmed silent refill!
+  evaluateQuotaRates(
+    store,
+    { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.95, reset_time: sameReset } } },
+    { sessionId: 'a', agentState: 'working' },
+    t0 + 45_000,
+  );
+  assert.equal(store['gemini-weekly'].lastRem, 0.95);
+  assert.equal(store['gemini-weekly'].pendingUp, null);
+
+  // Drop to 0.54, then rapid full reset (1.00) 20s later with same reset_time -> confirmed immediately!
+  evaluateQuotaRates(
+    store,
+    { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.54, reset_time: sameReset } } },
+    { sessionId: 'a', agentState: 'working' },
+    t0 + 100_000,
+  );
+  evaluateQuotaRates(
+    store,
+    { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 1.0, reset_time: sameReset } } },
+    { sessionId: 'a', agentState: 'working' },
+    t0 + 120_000,
+  );
+  assert.equal(store['gemini-weekly'].lastRem, 1.0);
+});
+
+test('rate-engine: one-shot v6 -> v7 migration preserves clean history & purges poisoned spikes/dead keys', () => {
+  const nowMs = new Date('2026-12-27T02:35:00Z').getTime();
+  const curH = Math.floor(nowMs / HOUR_MS);
+  const store = {
+    _meta: { planTier: 'Google AI Ultra', sessions: {}, kappa: { gemini: 3.4 }, modelStats: { dead: true } },
+    'gemini-5h': {
+      v: 6,
+      lastTs: nowMs - 10_000,
+      lastActiveTs: nowMs - 10_000,
+      sessionStartTs: nowMs - 1800_000,
+      autoStartTs: null,
+      avgSessionSec: 6000,
+      lastKEff: 1,
+      consecutiveCacheMisses: 0,
+      lastRem: 0.88,
+      lastResetAtMs: nowMs + 3 * HOUR_MS,
+      lastState: 'active',
+      lastModelKey: 'helium-xhigh',
+      fastBurn: 0.01,
+      fastSec: 600,
+      medBurn: 0.03,
+      medSec: 1800,
+      pendingSec: 0,
+      totalActiveSec: 3600,
+      totalBurn: 0.12,
+      histRate: 0.00005,
+      hedgeW: [0.25, 0.35, 0.4],
+      evalTs: nowMs - 60_000,
+      evalRem: 0.88,
+      evalPreds: null,
+      lastDeltaBurn: 0,
+      censored: false,
+    },
+    'gemini-weekly': {
+      v: 6,
+      lastTs: nowMs - 10_000,
+      firstTrackedMs: nowMs - 6 * DAY_MS,
+      lastRem: 0.999,
+      lastResetAtMs: nowMs + 6.9 * DAY_MS,
+      hourly: [
+        [curH - 144, 0.2785], // poisoned cold-start spike -> must be dropped
+        [curH - 48, 0.02],
+        [curH - 24, 0.015],
+        [curH - 1, 0.01],
+      ],
+      histRate: 0.00000278, // ~24%/d
+      cusumPos: 0.7,
+      cusumNeg: 0,
+      regimeBoostUntil: 0,
+      evalQueue: [],
+      evalHour: curH,
+      evalRem: 0.999,
+      cycleFirstHour: null,
+      censored: false,
+    },
+  };
+
+  const out = evaluateQuotaRates(
+    store,
+    {
+      fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: 0.88, reset_in_seconds: 3 * 3600 } },
+      weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.999, reset_in_seconds: 6.9 * 86400 } },
+    },
+    { sessionId: 's1', agentState: 'working', planTier: 'Google AI Ultra' },
+    nowMs,
+  );
+
+  assert.equal('modelStats' in store._meta, false);
+  assert.equal(store['gemini-5h'].v, 7);
+  assert.equal('histRate' in store['gemini-5h'], false);
+  assert.equal('lastDeltaBurn' in store['gemini-5h'], false);
+  assert.equal(store['gemini-weekly'].v, 7);
+  assert.equal('cycleFirstHour' in store['gemini-weekly'], false);
+  assert.equal('evalQueue' in store['gemini-weekly'], false);
+  assert.equal(store['gemini-weekly'].hourly.length, 3, 'Poisoned 0.2785 spike should be dropped while keeping 3 clean buckets');
+  assert.ok(out.fiveH.ratePerHourPct > 3, `Expected preserved 5h rate, got ${out.fiveH.ratePerHourPct}`);
+  assert.ok(out.weekly.ratePerDayPct > 18 && out.weekly.ratePerDayPct < 30, `Expected preserved ~24%/d weekly prior, got ${out.weekly.ratePerDayPct}`);
 });
