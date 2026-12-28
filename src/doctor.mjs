@@ -4,6 +4,7 @@ import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_AGY_DIR, DEFAULT_CONFIG_FILE, loadConfig } from './config.mjs';
+import { ENGINE_ID, readFacts, resolveLogPaths } from './fact-log.mjs';
 import { renderStatusLine, stripAnsi } from './statusline.mjs';
 import { B, R } from './themes.mjs';
 import { createPreviewScenes } from './tui.mjs';
@@ -32,7 +33,7 @@ export function runDoctorChecks() {
   if (cfgExists) {
     ok(
       'Config',
-      `${DEFAULT_CONFIG_FILE} (preset=${cfg.preset}, theme=${cfg.theme}, layout=${cfg.layout}, rows=${cfg.rows.length}, widgets=${enabledCount})`,
+      `${DEFAULT_CONFIG_FILE} (preset=${cfg.preset}, theme=${cfg.theme}, layout=${cfg.layout}, lang=${cfg.language}, rows=${cfg.rows.length}, widgets=${enabledCount})`,
     );
   } else {
     warn('Config', `Using built-in defaults (run \`npm run config\` to save ${DEFAULT_CONFIG_FILE})`);
@@ -86,7 +87,32 @@ export function runDoctorChecks() {
     warn('Terminal color', `COLORTERM unset; if colors look flat, try --theme ansi`);
   }
 
-  // 5. Live render benchmark
+  // 5. Quota Fact Log & Disposable View health
+  const { logFile, viewFile } = resolveLogPaths(cfg.rateStateFile);
+  if (fs.existsSync(logFile)) {
+    const sizeKb = (fs.statSync(logFile).size / 1024).toFixed(1);
+    const facts = readFacts(logFile, 0);
+    let viewTag = 'missing';
+    let viewHealthy = false;
+    if (fs.existsSync(viewFile)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(viewFile, 'utf8'));
+        viewTag = parsed?.engineId || 'unknown';
+        viewHealthy = viewTag === ENGINE_ID;
+      } catch {
+        viewTag = 'corrupt';
+      }
+    }
+    if (viewHealthy) {
+      ok('Quota fact log', `${facts.length} facts (${sizeKb} KiB), view engine=${viewTag}`);
+    } else {
+      warn('Quota fact log', `${facts.length} facts (${sizeKb} KiB), view=${viewTag} (expected ${ENGINE_ID}) — run \`npx antigravity-statusline replay\``);
+    }
+  } else {
+    warn('Quota fact log', `Not initialized yet (${logFile}) — created on first live agy render`);
+  }
+
+  // 6. Live render benchmark
   const scene = createPreviewScenes()[0];
   const t0 = performance.now();
   const rendered = renderStatusLine({ ...scene.payload, terminal_width: 120 }, cfg, Date.now(), structuredClone(scene.store));

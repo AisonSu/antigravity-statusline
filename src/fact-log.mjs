@@ -15,7 +15,25 @@ export const ENGINE_ID = 'v8-cgp-frp-1';
 const LOG_MAX_AGE_MS = 14 * 86400_000;
 const LOG_COMPACT_BYTES = 256 * 1024;
 const HEARTBEAT_MS = 120_000;
+const MAX_LAST_FACTS = 24;
 const LAST_SID_CACHE = new Map();
+
+function pruneLastFacts(map) {
+  if (!map || typeof map !== 'object') return {};
+  const entries = Object.entries(map).filter(([, f]) => Array.isArray(f) && f.length >= 11 && typeof f[0] === 'number');
+  if (entries.length <= MAX_LAST_FACTS) return Object.fromEntries(entries);
+  entries.sort((a, b) => b[1][0] - a[1][0]);
+  return Object.fromEntries(entries.slice(0, MAX_LAST_FACTS));
+}
+
+function extractLastFacts(facts) {
+  const map = {};
+  for (const f of facts) {
+    const sid = String(f[1] || 'default');
+    if (!map[sid] || f[0] >= map[sid][0]) map[sid] = f;
+  }
+  return pruneLastFacts(map);
+}
 
 export function resolveLogPaths(rateStateFile) {
   const dir = path.dirname(rateStateFile);
@@ -183,7 +201,8 @@ export function replayLogToView(rateStateFile, nowMs = Date.now(), engineId = EN
   const facts = readFacts(logFile, nowMs - LOG_MAX_AGE_MS);
   const store = {};
   for (const f of facts) replayFactIntoStore(store, f);
-  saveView(viewFile, store, logFile, engineId);
+  const lastFacts = extractLastFacts(facts);
+  saveView(viewFile, store, logFile, engineId, lastFacts);
   return {
     store,
     factCount: facts.length,
@@ -194,11 +213,14 @@ export function replayLogToView(rateStateFile, nowMs = Date.now(), engineId = EN
   };
 }
 
-export function loadView(viewFile, engineId = ENGINE_ID) {
+export function loadViewEnvelope(viewFile, engineId = ENGINE_ID) {
   try {
     const parsed = JSON.parse(fs.readFileSync(viewFile, 'utf8'));
     if (parsed && parsed.engineId === engineId && parsed.store && typeof parsed.store === 'object') {
-      return sanitizeRateStore(parsed.store);
+      return {
+        store: sanitizeRateStore(parsed.store),
+        lastFacts: pruneLastFacts(parsed.lastFacts),
+      };
     }
     return null;
   } catch {
@@ -206,7 +228,11 @@ export function loadView(viewFile, engineId = ENGINE_ID) {
   }
 }
 
-export function saveView(viewFile, store, logFile = null, engineId = ENGINE_ID) {
+export function loadView(viewFile, engineId = ENGINE_ID) {
+  return loadViewEnvelope(viewFile, engineId)?.store || null;
+}
+
+export function saveView(viewFile, store, logFile = null, engineId = ENGINE_ID, lastFacts = null) {
   let logSize = 0;
   if (logFile) {
     try {
@@ -215,7 +241,13 @@ export function saveView(viewFile, store, logFile = null, engineId = ENGINE_ID) 
       logSize = 0;
     }
   }
-  const payload = JSON.stringify({ engineId, logSize, updatedAt: Date.now(), store });
+  const payload = JSON.stringify({
+    engineId,
+    logSize,
+    updatedAt: Date.now(),
+    lastFacts: pruneLastFacts(lastFacts),
+    store,
+  });
   const tmp = `${viewFile}.${process.pid}.tmp`;
   try {
     fs.mkdirSync(path.dirname(viewFile), { recursive: true });
@@ -253,15 +285,20 @@ export function evaluateWithFactLog(rateStateFile, { fiveH, weekly }, metaInput,
     cacheHitRatio: metaInput.cacheHitRatio,
   });
 
-  // Always record raw facts append-only (lock-free, O_APPEND) so zero real observations are lost.
-  const appended = appendFact(logFile, fact);
-
+  // Record raw facts and compact atomically inside the existing view lock so rename-based compaction
+  // can never drop a concurrent append, AND throttle using persisted `lastFacts` so short-lived 300ms
+  // Node processes obey the 120s heartbeat instead of rewriting every frame.
   let rateRes = null;
   const locked = withRateStoreLock(viewFile, () => {
-    let store = loadView(viewFile, engineId);
+    const env = loadViewEnvelope(viewFile, engineId);
+    let store = env?.store || null;
+    let lastFacts = env?.lastFacts || {};
     let replayed = false;
+    let needsSave = false;
+
     if (!store) {
       const facts = readFacts(logFile, nowMs - LOG_MAX_AGE_MS);
+      if (facts.length > 0) lastFacts = extractLastFacts(facts);
       if (facts.length > 1) {
         store = {};
         for (const f of facts) replayFactIntoStore(store, f);
@@ -270,19 +307,39 @@ export function evaluateWithFactLog(rateStateFile, { fiveH, weekly }, metaInput,
         // One-time bootstrap from legacy mutable `quota-rate.json` when no log history exists yet.
         store = loadRateStore(legacyRateFile);
       }
+      needsSave = true;
     }
+
+    const sid = fact[1];
+    let appended = false;
+    // Upgrade guard: if an existing view predates `lastFacts`, seed from the log tail once before throttling.
+    if (!lastFacts[sid] && env && fs.existsSync(logFile)) {
+      const tailFacts = readFacts(logFile, nowMs - LOG_MAX_AGE_MS);
+      if (tailFacts.length > 0) {
+        lastFacts = { ...extractLastFacts(tailFacts), ...lastFacts };
+        needsSave = true;
+      }
+    }
+    if (shouldAppendFact(lastFacts[sid], fact)) {
+      appended = appendFact(logFile, fact, true);
+      if (appended) {
+        lastFacts = pruneLastFacts({ ...lastFacts, [sid]: fact });
+        needsSave = true;
+      }
+    }
+
     rateRes = replayed
       ? evaluateQuotaRates(structuredClone(store), { fiveH, weekly }, metaInput, nowMs)
       : evaluateQuotaRates(store, { fiveH, weekly }, metaInput, nowMs);
-    if (replayed) {
-      saveView(viewFile, store, logFile, engineId);
-    } else if (rateRes.dirty) {
-      saveView(viewFile, store, logFile, engineId);
+
+    if (needsSave || rateRes.dirty) {
+      saveView(viewFile, store, logFile, engineId, lastFacts);
     }
     if (appended) compactFactLog(logFile, nowMs);
   });
 
   if (!locked) {
+    appendFact(logFile, fact);
     const fallbackStore = loadView(viewFile, engineId) || loadRateStore(legacyRateFile);
     rateRes = evaluateQuotaRates(fallbackStore, { fiveH, weekly }, metaInput, nowMs);
   }

@@ -249,9 +249,10 @@ async function main() {
       }
       cfg.quotaMode = m;
     } else if (a === '--lang' && args[i + 1]) {
-      const l = normalizeLanguage(args[++i]);
+      const rawLang = args[++i];
+      const l = normalizeLanguage(rawLang);
       if (!l || !VALID_LANGUAGES.includes(l)) {
-        console.error(`Invalid --lang. Valid: ${VALID_LANGUAGES.join(', ')}`);
+        console.error(`Invalid --lang "${rawLang}". Valid: ${VALID_LANGUAGES.join(', ')}`);
         process.exit(1);
       }
       cfg.language = l;

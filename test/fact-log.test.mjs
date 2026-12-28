@@ -320,3 +320,39 @@ test('replayLogToView keeps gemini and 3p quota pools strictly isolated', () => 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('evaluateWithFactLog throttles across fresh cold-start processes via persisted lastFacts', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const dir = makeTmpDir();
+  try {
+    const rateFile = path.join(dir, 'quota-rate.json');
+    const { logFile } = resolveLogPaths(rateFile);
+    const moduleUrl = new URL('../src/fact-log.mjs', import.meta.url).href;
+    const t0 = Date.UTC(2026, 11, 28, 2, 0, 0);
+    const runChild = (tsMs, rem5) => {
+      const code = `
+        import { evaluateWithFactLog } from ${JSON.stringify(moduleUrl)};
+        evaluateWithFactLog(
+          ${JSON.stringify(rateFile)},
+          {
+            fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: ${rem5}, reset_time: ${JSON.stringify(new Date(t0 + 4 * 3600_000).toISOString())} } },
+            weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.80, reset_time: ${JSON.stringify(new Date(t0 + 6 * 86400_000).toISOString())} } },
+          },
+          { sessionId: 'cold-proc', agentState: 'working', model: { id: 'gemini-4-neon' }, planTier: 'Ultra', fiveHResetAtMs: ${t0 + 4 * 3600_000}, weeklyResetAtMs: ${t0 + 6 * 86400_000} },
+          ${tsMs},
+        );
+      `;
+      execFileSync(process.execPath, ['--input-type=module', '-e', code], { stdio: 'pipe' });
+    };
+
+    runChild(t0, 0.90);
+    runChild(t0 + 10_000, 0.90); // identical 10s later -> MUST be throttled across fresh process!
+    runChild(t0 + 30_000, 0.8998); // sub-noise delta -> MUST still be throttled!
+    assert.equal(readFacts(logFile, 0).length, 1, 'Expected cold-process throttling to suppress duplicate lines');
+
+    runChild(t0 + 125_000, 0.8998); // past 120s heartbeat -> MUST append!
+    assert.equal(readFacts(logFile, 0).length, 2, 'Expected heartbeat past 120s to append');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
