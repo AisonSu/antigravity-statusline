@@ -8,11 +8,11 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20请求%20(CI%20强校验)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-33%2F33%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-70%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-42%2F42%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-130%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
-[English](./README.md) · **简体中文**
+[English](./README.md) · **简体中文** · [繁體中文](./README.zh-TW.md) · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
 
 [一键上手](#一键上手) · [视觉画廊](#视觉画廊与动态标签页标题) · [自适应排版](#零抖动-6-档自适应宽度引擎) · [精准配额预估](#精准配额速率与耗尽预估) · [实时 TUI](#零依赖双语-tui-与可视化多行排版设计器) · [18 项遥测](#antigravity-原生深度遥测18-个内置挂件) · [插件与扩展](#轻量扩展插件json-主题与-headless---json) · [算法原理详解](./docs/DESIGN.zh-CN.md)
 
@@ -62,7 +62,7 @@ npx antigravity-statusline
   <img src="./assets/adaptive-width-zh.svg" alt="零抖动 6 档渐进自适应宽度排版演示" width="100%" />
 </p>
 
-- **0px 水平零抖动**：所有状态位恒定等宽（中文 `待命`/`运行`/`工具`/`思考`/`审查`/`确认`/`报错` 恒为 4 列，英文 `READY`/`WORK `/`TOOL `/`THINK`/`ALLOW`/`ERROR` 恒为 5 列），临时徽章全部右端锚定。
+- **0px 水平零抖动**：状态胶囊内部严格对称无多余尾随空格，防抖补白置于胶囊外槽位（中文 `待命`/`运行`/`工具`/`思考`/`审查`/`确认`/`报错` = 4 列，英文 `Ready`/`Work`/`Tool`/`Think`/`Review`/`Allow`/`Error`），临时徽章全部右端锚定。
 - **精确东亚字符与 Emoji 列宽**：零依赖 `displayWidth()` 精确剥离 ANSI 转义序列并计算全角中文与 Emoji 宽度，根治“差 1 列就折行”。
 
 <details>
@@ -84,7 +84,7 @@ npx antigravity-statusline
 
 ## 精准配额速率与耗尽预估
 
-传统“已用 ÷ 经过时间”或短窗口滑动平均套在真实 AI Agent 上很容易翻车：上午冲刺两小时周配额就亮红灯吓你 **`~10h 完`**，午休回来冷缓存失效一次直接把速度吹爆 5 倍。
+传统“已用 ÷ 经过时间”或短窗口滑动平均套在真实 AI Agent 上很容易翻车：上午冲刺两小时周配额就亮红灯吓你 **`可用 ~10h`**，午休回来冷缓存失效一次直接把速度吹爆 5 倍。
 
 <p align="center">
   <img src="./assets/quota-engine-zh.svg" alt="精准配额速率 3 种模式与 30 天实测对比" width="100%" />
@@ -132,7 +132,7 @@ npx antigravity-statusline
 - **自适应左右双栏驾驶舱**：宽终端（`≥ 104 列`）自动并排展示配置项与可视化自由排版设计器，两端对齐 + 全行高亮（`Tab` 一键切焦点，窄分屏自动回退单栏）。
 - **可视化 1～3 行自由排版（按 `v`）**：`[`/`]` 调顺序、`←/→` 左右互移、`1`/`2`/`3` 跨行挪动、`a`/`d` 增删，顶部所见即所得。
 - **边角/箭头直选 & 单挂件 24-bit 独立配色（按 `c`）**：TUI 内直接切换圆角胶囊（` `）、斜切箭头（` `）或零字体留白，并可为任意单个挂件指定语义色或 `#RRGGBB` 真彩色。
-- **整套界面实时双语切换**：拨动 `界面语言`（`zh` ↔ `en`），状态栏与整个 TUI 菜单瞬间联动切换。
+- **10 种语言实时切换**：拨动 `界面语言`（`en` · `zh` · `zh-TW` · `ja` · `ko` · `fr` · `es` · `de` · `pt-BR` · `ru`），状态栏与标签页标题实时切换为母语自然短词、对称胶囊内边距与外槽位 0px 零抖动对齐（TUI 菜单界面为中/英双语）。
 
 ---
 
@@ -141,7 +141,7 @@ npx antigravity-statusline
 | 分组 | 内置挂件 | 核心亮点 |
 | :--- | :--- | :--- |
 | **身份与 VCS** | `state` · `model` · `agent` · `mode` · `vim` · `sandbox` · `vcs` | 等宽零抖动状态位；`< 1ms` 读盘支持 **Git（含 Worktree `wt`）/ Jujutsu (`jj`) / Mercurial (`hg`)** + 10s TTL 缓存脏状态（`main*↑1`） |
-| **上下文与配额** | `context` · `cache` · `quota` · `cost` | 对齐真实压缩上限（同步 `AGY_CLI_AUTO_COMPACT_OVERRIDE`）；**`冷缓存!`** 告警；`rate`/`eta`/`hybrid` 配额预估；**订阅账号本地增量等效美元估算（`~$24.5(今日 $68·30d $1.5K)`）** |
+| **上下文与配额** | `context` · `cache` · `quota` · `cost` | 对齐真实压缩上限（同步 `AGY_CLI_AUTO_COMPACT_OVERRIDE`）；**`缓存冷!`** 告警；`rate`/`eta`/`hybrid` 配额预估；**订阅账号本地增量等效美元估算（`~$24.5(今日 $68·30d $1.5K)`）** |
 | **Agent 与扩展** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | 复用增量读盘实时展示工具活动（`edit×6·run×4`）与会话时长（`⏱42m`）；Swarm 角色透视；行内 `text:PROD` 与 TTL 缓存外部命令挂件 |
 
 ---
@@ -211,6 +211,7 @@ agy-payload | npx antigravity-statusline render --json
 | :--- | :--- |
 | `npx antigravity-statusline` | 打开双语实时 TUI 并自动镜像固化安装 |
 | `npx antigravity-statusline update [--check]` | 按需检查或更新镜像运行时 / 本地仓库（保留用户配置） |
+| `npx antigravity-statusline replay` | 丢弃可重建视图 `quota-view.json`，从 14 天不可变事实日志 `quota-log.jsonl` 确定性重放 |
 | `npx antigravity-statusline doctor` | 一键体检 Node、`settings.json`、Windows `cmd /c` 引号、压缩上限与单帧耗时 |
 | `npx antigravity-statusline config --preset hud-2line --theme tokyo-night --mode hybrid` | 命令行非交互一键安装配置 |
 | `npx antigravity-statusline config --export hud.json` / `--import hud.json` | 导出 / 导入整套状态栏配置包 |
@@ -245,7 +246,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 打开双语 TUI 与自由排版设计器
 npm run doctor     # 一键环境与渲染耗时体检
-npm test           # 33 项单元测试与零网络隐私审计
+npm test           # 42 项单元测试与零网络隐私审计
 npm run benchmark  # 复现 30 天配额回测对比（支持 --synthetic）
 ```
 

@@ -8,13 +8,13 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-33%2F33%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-70%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-42%2F42%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-130%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
-**English** · [简体中文](./README.zh-CN.md)
+**English** · [简体中文](./README.zh-CN.md) · [繁體中文](./README.zh-TW.md) · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
 
-[Quick Start](#quick-start) · [Visual Gallery](#visual-gallery--dynamic-tab-titles) · [Adaptive Layout](#zero-jitter-6-tier-adaptive-width-engine) · [Smart Quota Engine](#smart-quota-pace--run-out-engine) · [Live TUI](#bilingual-tui--visual-multi-row-layout-designer) · [Telemetry](#antigravity-native-telemetry-18-widgets) · [Plugins & SDK](#extensibility-plugins-json-themes--headless-json) · [Algorithm Deep Dive](./docs/DESIGN.md)
+[Quick Start](#quick-start) · [Visual Gallery](#visual-gallery--dynamic-tab-titles) · [Adaptive Layout](#zero-jitter-6-tier-adaptive-width-engine) · [Smart Quota Engine](#smart-quota-pace--run-out-engine) · [Live TUI](#bilingual-tui--visual-multi-row-layout-designer) · [Telemetry](#antigravity-native-telemetry-18-widgets) · [Plugins & SDK](#extensibility-plugins-json-themes--headless---json) · [Algorithm Deep Dive](./docs/DESIGN.md)
 
 </div>
 
@@ -62,7 +62,7 @@ Resize your terminal freely or work inside a narrow 76-column VS Code / tmux spl
   <img src="./assets/adaptive-width.svg" alt="6-tier progressive responsive width adaptation demo" width="100%" />
 </p>
 
-- **0px Horizontal Jitter**: Every agent state is locked to an identical column width (`READY` / `WORK ` / `TOOL ` / `THINK` / `CHECK` / `ALLOW` / `ERROR` = 5 cols; Chinese `待命` / `运行` / `工具` / `思考` / `确认` / `报错` = 4 cols), with transient badges anchored to the far right.
+- **0px Horizontal Jitter**: State pills/capsules keep symmetric `1ch` interior padding with exterior-slot anti-jitter alignment (`Ready` / `Work` / `Tool` / `Think` / `Review` / `Allow` / `Error`; Chinese `待命` / `运行` / `工具` / `思考` / `确认` / `报错` = 4 cols), with transient badges anchored to the far right.
 - **Exact Unicode Width Engine**: Zero-dependency `displayWidth()` strips ANSI CSI sequences and computes true East Asian Wide + Emoji column widths, eliminating off-by-one line wraps.
 
 <details>
@@ -132,7 +132,7 @@ Run `npx antigravity-statusline` in any terminal — pure Node.js raw-mode TUI w
 - **Responsive 2-Column Split-Pane Cockpit**: On wide terminals (`≥ 104 cols`), settings and the live layout designer sit side-by-side with space-between alignment and full-row highlights (`Tab` switches panes, graceful 1-column fallback on narrow splits).
 - **Visual 1–3 Row Designer (`v`)**: Reorder widgets (`[`/`]`), move Left ↔ Right (`←/→`), move across Row 1–3 (`1`/`2`/`3`), add/remove (`a`/`d`), and preview every edit live.
 - **TUI Caps/Arrows & Per-Widget 24-Bit Colors (`c`)**: Cycle Nerd Font rounded pills (` `), slant arrows (` `), or zero-font padding right in the TUI, and override any single widget with semantic tokens or `#RRGGBB` hex colors.
-- **Instant Bilingual Switch**: Flip `Language` (`en` ↔ `zh`) to translate both the status bar and the entire TUI live.
+- **Instant 10-Language Switch**: Flip `Language` (`en` · `zh` · `zh-TW` · `ja` · `ko` · `fr` · `es` · `de` · `pt-BR` · `ru`) to localize the status bar & tab title with symmetric capsules, natural per-script wording, and exterior-slot 0px-jitter alignment (TUI menus are in English / Simplified Chinese).
 
 ---
 
@@ -141,7 +141,7 @@ Run `npx antigravity-statusline` in any terminal — pure Node.js raw-mode TUI w
 | Category | Built-In Widgets | Highlights |
 | :--- | :--- | :--- |
 | **Identity & VCS** | `state` · `model` · `agent` · `mode` · `vim` · `sandbox` · `vcs` | Fixed-width states; `< 1ms` disk-direct **Git (incl. worktrees `wt`) / Jujutsu (`jj`) / Mercurial (`hg`)** + 10s TTL-cached dirty/upstream (`main*↑1`) |
-| **Context & Quota** | `context` · `cache` · `quota` · `cost` | Compaction-aligned context bar (`AGY_CLI_AUTO_COMPACT_OVERRIDE`); **`COLD!`** cache miss alarm; `rate`/`eta`/`hybrid` quota pace; **local incremental USD fallback (`~$24.5 (day $68 · 30d $1.5K)`)** even on Pro/Ultra subscriptions |
+| **Context & Quota** | `context` · `cache` · `quota` · `cost` | Compaction-aligned context bar (`AGY_CLI_AUTO_COMPACT_OVERRIDE`); **`COLD!`** cache miss alarm; `rate`/`eta`/`hybrid` quota pace; **local incremental USD fallback (`~$24.5 (today $68 · 30d $1.5K)`)** even on Pro/Ultra subscriptions |
 | **Agent & Custom** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | Live tool counts (`edit×6·run×4`) & elapsed time (`⏱42m`) from incremental transcript reads; Swarm roles (`sub:3(research,test)`); inline `text:PROD` badges & TTL-cached shell widgets |
 
 ---
@@ -211,6 +211,7 @@ Requires **Node.js ≥ 18** (`0` runtime dependencies).
 | :--- | :--- |
 | `npx antigravity-statusline` | Launch interactive bilingual TUI & install permanently |
 | `npx antigravity-statusline update [--check]` | Check or update mirrored runtime / git clone without touching user config |
+| `npx antigravity-statusline replay` | Discard disposable `quota-view.json` & deterministically replay 14d `quota-log.jsonl` |
 | `npx antigravity-statusline doctor` | Diagnose Node, `settings.json`, Windows `cmd /c` quoting, compaction ceiling & render latency |
 | `npx antigravity-statusline config --preset hud-2line --theme tokyo-night --mode hybrid` | Non-interactive setup via CLI flags |
 | `npx antigravity-statusline config --export hud.json` / `--import hud.json` | Share or restore your complete HUD configuration |
@@ -245,7 +246,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # interactive bilingual TUI & layout designer
 npm run doctor     # environment & render latency diagnostics
-npm test           # 33 unit & zero-network privacy audit tests
+npm test           # 42 unit & zero-network privacy audit tests
 npm run benchmark  # reproduce 30-day quota benchmarks (--synthetic supported)
 ```
 
