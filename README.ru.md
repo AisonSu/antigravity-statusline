@@ -8,8 +8,8 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Зависимости](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Без сетевых вызовов](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Тесты](https://img.shields.io/badge/tests-43%2F43%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Размер пакета](https://img.shields.io/badge/gzip-135%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Тесты](https://img.shields.io/badge/tests-44%2F44%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Размер пакета](https://img.shields.io/badge/gzip-170%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![Лицензия](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · [繁體中文](./README.zh-TW.md) · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · **Русский**
@@ -144,6 +144,10 @@ npx antigravity-statusline
 | **Контекст и квота** | `context` · `cache` · `quota` · `cost` | Шкала контекста по лимиту компакции (`AGY_CLI_AUTO_COMPACT_OVERRIDE`); тревога промаха кэша **`ПРОМАХ!`**; режимы темпа квоты `rate`/`eta`/`hybrid`; **локальный инкрементальный расчёт USD (`~$24.5 (сегодня $68 · 30d $1.5K)`)** даже на подписках Pro/Ultra |
 | **Агент и пользовательские** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | Живые счётчики инструментов (`edit×6·run×4`) и время (`⏱42m`) из инкрементального чтения транскрипта; роли Swarm (`sub:3(research,test)`); встроенные бейджи `text:PROD` и shell-виджеты с TTL-кэшем |
 
+> **Почему `context` может показывать `> 100%` (например, `794/786K 101%`) или `cache 100%`?**
+> - **Контекст `> 100%`**: знаменатель (`786K`) — это **потолок автокомпакции** (например, `0.75 × 1,048,576` при `AGY_CLI_AUTO_COMPACT_OVERRIDE=75%`), а не всё физическое окно `1,048K`. Использованные токены берутся из `total_input_tokens` (с запасным вариантом суммирования полей `current_usage`), и HUD намеренно **не** ограничивает `pct` значением `100%`, чтобы честно показывать кратковременное превышение до запуска автокомпакции.
+> - **Кэш `100%`**: доля попаданий вычисляется как `cache_read_input_tokens / (input_tokens + cache_read_input_tokens)` с округлением через `Math.round()`; на большом прогретом контексте любой ход с показателем `>= 99.5%` отображается как `100%`.
+
 ---
 
 ## Расширяемость: плагины, JSON-темы и headless JSON
@@ -246,7 +250,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # интерактивный двуязычный TUI и конструктор макета
 npm run doctor     # диагностика окружения и задержки рендера
-npm test           # 43 модульных теста и аудит приватности без сетевых вызовов
+npm test           # 44 модульных теста и аудит приватности без сетевых вызовов
 npm run benchmark  # воспроизвести 30-дневные бенчмарки квоты (поддерживается --synthetic)
 ```
 

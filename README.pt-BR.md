@@ -8,8 +8,8 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-43%2F43%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-135%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-44%2F44%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-170%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · [繁體中文](./README.zh-TW.md) · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · **Português** · [Русский](./README.ru.md)
@@ -144,6 +144,10 @@ Execute `npx antigravity-statusline` em qualquer terminal — TUI em modo raw em
 | **Contexto e Cota** | `context` · `cache` · `quota` · `cost` | Barra de contexto alinhada à compactação (`AGY_CLI_AUTO_COMPACT_OVERRIDE`); alerta de cache frio **`FRIO!`** (`COLD!`); ritmo de cota `rate`/`eta`/`hybrid`; **fallback local incremental em USD (`~$24.5 (hoje $68 · 30d $1.5K)`)** mesmo em assinaturas Pro/Ultra |
 | **Agente e Custom** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | Contagem ao vivo de ferramentas (`edit×6·run×4`) e tempo decorrido (`⏱42m`) via leitura incremental do transcript; papéis do Swarm (`sub:3(research,test)`); badges inline `text:PROD` e widgets shell com cache TTL |
 
+> **Por que `context` pode exibir `> 100%` (ex.: `794/786K 101%`) ou `cache 100%`?**
+> - **Contexto `> 100%`**: O denominador (`786K`) é o seu **limite de compactação automática** (ex.: `0.75 × 1,048,576` quando `AGY_CLI_AUTO_COMPACT_OVERRIDE=75%`), não a janela física completa de `1,048K`. Os tokens usados vêm de `total_input_tokens` (com fallback somando os campos de `current_usage`), e o HUD intencionalmente **não** limita `pct` a `100%`, exibindo com transparência qualquer ultrapassagem breve antes de a compactação automática disparar.
+> - **Cache `100%`**: A taxa de acerto é `cache_read_input_tokens / (input_tokens + cache_read_input_tokens)` arredondada com `Math.round()`; em um contexto aquecido grande, qualquer turno que atinja `>= 99.5%` aparece como `100%`.
+
 ---
 
 ## Extensibilidade: Plugins, Temas JSON e `--json` Headless
@@ -246,7 +250,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # TUI bilíngue interativa e designer de layout
 npm run doctor     # diagnóstico de ambiente e latência de renderização
-npm test           # 43 testes unitários e auditoria de privacidade sem rede
+npm test           # 44 testes unitários e auditoria de privacidade sem rede
 npm run benchmark  # reproduzir benchmarks de cota de 30 dias (--synthetic suportado)
 ```
 

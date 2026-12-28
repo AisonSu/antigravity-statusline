@@ -32,6 +32,8 @@ if (cmd === 'doctor') {
   console.log(
     `Replayed ${res.factCount} raw facts -> ${res.viewFile} (engine=${res.engineId}, ${res.elapsedMs}ms)`,
   );
+} else if (cmd === 'stats') {
+  forwardScript('src/stats.mjs', args.slice(1));
 } else if (cmd === 'preview') {
   forwardScript('src/preview.mjs', args.length > 1 ? args.slice(1) : ['--all']);
 } else if (cmd === 'benchmark') {
@@ -49,6 +51,7 @@ Usage:
   antigravity-statusline config [flags]   Open TUI or apply CLI setup flags (--preset, --theme, --mode, ...)
   antigravity-statusline update [flags]   Check or update installed runtime without overwriting user config
   antigravity-statusline replay           Rebuild disposable quota view cleanly from quota-log.jsonl
+  antigravity-statusline stats [flags]    Show local agy usage, dual-pool quotas, heatmap & 24h circadian rhythm
   antigravity-statusline doctor           Run environment, settings.json, and render latency diagnostics
   antigravity-statusline preview [flags]  Preview presets, themes, bars, and TUI frames
   antigravity-statusline benchmark        Run 30-day head-to-head quota rate benchmarks (--synthetic supported)

@@ -430,7 +430,7 @@ function integrateFiveHourContinuous(rem, rActive, rLong, recency, tauRemSec) {
   return (lo + hi) * 0.5;
 }
 
-function buildCircadianProfile(hourly, priorProfile = null) {
+export function buildCircadianProfile(hourly, priorProfile = null) {
   const rawHour = new Array(24).fill(0);
   let total = 0;
   for (const [hEpoch, burn] of hourly) {

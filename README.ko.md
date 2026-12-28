@@ -8,8 +8,8 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-43%2F43%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-135%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-44%2F44%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-170%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · [繁體中文](./README.zh-TW.md) · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · **한국어** · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
@@ -144,6 +144,10 @@ npx antigravity-statusline
 | **컨텍스트 및 쿼터** | `context` · `cache` · `quota` · `cost` | 자동 압축 한도 정렬 컨텍스트 바(`AGY_CLI_AUTO_COMPACT_OVERRIDE`); **`캐시 미스!`** 경고; `rate`/`eta`/`hybrid` 쿼터 속도; Pro/Ultra 구독에서도 동작하는 **로컬 증분 USD 폴백(`~$24.5 (오늘 $68 · 30d $1.5K)`)** |
 | **에이전트 및 확장** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | 증분 트랜스크립트 읽기로 집계하는 실시간 도구 호출 수(`edit×6·run×4`) 및 경과 시간(`⏱42m`); Swarm 역할(`sub:3(research,test)`); 인라인 `text:PROD` 배지 및 TTL 캐시 셸 위젯 |
 
+> **왜 `context`가 `> 100%`(예: `794/786K 101%`)로 표시되거나 `cache 100%`가 나타날 수 있나요?**
+> - **컨텍스트 `> 100%`**: 분모(`786K`)는 전체 `1,048K` 물리 컨텍스트 창이 아니라 **자동 압축 한도**(예: `AGY_CLI_AUTO_COMPACT_OVERRIDE=75%`일 때 `0.75 × 1,048,576`)입니다. 사용 토큰 수는 `total_input_tokens`(없으면 `current_usage` 필드 합산으로 폴백)를 사용하며, HUD는 의도적으로 `pct`를 `100%`로 제한하지 않으므로 자동 압축이 발동하기 직전의 일시적인 초과분을 있는 그대로 보여 줍니다.
+> - **캐시 `100%`**: 적중률은 `cache_read_input_tokens / (input_tokens + cache_read_input_tokens)`를 `Math.round()`로 반올림해 계산하므로, 큰 웜 컨텍스트에서는 `>= 99.5%`에 도달한 모든 턴이 `100%`로 표시됩니다.
+
 ---
 
 ## 확장성: 플러그인, JSON 테마 및 Headless `--json`
@@ -246,7 +250,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 대화형 이중 언어 TUI 및 레이아웃 디자이너
 npm run doctor     # 환경 및 렌더 지연 진단
-npm test           # 43개 단위 테스트 및 제로 네트워크 개인정보 감사 테스트
+npm test           # 44개 단위 테스트 및 제로 네트워크 개인정보 감사 테스트
 npm run benchmark  # 30일 쿼터 벤치마크 재현 (--synthetic 지원)
 ```
 

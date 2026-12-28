@@ -8,8 +8,8 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20请求%20(CI%20强校验)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-43%2F43%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-135%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-44%2F44%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-170%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · **简体中文** · [繁體中文](./README.zh-TW.md) · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
@@ -144,6 +144,10 @@ npx antigravity-statusline
 | **上下文与配额** | `context` · `cache` · `quota` · `cost` | 对齐真实压缩上限（同步 `AGY_CLI_AUTO_COMPACT_OVERRIDE`）；**`缓存冷!`** 告警；`rate`/`eta`/`hybrid` 配额预估；**订阅账号本地增量等效美元估算（`~$24.5(今日 $68·30d $1.5K)`）** |
 | **Agent 与扩展** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | 复用增量读盘实时展示工具活动（`edit×6·run×4`）与会话时长（`⏱42m`）；Swarm 角色透视；行内 `text:PROD` 与 TTL 缓存外部命令挂件 |
 
+> **为什么 `context` 会出现 `> 100%`（如 `794/786K 101%`）或 `缓存 100%`？**
+> - **上下文 `> 100%`**：分母（如 `786K`）是**自动压缩阈值**（例如设置 `AGY_CLI_AUTO_COMPACT_OVERRIDE=75%` 时为 `0.75 × 1,048,576`），而非模型 `1,048K` 的物理上限。已用 token 优先取 `total_input_tokens`（缺省累加 `current_usage` 字段），状态栏**有意不把百分比截断在 `100%`**，以便在自动压缩触发前如实提示轻微越线。
+> - **缓存 `100%`**：命中率按 `cache_read_input_tokens / (input_tokens + cache_read_input_tokens)` 计算并用 `Math.round()` 取整；大上下文连续复用缓存且当轮新增 `input_tokens` 很少（`>= 99.5%`）时就会显示 `100%`。
+
 ---
 
 ## 轻量扩展：插件、JSON 主题与 Headless `--json`
@@ -246,7 +250,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 打开双语 TUI 与自由排版设计器
 npm run doctor     # 一键环境与渲染耗时体检
-npm test           # 43 项单元测试与零网络隐私审计
+npm test           # 44 项单元测试与零网络隐私审计
 npm run benchmark  # 复现 30 天配额回测对比（支持 --synthetic）
 ```
 

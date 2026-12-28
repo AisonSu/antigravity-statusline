@@ -8,8 +8,8 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-43%2F43%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-135%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-44%2F44%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-170%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · [繁體中文](./README.zh-TW.md) · **日本語** · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
@@ -144,6 +144,10 @@ npx antigravity-statusline
 | **コンテキスト & クォータ** | `context` · `cache` · `quota` · `cost` | 自動圧縮上限に連動したコンテキストバー（`AGY_CLI_AUTO_COMPACT_OVERRIDE`）、**`低ヒット!`**（`COLD!`）キャッシュミス警告、`rate`/`eta`/`hybrid` クォータペース、Pro / Ultra サブスクリプションでも使える**ローカル増分 USD 換算（`~$24.5 (本日 $68 · 30d $1.5K)`）** |
 | **Agent & カスタム** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | トランスクリプト増分読取によるリアルタイムツール回数（`edit×6·run×4`）と経過時間（`⏱42m`）、Swarm ロール（`sub:3(research,test)`）、インライン `text:PROD` バッジ & TTL キャッシュ外部コマンド |
 
+> **なぜ `context` が `> 100%`（例: `794/786K 101%`）や `cache 100%` と表示されることがあるのですか？**
+> - **コンテキスト `> 100%`**: 分母（`786K`）は物理ウィンドウ全体（`1,048K`）ではなく、**自動圧縮上限**（例: `AGY_CLI_AUTO_COMPACT_OVERRIDE=75%` の場合は `0.75 × 1,048,576`）です。使用トークン数は `total_input_tokens`（欠落時は `current_usage` 各フィールドの合算へフォールバック）を採用し、HUD は意図的に `pct` を `100%` で丸め込まないため、自動圧縮が発火する直前の一時的な超過をありのまま表示します。
+> - **キャッシュ `100%`**: ヒット率は `cache_read_input_tokens / (input_tokens + cache_read_input_tokens)` を `Math.round()` で四捨五入した値です。大きなウォームコンテキストでは、`>= 99.5%` に達したターンはすべて `100%` として表示されます。
+
 ---
 
 ## 拡張性：プラグイン、JSON テーマ & Headless `--json`
@@ -246,7 +250,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 対話型バイリンガル TUI & レイアウトデザイナー
 npm run doctor     # 環境・描画レイテンシ診断
-npm test           # 43 件のユニットテスト & ゼロ通信プライバシー監査
+npm test           # 44 件のユニットテスト & ゼロ通信プライバシー監査
 npm run benchmark  # 30 日間クォータベンチマークの再現（--synthetic 対応）
 ```
 

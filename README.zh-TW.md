@@ -8,8 +8,8 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20請求%20(CI%20強驗證)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-43%2F43%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-135%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-44%2F44%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-170%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · **繁體中文** · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
@@ -144,6 +144,10 @@ npx antigravity-statusline
 | **上下文與配額** | `context` · `cache` · `quota` · `cost` | 對齊真實壓縮上限（同步 `AGY_CLI_AUTO_COMPACT_OVERRIDE`）；**`快取冷!`** 警示；`rate`/`eta`/`hybrid` 配額預估；**訂閱帳號本機增量等效美元估算（`~$24.5(今日 $68·30d $1.5K)`）** |
 | **Agent 與擴充** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | 重用增量讀碟即時顯示工具活動（`edit×6·run×4`）與工作階段時長（`⏱42m`）；Swarm 角色透視；行內 `text:PROD` 與 TTL 快取外部指令小工具 |
 
+> **為什麼 `context` 會出現 `> 100%`（例如 `794/786K 101%`）或 `快取 100%`？**
+> - **上下文 `> 100%`**：分母（`786K`）是**自動壓縮門檻**（例如設定 `AGY_CLI_AUTO_COMPACT_OVERRIDE=75%` 時為 `0.75 × 1,048,576`），而非模型 `1,048K` 的物理上限。已用 token 優先取 `total_input_tokens`（缺省時加總 `current_usage` 欄位），狀態列**刻意不將 `pct` 截斷在 `100%`**，以便在自動壓縮觸發前如實提示輕微越線。
+> - **快取 `100%`**：命中率按 `cache_read_input_tokens / (input_tokens + cache_read_input_tokens)` 計算並以 `Math.round()` 四捨五入；在大型暖快取上下文中，當輪新增 `input_tokens` 極少（`>= 99.5%`）時就會顯示 `100%`。
+
 ---
 
 ## 輕量擴充：外掛、JSON 主題與 Headless `--json`
@@ -246,7 +250,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 開啟雙語 TUI 與自由排版設計器
 npm run doctor     # 一鍵環境與繪製耗時健檢
-npm test           # 43 項單元測試與零網路隱私稽核
+npm test           # 44 項單元測試與零網路隱私稽核
 npm run benchmark  # 重現 30 天配額回測對比（支援 --synthetic）
 ```
 

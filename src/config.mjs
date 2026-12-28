@@ -107,6 +107,10 @@ export const DEFAULT_CONFIG = {
   powerlineArrows: null, // optional [leftArrow, rightArrow], e.g. ["", ""]
   customBar: null, // optional { fill, empty } or { steps }
   customTheme: null, // optional inline theme override { fg: { ... } }
+  timeZone: '', // optional IANA timezone for `stats` (empty = OS local)
+  planPriceUsd: 0, // optional monthly subscription price for ROI ratio in `stats`
+  budget7d: 0, // optional 7-day API-equivalent budget target in `stats`
+  budget30d: 0, // optional 30-day API-equivalent budget target in `stats`
   rateStateFile: DEFAULT_RATE_FILE,
 };
 
@@ -266,6 +270,10 @@ export function loadConfig(configPath = process.env.AGY_STATUSLINE_CONFIG || DEF
   if (typeof merged.titleTemplate !== 'string' || !merged.titleTemplate.trim()) {
     merged.titleTemplate = TITLE_PRESETS.default;
   }
+  merged.timeZone = typeof merged.timeZone === 'string' ? merged.timeZone.trim() : '';
+  merged.planPriceUsd = Number.isFinite(Number(merged.planPriceUsd)) && Number(merged.planPriceUsd) > 0 ? Number(merged.planPriceUsd) : 0;
+  merged.budget7d = Number.isFinite(Number(merged.budget7d)) && Number(merged.budget7d) > 0 ? Number(merged.budget7d) : 0;
+  merged.budget30d = Number.isFinite(Number(merged.budget30d)) && Number(merged.budget30d) > 0 ? Number(merged.budget30d) : 0;
 
   return merged;
 }
@@ -305,6 +313,10 @@ export function serializeConfig(cfg) {
       : {}),
     ...(cfg.customBar && typeof cfg.customBar === 'object' ? { customBar: cfg.customBar } : {}),
     ...(cfg.customTheme && typeof cfg.customTheme === 'object' ? { customTheme: cfg.customTheme } : {}),
+    ...(typeof cfg.timeZone === 'string' && cfg.timeZone.trim() ? { timeZone: cfg.timeZone.trim() } : {}),
+    ...(Number(cfg.planPriceUsd) > 0 ? { planPriceUsd: Number(cfg.planPriceUsd) } : {}),
+    ...(Number(cfg.budget7d) > 0 ? { budget7d: Number(cfg.budget7d) } : {}),
+    ...(Number(cfg.budget30d) > 0 ? { budget30d: Number(cfg.budget30d) } : {}),
   };
 }
 
