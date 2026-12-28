@@ -3,7 +3,9 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadConfig } from '../src/config.mjs';
 import { printDoctorReport } from '../src/doctor.mjs';
+import { replayLogToView } from '../src/fact-log.mjs';
 import { runStatusLineCli } from '../src/statusline.mjs';
 
 const BIN_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -24,6 +26,12 @@ if (cmd === 'doctor') {
   forwardScript('src/setup.mjs', args.slice(1));
 } else if (cmd === 'update') {
   forwardScript('src/update.mjs', args.slice(1));
+} else if (cmd === 'replay') {
+  const cfg = loadConfig();
+  const res = replayLogToView(cfg.rateStateFile);
+  console.log(
+    `Replayed ${res.factCount} raw facts -> ${res.viewFile} (engine=${res.engineId}, ${res.elapsedMs}ms)`,
+  );
 } else if (cmd === 'preview') {
   forwardScript('src/preview.mjs', args.length > 1 ? args.slice(1) : ['--all']);
 } else if (cmd === 'benchmark') {
@@ -40,6 +48,7 @@ Usage:
   antigravity-statusline render [--json]  Render ANSI status line or headless JSON telemetry from stdin
   antigravity-statusline config [flags]   Open TUI or apply CLI setup flags (--preset, --theme, --mode, ...)
   antigravity-statusline update [flags]   Check or update installed runtime without overwriting user config
+  antigravity-statusline replay           Rebuild disposable quota view cleanly from quota-log.jsonl
   antigravity-statusline doctor           Run environment, settings.json, and render latency diagnostics
   antigravity-statusline preview [flags]  Preview presets, themes, bars, and TUI frames
   antigravity-statusline benchmark        Run 30-day head-to-head quota rate benchmarks (--synthetic supported)

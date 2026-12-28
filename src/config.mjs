@@ -1,14 +1,16 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { normalizeLanguage, VALID_LANGUAGES } from './i18n.mjs';
 import { PRESETS, VALID_BAR_STYLES, VALID_PRESETS, VALID_SEPARATORS, VALID_THEMES } from './themes.mjs';
+
+export { VALID_LANGUAGES };
 
 export const DEFAULT_AGY_DIR = path.join(os.homedir(), '.gemini', 'antigravity-cli');
 export const DEFAULT_CONFIG_FILE = path.join(DEFAULT_AGY_DIR, 'statusline.config.json');
 export const DEFAULT_RATE_FILE = path.join(DEFAULT_AGY_DIR, 'quota-rate.json');
 
 export const VALID_QUOTA_MODES = ['rate', 'eta', 'hybrid', 'off'];
-export const VALID_LANGUAGES = ['zh', 'en'];
 export const VALID_LAYOUTS = ['auto', 'two-line', 'custom'];
 export const VALID_STYLE_MODES = ['plain', 'pill', 'blocks', 'powerline', 'capsule'];
 export const VALID_COST_SCOPES = ['session', 'session+today', 'all'];
@@ -45,11 +47,11 @@ export const TITLE_PRESETS = {
 export function detectDefaultLanguage() {
   const envLocale = process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || '';
   if (envLocale) {
-    return /^zh\b/i.test(envLocale.replace('_', '-')) ? 'zh' : 'en';
+    return normalizeLanguage(envLocale) || 'en';
   }
   try {
     const intlLocale = Intl.DateTimeFormat().resolvedOptions().locale || '';
-    return /^zh\b/i.test(intlLocale) ? 'zh' : 'en';
+    return normalizeLanguage(intlLocale) || 'en';
   } catch {
     return 'en';
   }
@@ -223,9 +225,12 @@ export function loadConfig(configPath = process.env.AGY_STATUSLINE_CONFIG || DEF
   if (envMode && VALID_QUOTA_MODES.includes(envMode)) merged.quotaMode = envMode;
   else if (!VALID_QUOTA_MODES.includes(merged.quotaMode)) merged.quotaMode = DEFAULT_CONFIG.quotaMode;
 
-  const envLang = process.env.AGY_STATUSLINE_LANG?.trim().toLowerCase();
-  if (envLang && VALID_LANGUAGES.includes(envLang)) merged.language = envLang;
-  else if (!VALID_LANGUAGES.includes(merged.language)) merged.language = DEFAULT_CONFIG.language;
+  const envLang = normalizeLanguage(process.env.AGY_STATUSLINE_LANG);
+  if (envLang) merged.language = envLang;
+  else {
+    const normCfgLang = normalizeLanguage(merged.language);
+    merged.language = normCfgLang || DEFAULT_CONFIG.language;
+  }
 
   if (typeof merged.theme !== 'string' || !merged.theme.trim()) merged.theme = 'ansi';
   if (!VALID_BAR_STYLES.includes(merged.barStyle)) merged.barStyle = 'line';

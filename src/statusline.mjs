@@ -10,14 +10,10 @@ import {
 } from './config.mjs';
 import { readTranscriptTelemetry } from './cost-estimator.mjs';
 import { resolveCustomWidgets } from './custom-widgets.mjs';
+import { evaluateWithFactLog } from './fact-log.mjs';
+import { normalizeLanguage, STATUS_I18N } from './i18n.mjs';
 import { loadPlugins, loadUserThemes, runPluginWidget } from './plugins.mjs';
-import {
-  evaluateQuotaRates,
-  loadRateStore,
-  resolveResetTiming,
-  saveRateStore,
-  withRateStoreLock,
-} from './rate-engine.mjs';
+import { evaluateQuotaRates, resolveResetTiming } from './rate-engine.mjs';
 import {
   B,
   DIM,
@@ -32,52 +28,7 @@ import {
 } from './themes.mjs';
 import { detectGitDirtyStatus, detectVcsInfo } from './vcs.mjs';
 
-const I18N = {
-  zh: {
-    states: {
-      confirm: '确认',
-      idle: '待命',
-      working: '运行',
-      tool_use: '工具',
-      thinking: '思考',
-      reviewing: '审查',
-      authenticating: '认证',
-      initializing: '启动',
-      error: '报错',
-      default: '等待',
-    },
-    weeklyLabel: '周',
-    empty: '已用完',
-    emptyShort: '空',
-    plenty: '充裕',
-    etaSuffix: '完',
-    cacheCold: '冷缓存!',
-    cacheLabel: '缓存',
-    todayLabel: '今日',
-  },
-  en: {
-    states: {
-      confirm: 'ALLOW',
-      idle: 'READY',
-      working: 'WORK ',
-      tool_use: 'TOOL ',
-      thinking: 'THINK',
-      reviewing: 'CHECK',
-      authenticating: 'AUTH ',
-      initializing: 'INIT ',
-      error: 'ERROR',
-      default: 'WAIT ',
-    },
-    weeklyLabel: '7d',
-    empty: 'empty',
-    emptyShort: '0',
-    plenty: 'plenty',
-    etaSuffix: ' left',
-    cacheCold: 'COLD!',
-    cacheLabel: 'cache',
-    todayLabel: 'day',
-  },
-};
+const I18N = STATUS_I18N;
 
 function readStdin() {
   return new Promise((resolve) => {
@@ -300,8 +251,9 @@ function renderQuotaItem(item, theme, { quotaMode = 'rate', lang = 'zh', compact
         metricFormatted = `${c.muted}${dict.plenty}${R}`;
       } else {
         const body = compactDuration ? formatDuration(etaSec, true) : formatCoarseRange(etaSec, etaRange);
-        const suffix = dropSuffix ? '' : dict.etaSuffix;
-        metricFormatted = dropSuffix ? `${warnColor}${body}${R}` : `${warnColor}~${body}${suffix}${R}`;
+        const prefix = dropSuffix ? '' : dict.etaPrefix || '';
+        const suffix = dropSuffix ? '' : dict.etaSuffix || '';
+        metricFormatted = dropSuffix ? `${warnColor}${body}${R}` : `${warnColor}${prefix}~${body}${suffix}${R}`;
       }
     }
   }
@@ -317,12 +269,23 @@ function renderQuotaItem(item, theme, { quotaMode = 'rate', lang = 'zh', compact
   return `${c.muted}${label} ${R}${pctText}${tail}`;
 }
 
+function getMaxStateWidth(lang = 'zh') {
+  const states = (I18N[lang] || I18N.zh).states;
+  let maxW = 0;
+  for (const val of Object.values(states)) {
+    const w = displayWidth(val);
+    if (w > maxW) maxW = w;
+  }
+  return maxW;
+}
+
 function formatState(data, theme, lang = 'zh') {
   const c = theme.fg;
   const dict = (I18N[lang] || I18N.zh).states;
   let label = dict.idle;
   let color = c.ok;
   let bold = '';
+  let alert = false;
 
   if (data.tool_confirmation_pending) {
     label = dict.confirm;
@@ -362,6 +325,7 @@ function formatState(data, theme, lang = 'zh') {
       case 'error':
         label = dict.error;
         color = c.danger;
+        alert = true;
         break;
       default:
         label = dict.default;
@@ -370,7 +334,8 @@ function formatState(data, theme, lang = 'zh') {
     }
   }
 
-  return `${color}${bold}● ${label}${R}`;
+  const slotPad = Math.max(0, getMaxStateWidth(lang) - displayWidth(label));
+  return { text: `${color}${bold}● ${label}${R}`, alert, slotPad, isState: true };
 }
 
 function renderModel(model, theme, level = 'full', colorOverride = '') {
@@ -432,7 +397,7 @@ function formatCacheHealth(cacheHitRatio, ctxTokens, theme, lang, compact = fals
   const dict = I18N[lang] || I18N.zh;
   const pct = Math.round(cacheHitRatio * 100);
   if (cacheHitRatio < 0.25 && ctxTokens >= 80_000) {
-    return `${c.danger}${B}${dict.cacheCold}${R}`;
+    return { text: `${c.danger}${B}${dict.cacheCold}${R}`, alert: true };
   }
   const color = pct >= 80 ? c.ok : pct >= 50 ? c.warn : c.danger;
   return compact ? `${c.muted}c${color}${pct}%${R}` : `${c.muted}${dict.cacheLabel} ${color}${pct}%${R}`;
@@ -624,13 +589,21 @@ function reinjectBg(str, bgAnsi, defaultFg = '') {
   return `${bgAnsi}${defaultFg}${str.replace(/\x1b\[0?m/g, restore)}${R}`;
 }
 
-function isAlertSegment(seg) {
-  const plain = stripAnsi(seg);
-  return /(?:COLD!|冷缓存!|ERROR|报错|!~)/.test(plain);
+function normalizeSeg(seg) {
+  if (!seg) return null;
+  if (typeof seg === 'string') return { text: seg, alert: false, slotPad: 0, isState: false };
+  return seg.text ? { text: seg.text, alert: Boolean(seg.alert), slotPad: seg.slotPad || 0, isState: Boolean(seg.isState) } : null;
+}
+
+function centerPad(str, extra) {
+  if (extra <= 0) return ` ${str} `;
+  const left = 1 + Math.floor(extra / 2);
+  const right = 1 + Math.ceil(extra / 2);
+  return `${' '.repeat(left)}${str}${' '.repeat(right)}`;
 }
 
 function joinSegments(parts, theme, cfg, side = 'left', stateTone = 'ok', roomy = true) {
-  const clean = parts.filter(Boolean);
+  const clean = parts.map(normalizeSeg).filter(Boolean);
   if (clean.length === 0) return '';
 
   if (cfg.styleMode === 'blocks' || cfg.styleMode === 'powerline') {
@@ -644,19 +617,22 @@ function joinSegments(parts, theme, cfg, side = 'left', stateTone = 'ok', roomy 
     if (side === 'left') {
       let out = '';
       for (let i = 0; i < clean.length; i++) {
-        const isAlert = isAlertSegment(clean[i]);
+        const seg = clean[i];
+        const isAlert = seg.alert;
         const alertPal = theme.stateBg?.danger || leftPalette[i % leftPalette.length];
         const pal = isAlert ? alertPal : i === 0 ? statePal : leftPalette[i % leftPalette.length];
-        const nextIsAlert = i + 1 < clean.length && isAlertSegment(clean[i + 1]);
+        const nextIsAlert = i + 1 < clean.length && clean[i + 1].alert;
         const nextPal =
           i + 1 < clean.length
             ? nextIsAlert
               ? alertPal
               : leftPalette[(i + 1) % leftPalette.length]
             : null;
-        const text = stripAnsi(clean[i]);
+        const plain = stripAnsi(seg.text);
         const bold = i === 0 || isAlert ? B : '';
-        out += `${pal.bg}${pal.fg}${bold} ${text} ${R}`;
+        // Center state glyphs symmetrically inside solid ribbon blocks so padding never looks lopsided.
+        const padded = seg.isState ? centerPad(plain, seg.slotPad) : ` ${plain} `;
+        out += `${pal.bg}${pal.fg}${bold}${padded}${R}`;
         if (leftArrow) {
           out += nextPal ? `${nextPal.bg}${pal.edge}${leftArrow}${R}` : `${pal.edge}${leftArrow}${R}`;
         }
@@ -667,15 +643,16 @@ function joinSegments(parts, theme, cfg, side = 'left', stateTone = 'ok', roomy 
     let out = '';
     let prevBg = '';
     for (let i = 0; i < clean.length; i++) {
+      const seg = clean[i];
       const pal = rightPalette[i % rightPalette.length];
-      const isAlert = isAlertSegment(clean[i]);
+      const isAlert = seg.alert;
       const segBg = isAlert && theme.pill?.alertBg ? theme.pill.alertBg : pal.bg;
       const segEdge = isAlert && theme.pill?.alertEdge ? theme.pill.alertEdge : pal.edge;
       if (rightArrow) {
         out += `${prevBg}${segEdge}${rightArrow}${R}`;
       }
-      // Preserve inner semantic colors (green/yellow/red quota, COLD! alert, cost) on dark right surfaces!
-      out += reinjectBg(` ${clean[i]} `, segBg, pal.fg);
+      // Preserve inner semantic colors (green/yellow/red quota, cold-cache alert, cost) on dark right surfaces!
+      out += reinjectBg(` ${seg.text} `, segBg, pal.fg);
       prevBg = segBg;
     }
     return `${out}${R}`;
@@ -687,18 +664,19 @@ function joinSegments(parts, theme, cfg, side = 'left', stateTone = 'ok', roomy 
     const hasRoundCaps = Array.isArray(customCaps) && customCaps.length === 2 && customCaps[0] && customCaps[1];
     const gap = roomy ? '  ' : ' ';
     return clean
-      .map((p) => {
-        const alert = isAlertSegment(p);
+      .map((seg) => {
+        const alert = seg.alert;
         const bg = alert ? pill.alertBg || pill.bg : pill.bg;
         const edge = alert ? pill.alertEdge || pill.edge : pill.edge;
+        const extPad = seg.slotPad > 0 ? ' '.repeat(seg.slotPad) : '';
         if (hasRoundCaps) {
           const isNerdFillCap = customCaps[0] === '' || customCaps[0] === '' || customCaps[0] === '';
           if (isNerdFillCap) {
-            return `${edge}${customCaps[0]}${R}${reinjectBg(p, bg, theme.fg.text)}${edge}${customCaps[1]}${R}`;
+            return `${edge}${customCaps[0]}${R}${reinjectBg(seg.text, bg, theme.fg.text)}${edge}${customCaps[1]}${R}${extPad}`;
           }
-          return `${theme.fg.muted}${customCaps[0]}${R}${reinjectBg(` ${p} `, bg, theme.fg.text)}${theme.fg.muted}${customCaps[1]}${R}`;
+          return `${theme.fg.muted}${customCaps[0]}${R}${reinjectBg(` ${seg.text} `, bg, theme.fg.text)}${theme.fg.muted}${customCaps[1]}${R}${extPad}`;
         }
-        return reinjectBg(` ${p} `, bg, theme.fg.text);
+        return `${reinjectBg(` ${seg.text} `, bg, theme.fg.text)}${extPad}`;
       })
       .join(gap);
   }
@@ -706,12 +684,17 @@ function joinSegments(parts, theme, cfg, side = 'left', stateTone = 'ok', roomy 
   if (cfg.styleMode === 'capsule') {
     const m = theme.fg.muted;
     const [capL, capR] = cfg.caps || theme.caps || ['[', ']'];
-    return clean.map((p) => `${m}${capL}${R}${p}${m}${capR}${R}`).join(roomy ? '  ' : ' ');
+    return clean
+      .map((seg) => {
+        const extPad = seg.slotPad > 0 ? ' '.repeat(seg.slotPad) : '';
+        return `${m}${capL}${R}${seg.text}${m}${capR}${R}${extPad}`;
+      })
+      .join(roomy ? '  ' : ' ');
   }
 
   const rawSep = SEPARATOR_STYLES[cfg.separator] ?? ' · ';
   const sep = `${theme.fg.muted}${rawSep === '' ? ' · ' : rawSep}${R}`;
-  return clean.join(sep);
+  return clean.map((seg) => (seg.slotPad > 0 ? `${seg.text}${' '.repeat(seg.slotPad)}` : seg.text)).join(sep);
 }
 
 /**
@@ -768,15 +751,19 @@ export function collectTelemetrySnapshot(data = {}, cfg = loadConfig(), nowMs = 
   if (externalStore) {
     rateRes = evaluateQuotaRates(externalStore, { fiveH, weekly }, metaInput, nowMs);
   } else {
-    // Non-blocking advisory lock prevents concurrent 300ms multi-window redraws from clobbering state.
-    const locked = withRateStoreLock(cfg.rateStateFile, () => {
-      const store = loadRateStore(cfg.rateStateFile);
-      rateRes = evaluateQuotaRates(store, { fiveH, weekly }, metaInput, nowMs);
-      if (rateRes.dirty) saveRateStore(cfg.rateStateFile, store);
-    });
-    if (!locked) {
-      rateRes = evaluateQuotaRates(loadRateStore(cfg.rateStateFile), { fiveH, weekly }, metaInput, nowMs);
-    }
+    // v0.2.0: immutable append-only fact log (`quota-log.jsonl`) + disposable replayable view (`quota-view.json`).
+    const fTiming = fiveH?.bucket ? resolveResetTiming(fiveH.bucket, nowMs) : null;
+    const wTiming = weekly?.bucket ? resolveResetTiming(weekly.bucket, nowMs) : null;
+    rateRes = evaluateWithFactLog(
+      cfg.rateStateFile,
+      { fiveH, weekly },
+      {
+        ...metaInput,
+        fiveHResetAtMs: fTiming?.resetAtMs,
+        weeklyResetAtMs: wTiming?.resetAtMs,
+      },
+      nowMs,
+    );
   }
 
   const quotaItems = [
@@ -964,7 +951,11 @@ export function renderStatusLine(
     }
     if (enabled[name] === false) return '';
     const colOverride = resolveColor(wColors[name], theme);
-    const wrapBold = (s) => (s && wOpts.globalBold ? `${B}${s}${R}` : s);
+    const wrapBold = (s) => {
+      if (!s || !wOpts.globalBold) return s;
+      if (typeof s === 'string') return `${B}${s}${R}`;
+      return { ...s, text: `${B}${s.text}${R}` };
+    };
 
     switch (name) {
       case 'state':
@@ -988,12 +979,20 @@ export function renderStatusLine(
       case 'quota': {
         if (cfg.quotaMode === 'off') return '';
         const dot = `${c.muted} · ${R}`;
-        return wrapBold(
-          quotaItems
-            .map((q) => renderQuotaItem(q, theme, { ...opt, quotaMode: cfg.quotaMode, lang: cfg.language }))
-            .filter(Boolean)
-            .join(dot),
-        );
+        const items = quotaItems
+          .map((q) => ({
+            text: renderQuotaItem(q, theme, { ...opt, quotaMode: cfg.quotaMode, lang: cfg.language }),
+            alert:
+              cfg.quotaMode === 'hybrid' &&
+              Number.isFinite(q.etaSec) &&
+              q.etaSec > 0 &&
+              Number.isFinite(q.resetSec) &&
+              q.resetSec > 0 &&
+              q.etaSec < q.resetSec,
+          }))
+          .filter((x) => x.text);
+        if (items.length === 0) return '';
+        return wrapBold({ text: items.map((x) => x.text).join(dot), alert: items.some((x) => x.alert) });
       }
       case 'cost':
         return wrapBold(
@@ -1048,7 +1047,8 @@ export function renderStatusLine(
             if (!res || !res.text) return '';
             const col = colOverride || resolveColor(res.color, theme) || (res.urgency === 'danger' ? c.danger : res.urgency === 'warn' ? c.warn : '');
             const boldPrefix = res.urgency === 'danger' ? B : '';
-            return wrapBold(col ? `${col}${boldPrefix}${res.text}${R}` : res.text);
+            const text = col ? `${col}${boldPrefix}${res.text}${R}` : res.text;
+            return wrapBold({ text, alert: res.urgency === 'danger' });
           }
         }
         return '';
@@ -1075,7 +1075,7 @@ export function renderStatusLine(
       rightNames[0] === 'context' &&
       enabled.context !== false
     ) {
-      const ctxPart = renderWidget('context', opt);
+      const ctxPart = normalizeSeg(renderWidget('context', opt))?.text || '';
       const rest = rightNames.slice(1).map((w) => renderWidget(w, opt)).filter(Boolean);
       const restJoined = joinSegments(rest, theme, rowCfg, 'right', stateTone, roomy);
       right = restJoined ? `${ctxPart}${c.muted} │ ${R}${restJoined}` : ctxPart;
@@ -1175,11 +1175,11 @@ function parseCliArgs(argv) {
       const m = arg.slice(7).toLowerCase();
       if (VALID_QUOTA_MODES.includes(m)) overrides.quotaMode = m;
     } else if (arg === '--lang' && argv[i + 1]) {
-      const l = next().toLowerCase();
-      if (VALID_LANGUAGES.includes(l)) overrides.language = l;
+      const l = normalizeLanguage(next());
+      if (l && VALID_LANGUAGES.includes(l)) overrides.language = l;
     } else if (arg.startsWith('--lang=')) {
-      const l = arg.slice(7).toLowerCase();
-      if (VALID_LANGUAGES.includes(l)) overrides.language = l;
+      const l = normalizeLanguage(arg.slice(7));
+      if (l && VALID_LANGUAGES.includes(l)) overrides.language = l;
     }
   }
   return overrides;

@@ -100,10 +100,10 @@ test('statusline: renders all 3 quota modes distinctly (zh & en)', () => {
   assert.match(outRate, /%\/d/);
   assert.doesNotMatch(outRate, /~/);
 
-  assert.match(outEta, /~.*完/);
+  assert.match(outEta, /可用 ~.*d|可用 ~.*h/);
   assert.doesNotMatch(outEta, /%\/h/);
 
-  assert.match(outEtaEn, /● READY/);
+  assert.match(outEtaEn, /● Ready/);
   assert.match(outEtaEn, /7d /);
   assert.match(outEtaEn, /~.* left/);
 
@@ -170,7 +170,7 @@ test('title: formats emoji states, templates, and truncates long titles', () => 
   );
   assert.equal(
     renderTitle({ workspace: { current_dir: sampleDir }, tool_confirmation_pending: true }, { language: 'en', titleTemplate: TITLE_PRESETS.default }).trim(),
-    '⚠️ Confirm! agy-statusline',
+    '⚠️ Allow! agy-statusline',
   );
   assert.equal(
     renderTitle(

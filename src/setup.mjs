@@ -16,6 +16,7 @@ import {
   VALID_QUOTA_MODES,
   VALID_VCS_PATH_STYLES,
 } from './config.mjs';
+import { normalizeLanguage } from './i18n.mjs';
 import { loadUserThemes } from './plugins.mjs';
 import { listThemeIds, VALID_BAR_STYLES, VALID_PRESETS, VALID_SEPARATORS } from './themes.mjs';
 import { runInteractiveTui } from './tui.mjs';
@@ -248,9 +249,9 @@ async function main() {
       }
       cfg.quotaMode = m;
     } else if (a === '--lang' && args[i + 1]) {
-      const l = args[++i].toLowerCase();
-      if (!VALID_LANGUAGES.includes(l)) {
-        console.error(`Invalid --lang "${l}". Valid: ${VALID_LANGUAGES.join(', ')}`);
+      const l = normalizeLanguage(args[++i]);
+      if (!l || !VALID_LANGUAGES.includes(l)) {
+        console.error(`Invalid --lang. Valid: ${VALID_LANGUAGES.join(', ')}`);
         process.exit(1);
       }
       cfg.language = l;

@@ -22,13 +22,14 @@
     "examples/",
     "LICENSE",
     "CLAUDE.md",
-    "README.md",
-    "README.zh-CN.md"
+    "README*.md"
   ],
   "exports": {
     ".": "./src/statusline.mjs",
     "./statusline": "./src/statusline.mjs",
     "./rate-engine": "./src/rate-engine.mjs",
+    "./fact-log": "./src/fact-log.mjs",
+    "./i18n": "./src/i18n.mjs",
     "./themes": "./src/themes.mjs",
     "./config": "./src/config.mjs",
     "./plugins": "./src/plugins.mjs"

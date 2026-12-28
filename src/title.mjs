@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, TITLE_PRESETS } from './config.mjs';
+import { TITLE_I18N } from './i18n.mjs';
 import { detectVcsInfo } from './vcs.mjs';
 
 function readStdin() {
@@ -16,9 +17,9 @@ function readStdin() {
   });
 }
 
-function formatStateIcon(data, lang = 'zh') {
-  const isEn = lang === 'en';
-  if (data.tool_confirmation_pending) return isEn ? '⚠️ Confirm!' : '⚠️ 确认!';
+function formatStateIcon(data, lang = 'en') {
+  const dict = TITLE_I18N[lang] || TITLE_I18N.en;
+  if (data.tool_confirmation_pending) return `⚠️ ${dict.confirm}`;
   switch (data.agent_state) {
     case 'idle':
     case undefined:
@@ -36,7 +37,7 @@ function formatStateIcon(data, lang = 'zh') {
     case 'initializing':
       return '⏳';
     case 'error':
-      return isEn ? '❌ Error!' : '❌ 报错!';
+      return `❌ ${dict.error}`;
     default:
       return '🔵';
   }

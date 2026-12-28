@@ -13,6 +13,7 @@ import {
   VALID_STYLE_MODES,
   VALID_VCS_PATH_STYLES,
 } from './config.mjs';
+import { LANGUAGE_NAMES } from './i18n.mjs';
 import { displayWidth, renderStatusLine } from './statusline.mjs';
 import {
   B,
@@ -536,7 +537,7 @@ function buildMainMenuRows(cfg, t, includeNavRows = false) {
     { label: t.rows.separator, val: cfg.separator },
     { label: t.rows.layout, val: cfg.layout, gapBefore: true },
     { label: t.rows.quotaMode, val: cfg.quotaMode },
-    { label: t.rows.language, val: cfg.language === 'zh' ? 'zh · 中文' : 'en · English' },
+    { label: t.rows.language, val: `${cfg.language} · ${LANGUAGE_NAMES[cfg.language] || cfg.language}` },
     { label: t.rows.titlePreset, val: getTitlePresetKey(cfg.titleTemplate) },
     { label: t.rows.costScope, val: wOpts.costScope || 'session+today', gapBefore: true },
     { label: t.rows.vcsDirty, val: wOpts.vcsDirty !== false ? t.on : t.off },
