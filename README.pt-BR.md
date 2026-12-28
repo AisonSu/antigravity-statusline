@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/banner.svg" alt="antigravity-statusline — HUD Adaptativo de Terminal sem Dependências e Motor Inteligente de Ritmo de Cota" width="100%" />
+<img src="./assets/pt-BR/banner.svg" alt="antigravity-statusline — HUD Adaptativo de Terminal sem Dependências e Motor Inteligente de Ritmo de Cota" width="100%" />
 
 <br />
 
@@ -8,8 +8,8 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-42%2F42%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-130%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-43%2F43%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-135%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · [繁體中文](./README.zh-TW.md) · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · **Português** · [Русский](./README.ru.md)
@@ -49,7 +49,7 @@ Executar via `npx` abre o **configurador interativo ao vivo** e espelha automati
 Escolha entre **6 presets** (`clean`, `minimal`, `blocks`, `powerline`, `capsule`, `hud-2line`), **5 estilos visuais** (`plain`, `pill` com cartões sombreados em 24 bits, `blocks` em faixa de cores sem exigir Nerd Font, `powerline`, `capsule` — com separação automática em 2 linhas para que os pills da Linha 1 e a telemetria da Linha 2 nunca fiquem grudados), **7 temas integrados** (incluindo **Okabe-Ito acessível para daltonismo**), **6 barras de progresso** (`line`, `block`, `pill`, `braille`, `dots`, `none`) e **títulos dinâmicos de aba orientados por template** que permitem ver na barra de tarefas qual das 5 abas está aguardando aprovação de ferramenta:
 
 <p align="center">
-  <img src="./assets/themes-styles.svg" alt="Galeria visual de presets, temas, barras de progresso e títulos dinâmicos de aba" width="100%" />
+  <img src="./assets/pt-BR/themes-styles.png" alt="Galeria visual de presets, temas, barras de progresso e títulos dinâmicos de aba" width="100%" />
 </p>
 
 ---
@@ -59,7 +59,7 @@ Escolha entre **6 presets** (`clean`, `minimal`, `blocks`, `powerline`, `capsule
 Redimensione seu terminal livremente ou trabalhe em um painel estreito de 76 colunas no VS Code ou tmux. Em vez de cortar cegamente pela direita (sumindo com sua cota!), o solver de layout negocia em **6 níveis sem perda em linha única** antes de dobrar suavemente para um cockpit simétrico de telemetria em 2 linhas — e **linhas personalizadas desenhadas pelo usuário recebem exatamente a mesma proteção por linha**.
 
 <p align="center">
-  <img src="./assets/adaptive-width.svg" alt="Demonstração da adaptação progressiva de largura responsiva em 6 níveis" width="100%" />
+  <img src="./assets/pt-BR/adaptive-width.png" alt="Demonstração da adaptação progressiva de largura responsiva em 6 níveis" width="100%" />
 </p>
 
 - **Tremor Horizontal de 0px**: Cada rótulo de estado permanece limpo, sem espaços assimétricos internos, mantendo cápsulas e pills simétricas (`1ch` de margem em cada lado), enquanto o alinhamento anti-tremor é aplicado *fora* da cápsula (no slot externo). Em `pt-BR`, os rótulos seguem `src/i18n.mjs` (`Aprovar` / `Pronto` / `Ativo` / `Tool` / `Pensa` / `Revisa` / `Auth` / `Inicia` / `Erro` / `Espera`, com cota semanal ISO `7d`; em chinês, `待命` / `运行` / `工具` / `思考` / `确认` / `报错` = 4 colunas), com badges transitórios ancorados à extrema direita.
@@ -87,7 +87,7 @@ Redimensione seu terminal livremente ou trabalhe em um painel estreito de 76 col
 A divisão simples `used / elapsed` e médias móveis curtas falham em agentes reais de codificação com IA — piscando **`~10h rest.` em vermelho vivo numa cota de 7d** após uma manhã intensa, ou explodindo 5× depois de uma única retomada com cache frio.
 
 <p align="center">
-  <img src="./assets/quota-engine.svg" alt="Modos inteligentes de ritmo de cota e benchmark real de 30 dias" width="100%" />
+  <img src="./assets/pt-BR/quota-engine.svg" alt="Modos inteligentes de ritmo de cota e benchmark real de 30 dias" width="100%" />
 </p>
 
 ### 6 Cenários Reais de Agentes Resolvidos
@@ -126,13 +126,13 @@ A divisão simples `used / elapsed` e médias móveis curtas falham em agentes r
 Execute `npx antigravity-statusline` em qualquer terminal — TUI em modo raw em Node.js puro com **redesenhos suaves e sem cintilação** no Windows Terminal, iTerm2, Kitty e VS Code:
 
 <p align="center">
-  <img src="./assets/tui-designer.svg" alt="TUI bilíngue sem dependências e designer visual de layout multilinha" width="100%" />
+  <img src="./assets/pt-BR/tui-designer.png" alt="TUI bilíngue sem dependências e designer visual de layout multilinha" width="100%" />
 </p>
 
 - **Cockpit Responsivo de 2 Colunas Divididas**: Em terminais amplos (`≥ 104 cols`), as configurações e o designer visual ficam lado a lado com alinhamento distribuído e destaque na linha inteira (`Tab` alterna os painéis; recuo elegante para 1 coluna em divisões estreitas).
 - **Designer Visual de 1–3 Linhas (`v`)**: Reordene widgets (`[`/`]`), mova Esquerda ↔ Direita (`←/→`), troque entre Linhas 1–3 (`1`/`2`/`3`), adicione/remova (`a`/`d`) e veja cada edição ao vivo.
 - **Cápsulas/Setas na TUI e Cores 24-Bit por Widget (`c`)**: Alterne pills arredondados Nerd Font (` `), setas inclinadas (` `) ou padding sem fonte especial direto na TUI, e sobrescreva qualquer widget individual com tokens semânticos ou cores hex `#RRGGBB`.
-- **Alternância Instantânea entre 10 Idiomas**: Alterne `Language` (`en` · `zh` · `zh-TW` · `ja` · `ko` · `fr` · `es` · `de` · `pt-BR` · `ru`) para localizar a barra de status e o título da aba com cápsulas simétricas, vocabulário natural por sistema de escrita, unidade semanal ISO `7d` e alinhamento sem tremor (0px) no slot externo (os menus da TUI estão em inglês / chinês simplificado).
+- **Alternância Instantânea entre 10 Idiomas**: Alterne `Language` (`en` · `zh` · `zh-TW` · `ja` · `ko` · `fr` · `es` · `de` · `pt-BR` · `ru`) para localizar simultaneamente a barra de status, o título da aba e os menus da TUI com cápsulas simétricas, vocabulário natural (unidade ISO `7d`) e alinhamento sem tremor (0px) no slot externo.
 
 ---
 
@@ -246,7 +246,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # TUI bilíngue interativa e designer de layout
 npm run doctor     # diagnóstico de ambiente e latência de renderização
-npm test           # 42 testes unitários e auditoria de privacidade sem rede
+npm test           # 43 testes unitários e auditoria de privacidade sem rede
 npm run benchmark  # reproduzir benchmarks de cota de 30 dias (--synthetic suportado)
 ```
 

@@ -67,8 +67,8 @@ test('docs-parity: all 10 READMEs stay structurally aligned with golden template
     assert.equal((txt.match(/^## /gm) || []).length, expectedH2, `${file}: h2 section count drifted`);
     assert.equal((txt.match(/<details>/g) || []).length, expectedDetails, `${file}: <details> count drifted`);
     assert.ok(txt.includes(expectedBadge), `${file}: missing synced test badge ${expectedBadge}`);
-    assert.ok(txt.includes('130%20kB'), `${file}: missing synced package size badge 130%20kB`);
-    assert.equal(/33%2F33|70%20kB|108%20kB/.test(txt), false, `${file}: stale legacy badge detected`);
+    assert.ok(txt.includes('135%20kB'), `${file}: missing synced package size badge 135%20kB`);
+    assert.equal(/33%2F33|70%20kB|108%20kB|130%20kB/.test(txt), false, `${file}: stale legacy badge detected`);
     assert.ok(txt.includes(`**${selfLabel}**`), `${file}: own language label **${selfLabel}** must be bolded`);
     assert.equal((txt.match(SWITCHER_RE) || []).length, 1, `${file}: switcher bar must bold exactly one language`);
     assert.equal(/[\uFF61-\uFF9F]/.test(txt), false, `${file}: half-width katakana is forbidden`);

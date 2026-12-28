@@ -58,9 +58,9 @@
 ### 定律 5：结构化告警通道（零正则耦合）
 挂件统一输出 `{ text, alert, slotPad, isState }` 元数据：`error` 状态、冷缓存（`≥ 80K` 上下文下命中率 `< 25%`）、`hybrid` 提前耗尽以及插件 `urgency: 'danger'` 直接置 `alert = true`，`joinSegments()` 直接读取布尔标志，彻底删除正则匹配——确保 **10 种语言与任意第三方插件 100% 一致触发警示红底**。
 
-### 定律 6：诚实分层本地化与 1:1 文档同构
-- **状态栏与动态标签页标题**：完整 10 语言原生体验与精确 `displayWidth()` 防溢出。
-- **TUI 交互菜单**（`src/tui.mjs`）：诚实标注为**中/英双语**，顶部状态栏与标题实时预览支持全部 10 种语言。
+### 定律 6：全 10 语言对齐与数据驱动视觉资产
+- **状态栏、标签页标题与 TUI 菜单**：通过 [`src/i18n.mjs`](../src/i18n.mjs) 与 [`src/tui-i18n.mjs`](../src/tui-i18n.mjs) 实现全部 10 种语言原生一致体验，并经 `displayWidth()` 校验窄屏与双栏宽度安全。
+- **真实终端实拍截图（`vhs`）与实拍嵌入矢量头图**：30 张界面展示图（10 语言 × `themes-styles.png`、`adaptive-width.png`、`tui-designer.png`）均由 [`scripts/generate-vhs.mjs`](../scripts/generate-vhs.mjs) + [`scripts/vhs-render.mjs`](../scripts/vhs-render.mjs)（`npm run vhs`）在真实 `vhs` + `ttyd` + `xterm.js` + `JetBrainsMono Nerd Font Mono` 终端里**直接实拍生成**；其余 20 张矢量头图/图表（`banner.svg`、`quota-engine.svg`）经 [`scripts/generate-vhs-embeds.mjs`](../scripts/generate-vhs-embeds.mjs)（`npm run vhs-embeds`）把真实 `vhs` 单行终端 PNG 条带以 base64 `<image>` **内嵌**回 SVG 外框，彻底告别假预览字样。
 - **文档体系**：以 `README.md` 和 `README.zh-CN.md` 为唯二黄金模板，其余 8 份派生文档保持 1:1 行数、章节、表格、基准数据与链接同构，由 [`test/docs-parity.test.mjs`](../test/docs-parity.test.mjs) 在 CI 中自动锁死。
 
 ---

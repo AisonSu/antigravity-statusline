@@ -8,8 +8,8 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-42%2F42%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-130%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-43%2F43%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-135%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 **English** · [简体中文](./README.zh-CN.md) · [繁體中文](./README.zh-TW.md) · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
@@ -49,7 +49,7 @@ Running via `npx` launches the **live interactive configurator** and automatical
 Pick from **6 presets** (`clean`, `minimal`, `blocks`, `powerline`, `capsule`, `hud-2line`), **5 visual styles** (`plain`, `pill` 24-bit shaded cards, `blocks` zero-Nerd-Font color ribbon, `powerline`, `capsule` — with automatic 2-row smart layering so Row 1 pills and Row 2 telemetry never stick together), **7 built-in themes** (including **Okabe-Ito colorblind-safe**), **6 progress bars** (`line`, `block`, `pill`, `braille`, `dots`, `none`), and **template-driven dynamic terminal tab titles** that let you spot which of 5 tabs is waiting for tool approval from the taskbar:
 
 <p align="center">
-  <img src="./assets/themes-styles.svg" alt="Visual gallery of presets, themes, progress bars, and dynamic tab titles" width="100%" />
+  <img src="./assets/themes-styles.png" alt="Visual gallery of presets, themes, progress bars, and dynamic tab titles" width="100%" />
 </p>
 
 ---
@@ -59,7 +59,7 @@ Pick from **6 presets** (`clean`, `minimal`, `blocks`, `powerline`, `capsule`, `
 Resize your terminal freely or work inside a narrow 76-column VS Code / tmux split pane. Instead of blindly clipping from the right (cutting off your quota!), the layout solver negotiates across **6 lossless single-line compaction tiers** before folding seamlessly into a symmetric 2-row telemetry cockpit — and **user-designed custom rows get the exact same per-row protection**.
 
 <p align="center">
-  <img src="./assets/adaptive-width.svg" alt="6-tier progressive responsive width adaptation demo" width="100%" />
+  <img src="./assets/adaptive-width.png" alt="6-tier progressive responsive width adaptation demo" width="100%" />
 </p>
 
 - **0px Horizontal Jitter**: State pills/capsules keep symmetric `1ch` interior padding with exterior-slot anti-jitter alignment (`Ready` / `Work` / `Tool` / `Think` / `Review` / `Allow` / `Error`; Chinese `待命` / `运行` / `工具` / `思考` / `确认` / `报错` = 4 cols), with transient badges anchored to the far right.
@@ -126,13 +126,13 @@ Simple `used / elapsed` division and short rolling averages break on real AI cod
 Run `npx antigravity-statusline` in any terminal — pure Node.js raw-mode TUI with **smooth, zero-flicker redraws** on Windows Terminal, iTerm2, Kitty, and VS Code:
 
 <p align="center">
-  <img src="./assets/tui-designer.svg" alt="Zero-dependency bilingual TUI and visual multi-row layout designer" width="100%" />
+  <img src="./assets/tui-designer.png" alt="Zero-dependency bilingual TUI and visual multi-row layout designer" width="100%" />
 </p>
 
 - **Responsive 2-Column Split-Pane Cockpit**: On wide terminals (`≥ 104 cols`), settings and the live layout designer sit side-by-side with space-between alignment and full-row highlights (`Tab` switches panes, graceful 1-column fallback on narrow splits).
 - **Visual 1–3 Row Designer (`v`)**: Reorder widgets (`[`/`]`), move Left ↔ Right (`←/→`), move across Row 1–3 (`1`/`2`/`3`), add/remove (`a`/`d`), and preview every edit live.
 - **TUI Caps/Arrows & Per-Widget 24-Bit Colors (`c`)**: Cycle Nerd Font rounded pills (` `), slant arrows (` `), or zero-font padding right in the TUI, and override any single widget with semantic tokens or `#RRGGBB` hex colors.
-- **Instant 10-Language Switch**: Flip `Language` (`en` · `zh` · `zh-TW` · `ja` · `ko` · `fr` · `es` · `de` · `pt-BR` · `ru`) to localize the status bar & tab title with symmetric capsules, natural per-script wording, and exterior-slot 0px-jitter alignment (TUI menus are in English / Simplified Chinese).
+- **Instant 10-Language Switch**: Flip `Language` (`en` · `zh` · `zh-TW` · `ja` · `ko` · `fr` · `es` · `de` · `pt-BR` · `ru`) to localize the status bar, tab title, and TUI menus simultaneously with symmetric capsules, natural per-script wording, and exterior-slot 0px-jitter alignment.
 
 ---
 
@@ -246,7 +246,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # interactive bilingual TUI & layout designer
 npm run doctor     # environment & render latency diagnostics
-npm test           # 42 unit & zero-network privacy audit tests
+npm test           # 43 unit & zero-network privacy audit tests
 npm run benchmark  # reproduce 30-day quota benchmarks (--synthetic supported)
 ```
 

@@ -60,9 +60,9 @@ All Latin/Cyrillic locales use ISO **`7d`** for the weekly label, matching `3d7h
 ### Law 5 — Structural Urgency Channel (Zero Regex Coupling)
 Every widget returns structured `{ text, alert, slotPad, isState }` metadata. `formatState()` sets `alert = true` on `error`, `formatCacheHealth()` sets `alert = true` on cold cache (`< 25%` at `≥ 80K` ctx), `quota` sets `alert = true` on early exhaustion in `hybrid` mode, and plugins set `urgency: 'danger'`. `joinSegments()` reads `seg.alert` directly — guaranteeing identical crimson alert backgrounds across **all 10 languages and third-party plugins**.
 
-### Law 6 — Honest Tiered Localization & 1:1 Doc Parity
-- **Status bar & tab titles**: full native localization across all 10 languages with exact `displayWidth()` layout safety.
-- **Interactive TUI menus** (`src/tui.mjs`): explicitly documented as **English / Simplified Chinese**, while the live status bar and title preview inside the TUI reflect all 10 languages.
+### Law 6 — Full 10-Language Parity & Data-Driven Assets
+- **Status bar, tab titles & interactive TUI**: full native localization across all 10 languages via [`src/i18n.mjs`](../src/i18n.mjs) and [`src/tui-i18n.mjs`](../src/tui-i18n.mjs), with `displayWidth()` safety across narrow and split-pane terminals.
+- **Real terminal screenshots (`vhs`) & embedded hero SVGs**: the 30 UI showcase images (10 languages × `themes-styles.png`, `adaptive-width.png`, `tui-designer.png`) are captured **directly from live PTY output** via [`scripts/generate-vhs.mjs`](../scripts/generate-vhs.mjs) + [`scripts/vhs-render.mjs`](../scripts/vhs-render.mjs) (`npm run vhs`, using `vhs` + `ttyd` + `xterm.js` + `JetBrainsMono Nerd Font Mono`). The 20 editorial SVGs (`banner.svg`, `quota-engine.svg`) embed real `vhs` 1-line PNG strips as self-contained base64 `<image>` tags via [`scripts/generate-vhs-embeds.mjs`](../scripts/generate-vhs-embeds.mjs) (`npm run vhs-embeds`) and [`scripts/generate-svgs.mjs`](../scripts/generate-svgs.mjs).
 - **Documentation**: `README.md` and `README.zh-CN.md` serve as golden templates; all 8 sibling READMEs maintain exact 1:1 section, table, benchmark, and link parity enforced by [`test/docs-parity.test.mjs`](../test/docs-parity.test.mjs).
 
 ---

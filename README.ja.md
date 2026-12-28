@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/banner.svg" alt="antigravity-statusline — ゼロ依存・適応型ターミナル HUD & スマートクォータ消費ペースエンジン" width="100%" />
+<img src="./assets/ja/banner.svg" alt="antigravity-statusline — ゼロ依存・適応型ターミナル HUD & スマートクォータ消費ペースエンジン" width="100%" />
 
 <br />
 
@@ -8,8 +8,8 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-42%2F42%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-130%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-43%2F43%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-135%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · [繁體中文](./README.zh-TW.md) · **日本語** · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
@@ -49,7 +49,7 @@ npx antigravity-statusline
 **6 種のプリセット**（`clean`, `minimal`, `blocks`, `powerline`, `capsule`, `hud-2line`）、**5 種のスタイル**（`plain`, 24-bit シェードカード `pill`, Nerd Font 不要カラーリボン `blocks`, `powerline`, 左右対称の `capsule` — 自動 2 行スマートレイヤーにより 1 行目のピルと 2 行目のテレメトリが密着しません）、**7 種の内蔵テーマ**（**Okabe-Ito 色覚多様性対応**を含む）、**6 種のプログレスバー**（`line`, `block`, `pill`, `braille`, `dots`, `none`）、そして 5 枚のタブからツール承認待ちのウィンドウをタスクバー上で即座に判別できる**テンプレート駆動の動的タブタイトル**を備えています。
 
 <p align="center">
-  <img src="./assets/themes-styles.svg" alt="プリセット・テーマ・プログレスバー・動的タブタイトルのビジュアルギャラリー" width="100%" />
+  <img src="./assets/ja/themes-styles.png" alt="プリセット・テーマ・プログレスバー・動的タブタイトルのビジュアルギャラリー" width="100%" />
 </p>
 
 ---
@@ -59,7 +59,7 @@ npx antigravity-statusline
 ターミナルを自由にリサイズしても、76 列の狭い VS Code / tmux 分割ペインで作業しても、右端のクォータを無造作に切り捨てることはありません。レイアウトソルバーが **6 段階の無損失 1 行圧縮** を順に調停してから、対称な 2 行テレメトリコックピットへシームレスに折り返します。**ユーザーが設計したカスタム行にも同じ行別保護が適用されます**。
 
 <p align="center">
-  <img src="./assets/adaptive-width.svg" alt="6 段階プログレッシブ幅適応のデモ" width="100%" />
+  <img src="./assets/ja/adaptive-width.png" alt="6 段階プログレッシブ幅適応のデモ" width="100%" />
 </p>
 
 - **横揺れ 0px**: 状態ラベル自体は左右対称カプセル内に余計な空白を入れず美しく収め、**外側スロット**で表示幅を厳密固定しています（日本語: `確認` / `準備` / `実行` / `呼出` / `思考` / `検証` / `認証` / `起動` / `異常` / `待機` = 4 列、英語: `Allow` / `Ready` / `Work` / `Tool` / `Think` / `Review` / `Auth` / `Init` / `Error` / `Wait`）。一時的なバッジは右端にアンカーされます。
@@ -87,7 +87,7 @@ npx antigravity-statusline
 単純な `used / elapsed` の割り算や短い移動平均は実運用の AI コーディングエージェントでは破綻します。集中的な午前作業だけで**7 日間クォータに真っ赤な `~10h left`** が点滅したり、たった 1 回のコールドキャッシュ再開で速度が 5 倍に跳ね上がったりします。
 
 <p align="center">
-  <img src="./assets/quota-engine.svg" alt="スマートクォータペースモードと 30 日間実測ベンチマーク" width="100%" />
+  <img src="./assets/ja/quota-engine.svg" alt="スマートクォータペースモードと 30 日間実測ベンチマーク" width="100%" />
 </p>
 
 ### 解決する 6 つの実運用エージェントシナリオ
@@ -126,13 +126,13 @@ npx antigravity-statusline
 任意のターミナルで `npx antigravity-statusline` を実行すると、Windows Terminal、iTerm2、Kitty、VS Code 上で**滑らかかつフリッカーフリーに再描画**される純粋 Node.js の raw-mode TUI が起動します。
 
 <p align="center">
-  <img src="./assets/tui-designer.svg" alt="ゼロ依存バイリンガル TUI とビジュアル複数行レイアウトデザイナー" width="100%" />
+  <img src="./assets/ja/tui-designer.png" alt="ゼロ依存バイリンガル TUI とビジュアル複数行レイアウトデザイナー" width="100%" />
 </p>
 
 - **レスポンシブ 2 カラム分割コックピット**: ワイド画面（`≥ 104 col`）では設定一覧とライブレイアウトデザイナーが左右に並び、両端揃えレイアウトと行全体ハイライトで操作できます（`Tab` でペイン切替、狭い分割ペインでは 1 カラムへ自動フォールバック）。
 - **ビジュアル 1〜3 行デザイナー（`v`）**: ウィジェットの並び替え（`[`/`]`）、左右移動（`←/→`）、1〜3 行間の移動（`1`/`2`/`3`）、追加・削除（`a`/`d`）をすべてライブプレビューしながら編集可能です。
 - **TUI キャップ / 矢印切替 & ウィジェット別 24-bit 配色（`c`）**: Nerd Font の角丸ピル（` `）、斜め矢印（` `）、またはフォント不要パディングを TUI 内で循環切替でき、任意の単一ウィジェットへセマンティックトークンまたは `#RRGGBB` 16 進カラーを上書きできます。
-- **10 言語の即時切替**: `Language`（`en` · `zh` · `zh-TW` · `ja` · `ko` · `fr` · `es` · `de` · `pt-BR` · `ru`）を切り替えると、左右対称カプセル、各言語体系に自然な表現、外側スロット 0px ジッター補正のままステータスバーとタブタイトルが即座にローカライズされます（TUI メニューは英語 / 簡体字中国語）。
+- **10 言語の即時切替**: `Language`（`en` · `zh` · `zh-TW` · `ja` · `ko` · `fr` · `es` · `de` · `pt-BR` · `ru`）を切り替えると、左右対称カプセル、各言語体系に自然な表現、外側スロット 0px ジッター補正のままステータスバー・タブタイトル・TUI メニューが即座にローカライズされます。
 
 ---
 
@@ -246,7 +246,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 対話型バイリンガル TUI & レイアウトデザイナー
 npm run doctor     # 環境・描画レイテンシ診断
-npm test           # 42 件のユニットテスト & ゼロ通信プライバシー監査
+npm test           # 43 件のユニットテスト & ゼロ通信プライバシー監査
 npm run benchmark  # 30 日間クォータベンチマークの再現（--synthetic 対応）
 ```
 

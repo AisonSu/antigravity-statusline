@@ -8,8 +8,8 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20请求%20(CI%20强校验)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-42%2F42%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-130%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-43%2F43%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-135%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · **简体中文** · [繁體中文](./README.zh-TW.md) · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
@@ -49,7 +49,7 @@ npx antigravity-statusline
 内置 **6 套一键预设**（`clean` / `minimal` / `blocks` / `powerline` / `capsule` / `hud-2line`）、**5 种视觉风格**（`plain`、`pill` 24-bit 暗底胶囊、`blocks` 零 Nerd Font 拼色块、`powerline`、`capsule`——多行下自动“上行胶囊 + 下行极简”智能分层不粘连）、**7 套主题**（含 **Okabe-Ito 色弱友好真彩色**）、**6 种进度条**（`line` / `block` / `pill` / `braille` / `dots` / `none`），配套模板化**动态终端标签页标题**——同时开 5 个窗口，扫一眼任务栏就能定位哪个在等你点审批：
 
 <p align="center">
-  <img src="./assets/themes-styles-zh.svg" alt="视觉画廊：5 套预设、7 套配色主题与动态终端标签页标题" width="100%" />
+  <img src="./assets/themes-styles-zh.png" alt="视觉画廊：5 套预设、7 套配色主题与动态终端标签页标题" width="100%" />
 </p>
 
 ---
@@ -59,7 +59,7 @@ npx antigravity-statusline
 无论你在 4K 宽屏写代码，还是在 76 列窄分屏里调试，排版引擎绝不粗暴截断右侧配额，而是按 **6 档无损级联**平滑瘦身，实在放不下时无缝折叠为左右对称双行驾驶舱——**哪怕你在排版设计器里自定义了 1～3 行布局，每一行依然独立享有这套自适应保护**。
 
 <p align="center">
-  <img src="./assets/adaptive-width-zh.svg" alt="零抖动 6 档渐进自适应宽度排版演示" width="100%" />
+  <img src="./assets/adaptive-width-zh.png" alt="零抖动 6 档渐进自适应宽度排版演示" width="100%" />
 </p>
 
 - **0px 水平零抖动**：状态胶囊内部严格对称无多余尾随空格，防抖补白置于胶囊外槽位（中文 `待命`/`运行`/`工具`/`思考`/`审查`/`确认`/`报错` = 4 列，英文 `Ready`/`Work`/`Tool`/`Think`/`Review`/`Allow`/`Error`），临时徽章全部右端锚定。
@@ -126,13 +126,13 @@ npx antigravity-statusline
 终端直接跑 `npx antigravity-statusline`——纯 Node.js 原生交互界面，在 Windows Terminal、iTerm2、Kitty、VS Code 终端里**顺滑零闪烁**：
 
 <p align="center">
-  <img src="./assets/tui-designer-zh.svg" alt="零依赖双语实时 TUI 与可视化多行自由排版设计器" width="100%" />
+  <img src="./assets/tui-designer-zh.png" alt="零依赖双语实时 TUI 与可视化多行自由排版设计器" width="100%" />
 </p>
 
 - **自适应左右双栏驾驶舱**：宽终端（`≥ 104 列`）自动并排展示配置项与可视化自由排版设计器，两端对齐 + 全行高亮（`Tab` 一键切焦点，窄分屏自动回退单栏）。
 - **可视化 1～3 行自由排版（按 `v`）**：`[`/`]` 调顺序、`←/→` 左右互移、`1`/`2`/`3` 跨行挪动、`a`/`d` 增删，顶部所见即所得。
 - **边角/箭头直选 & 单挂件 24-bit 独立配色（按 `c`）**：TUI 内直接切换圆角胶囊（` `）、斜切箭头（` `）或零字体留白，并可为任意单个挂件指定语义色或 `#RRGGBB` 真彩色。
-- **10 种语言实时切换**：拨动 `界面语言`（`en` · `zh` · `zh-TW` · `ja` · `ko` · `fr` · `es` · `de` · `pt-BR` · `ru`），状态栏与标签页标题实时切换为母语自然短词、对称胶囊内边距与外槽位 0px 零抖动对齐（TUI 菜单界面为中/英双语）。
+- **10 种语言实时切换**：拨动 `界面语言`（`en` · `zh` · `zh-TW` · `ja` · `ko` · `fr` · `es` · `de` · `pt-BR` · `ru`），状态栏、标签页标题与 TUI 菜单同步切换为母语自然短词、对称胶囊内边距与外槽位 0px 零抖动对齐。
 
 ---
 
@@ -246,7 +246,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 打开双语 TUI 与自由排版设计器
 npm run doctor     # 一键环境与渲染耗时体检
-npm test           # 42 项单元测试与零网络隐私审计
+npm test           # 43 项单元测试与零网络隐私审计
 npm run benchmark  # 复现 30 天配额回测对比（支持 --synthetic）
 ```
 

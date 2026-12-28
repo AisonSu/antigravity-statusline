@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/banner-zh.svg" alt="antigravity-statusline — 專為 Google Antigravity CLI 打造的零相依自適應狀態列與精準配額預估工具" width="100%" />
+<img src="./assets/zh-TW/banner.svg" alt="antigravity-statusline — 專為 Google Antigravity CLI 打造的零相依自適應狀態列與精準配額預估工具" width="100%" />
 
 <br />
 
@@ -8,8 +8,8 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20請求%20(CI%20強驗證)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-42%2F42%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-130%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-43%2F43%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-135%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · **繁體中文** · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
@@ -49,7 +49,7 @@ npx antigravity-statusline
 內建 **6 套一鍵預設**（`clean` / `minimal` / `blocks` / `powerline` / `capsule` / `hud-2line`）、**5 種視覺風格**（`plain`、`pill` 24-bit 暗底膠囊、`blocks` 零 Nerd Font 拼色塊、`powerline`、`capsule`——多行下自動「上行膠囊 + 下行極簡」智慧分層不沾黏）、**7 套主題**（含 **Okabe-Ito 色盲友善真彩色**）、**6 種進度條**（`line` / `block` / `pill` / `braille` / `dots` / `none`），搭配範本化**動態終端機分頁標題**——同時開 5 個視窗，掃一眼工作列就能定位哪個在等你點核准：
 
 <p align="center">
-  <img src="./assets/themes-styles-zh.svg" alt="視覺畫廊：5 套預設、7 套配色主題與動態終端機分頁標題" width="100%" />
+  <img src="./assets/zh-TW/themes-styles.png" alt="視覺畫廊：5 套預設、7 套配色主題與動態終端機分頁標題" width="100%" />
 </p>
 
 ---
@@ -59,7 +59,7 @@ npx antigravity-statusline
 無論你在 4K 寬螢幕寫程式，還是在 76 欄窄分割視窗裡除錯，排版引擎絕不粗暴截斷右側配額，而是按 **6 檔無損級聯**平滑瘦身，實在放不下時無縫摺疊為左右對稱雙行駕駛艙——**就算你在排版設計器裡自訂了 1～3 行版面，每一行依然獨立享有這套自適應保護**。
 
 <p align="center">
-  <img src="./assets/adaptive-width-zh.svg" alt="零抖動 6 檔漸進自適應寬度排版示範" width="100%" />
+  <img src="./assets/zh-TW/adaptive-width.png" alt="零抖動 6 檔漸進自適應寬度排版示範" width="100%" />
 </p>
 
 - **0px 水平零抖動**：狀態膠囊內部嚴格對稱無多餘尾隨空格，防抖補白置於膠囊外槽位（中文 `待命`/`執行`/`工具`/`思考`/`審查`/`確認`/`錯誤` = 4 欄，英文 `Ready`/`Work`/`Tool`/`Think`/`Review`/`Allow`/`Error`），臨時徽章全部右端錨定。
@@ -87,7 +87,7 @@ npx antigravity-statusline
 傳統「已用 ÷ 經過時間」或短視窗滑動平均套在真實 AI Agent 上很容易翻車：上午衝刺兩小時週配額就亮紅燈嚇你 **`可用 ~10h`**，午休回來冷快取失效一次直接把速度吹爆 5 倍。
 
 <p align="center">
-  <img src="./assets/quota-engine-zh.svg" alt="精準配額速率 3 種模式與 30 天實測對比" width="100%" />
+  <img src="./assets/zh-TW/quota-engine.svg" alt="精準配額速率 3 種模式與 30 天實測對比" width="100%" />
 </p>
 
 ### 針對 AI Agent 6 大真實使用情境專門最佳化
@@ -126,13 +126,13 @@ npx antigravity-statusline
 終端機直接跑 `npx antigravity-statusline`——純 Node.js 原生互動介面，在 Windows Terminal、iTerm2、Kitty、VS Code 終端機裡**順滑零閃爍**：
 
 <p align="center">
-  <img src="./assets/tui-designer-zh.svg" alt="零相依雙語即時 TUI 與視覺化多行自由排版設計器" width="100%" />
+  <img src="./assets/zh-TW/tui-designer.png" alt="零相依雙語即時 TUI 與視覺化多行自由排版設計器" width="100%" />
 </p>
 
 - **自適應左右雙欄駕駛艙**：寬終端機（`≥ 104 欄`）自動並排顯示設定項與視覺化自由排版設計器，兩端對齊 + 全行醒目標示（`Tab` 一鍵切焦點，窄分割視窗自動退回單欄）。
 - **視覺化 1～3 行自由排版（按 `v`）**：`[`/`]` 調順序、`←/→` 左右互移、`1`/`2`/`3` 跨行挪動、`a`/`d` 增刪，頂部所見即所得。
 - **邊角/箭頭直選 & 單一小工具 24-bit 獨立配色（按 `c`）**：TUI 內直接切換圓角膠囊（` `）、斜切箭頭（` `）或零字型留白，並可為任意單一小工具指定語意色或 `#RRGGBB` 真彩色。
-- **10 種語言即時切換**：切換 `介面語言`（`en` · `zh` · `zh-TW` · `ja` · `ko` · `fr` · `es` · `de` · `pt-BR` · `ru`），狀態列與分頁標題即時切換為母語自然短詞、對稱膠囊內距與外槽位 0px 零抖動對齊（TUI 選單介面為中/英雙語）。
+- **10 種語言即時切換**：切換 `介面語言`（`en` · `zh` · `zh-TW` · `ja` · `ko` · `fr` · `es` · `de` · `pt-BR` · `ru`），狀態列、分頁標題與 TUI 選單同步切換為母語自然短詞、對稱膠囊內距與外槽位 0px 零抖動對齊。
 
 ---
 
@@ -246,7 +246,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 開啟雙語 TUI 與自由排版設計器
 npm run doctor     # 一鍵環境與繪製耗時健檢
-npm test           # 42 項單元測試與零網路隱私稽核
+npm test           # 43 項單元測試與零網路隱私稽核
 npm run benchmark  # 重現 30 天配額回測對比（支援 --synthetic）
 ```
 

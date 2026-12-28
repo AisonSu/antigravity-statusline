@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/banner.svg" alt="antigravity-statusline — 제로 의존성 적응형 터미널 HUD 및 스마트 쿼터 속도 엔진" width="100%" />
+<img src="./assets/ko/banner.svg" alt="antigravity-statusline — 제로 의존성 적응형 터미널 HUD 및 스마트 쿼터 속도 엔진" width="100%" />
 
 <br />
 
@@ -8,8 +8,8 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-42%2F42%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-130%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-43%2F43%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-135%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · [繁體中文](./README.zh-TW.md) · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · **한국어** · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
@@ -49,7 +49,7 @@ npx antigravity-statusline
 **6개 프리셋**(`clean`, `minimal`, `blocks`, `powerline`, `capsule`, `hud-2line`), **5개 비주얼 스타일**(`plain`, `pill` 24비트 음영 카드, `blocks` Nerd Font 불필요 컬러 리본, `powerline`, `capsule` — 1행 필과 2행 텔레메트리가 서로 붙지 않도록 자동 2행 스마트 계층 분리 지원), **7개 내장 테마**(**Okabe-Ito 색각 이상 친화** 포함), **6종 진행률 바**(`line`, `block`, `pill`, `braille`, `dots`, `none`), 그리고 **템플릿 기반 동적 터미널 탭 제목**을 선택해 작업 표시줄에서 5개 탭 중 도구 승인을 기다리는 탭을 즉시 찾아낼 수 있습니다.
 
 <p align="center">
-  <img src="./assets/themes-styles.svg" alt="프리셋, 테마, 진행률 바, 동적 탭 제목 비주얼 갤러리" width="100%" />
+  <img src="./assets/ko/themes-styles.png" alt="프리셋, 테마, 진행률 바, 동적 탭 제목 비주얼 갤러리" width="100%" />
 </p>
 
 ---
@@ -59,7 +59,7 @@ npx antigravity-statusline
 터미널 크기를 자유롭게 조절하거나 76컬럼의 좁은 VS Code / tmux 분할 창에서도 편하게 작업하세요. 오른쪽의 쿼터를 무작정 잘라 내는 대신, 레이아웃 솔버가 **6단계 무손실 한 줄 압축**을 차례로 적용한 뒤 대칭형 2행 텔레메트리 콕핏으로 매끄럽게 전환합니다. **사용자가 직접 설계한 커스텀 행에도 동일한 행별 보호가 적용됩니다.**
 
 <p align="center">
-  <img src="./assets/adaptive-width.svg" alt="6단계 점진적 반응형 너비 적응 데모" width="100%" />
+  <img src="./assets/ko/adaptive-width.png" alt="6단계 점진적 반응형 너비 적응 데모" width="100%" />
 </p>
 
 - **0px 수평 흔들림 방지**: 상태 캡슐 내부는 앞뒤 공백 없이 대칭 여백(`1ch`)을 유지하고, 수평 흔들림 방지용 고정 슬롯 정렬은 캡슐 **바깥쪽**에 적용됩니다(한국어: `확인` / `대기` / `실행` / `도구` / `생각` / `검토` / `인증` / `시작` / `오류` / `보류` = 모두 4열; 영어: `Allow` / `Ready` / `Work` / `Tool` / `Think` / `Review` / `Auth` / `Init` / `Error` / `Wait`). 일시적인 배지는 맨 오른쪽에 고정됩니다.
@@ -87,7 +87,7 @@ npx antigravity-statusline
 단순한 `used / elapsed` 나눗셈이나 짧은 이동 평균은 실제 AI 코딩 에이전트 환경에서 쉽게 무너집니다. 오전 집중 작업 한 번으로 주간 쿼터에 **`~10h 남음` 빨간 경고**를 띄우거나, 콜드 캐시 재개 1회만으로 속도를 5배 폭증시킵니다.
 
 <p align="center">
-  <img src="./assets/quota-engine.svg" alt="스마트 쿼터 속도 모드 및 30일 실측 벤치마크" width="100%" />
+  <img src="./assets/ko/quota-engine.svg" alt="스마트 쿼터 속도 모드 및 30일 실측 벤치마크" width="100%" />
 </p>
 
 ### 해결한 6가지 실제 에이전트 시나리오
@@ -126,13 +126,13 @@ npx antigravity-statusline
 어떤 터미널에서든 `npx antigravity-statusline`을 실행하세요 — 순수 Node.js raw-mode TUI가 Windows Terminal, iTerm2, Kitty, VS Code에서 **부드럽고 깜빡임 없이** 다시 그려집니다.
 
 <p align="center">
-  <img src="./assets/tui-designer.svg" alt="제로 의존성 이중 언어 TUI 및 시각적 다중 행 레이아웃 디자이너" width="100%" />
+  <img src="./assets/ko/tui-designer.png" alt="제로 의존성 이중 언어 TUI 및 시각적 다중 행 레이아웃 디자이너" width="100%" />
 </p>
 
 - **반응형 2열 분할 창 콕핏**: 넓은 터미널(`≥ 104 col`)에서는 설정과 라이브 레이아웃 디자이너가 나란히 배치되며 양끝 정렬과 전체 행 하이라이트를 지원합니다(`Tab`으로 창 전환, 좁은 분할 창에서는 1열로 자연스럽게 폴백).
 - **시각적 1–3행 디자이너 (`v`)**: 위젯 순서 변경(`[`/`]`), 좌 ↔ 우 이동(`←/→`), 1–3행 간 이동(`1`/`2`/`3`), 추가/삭제(`a`/`d`)를 수행하며 모든 변경 사항을 실시간 미리보기로 확인합니다.
 - **TUI 캡/화살표 및 위젯별 24비트 색상 (`c`)**: TUI 안에서 Nerd Font 둥근 필(` `), 사선 화살표(` `) 또는 폰트 불필요 패딩을 순환 전환하고, 개별 위젯에 시맨틱 토큰이나 `#RRGGBB` 16진수 색상을 지정할 수 있습니다.
-- **10개 언어 즉시 전환**: `Language`(`en` · `zh` · `zh-TW` · `ja` · `ko` · `fr` · `es` · `de` · `pt-BR` · `ru`)를 바꾸면 대칭 캡슐, 언어별 자연스러운 표현, 캡슐 바깥 슬롯 기반 0px 흔들림 정렬을 유지한 채 상태 표시줄과 탭 제목이 즉시 현지화됩니다(TUI 메뉴는 영어 / 중국어 간체로 제공).
+- **10개 언어 즉시 전환**: `Language`(`en` · `zh` · `zh-TW` · `ja` · `ko` · `fr` · `es` · `de` · `pt-BR` · `ru`)를 바꾸면 대칭 캡슐, 언어별 자연스러운 표현, 캡슐 바깥 슬롯 기반 0px 흔들림 정렬을 유지한 채 상태 표시줄, 탭 제목, TUI 메뉴가 모두 즉시 현지화됩니다.
 
 ---
 
@@ -246,7 +246,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 대화형 이중 언어 TUI 및 레이아웃 디자이너
 npm run doctor     # 환경 및 렌더 지연 진단
-npm test           # 42개 단위 테스트 및 제로 네트워크 개인정보 감사 테스트
+npm test           # 43개 단위 테스트 및 제로 네트워크 개인정보 감사 테스트
 npm run benchmark  # 30일 쿼터 벤치마크 재현 (--synthetic 지원)
 ```
 
