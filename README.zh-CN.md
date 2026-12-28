@@ -8,7 +8,7 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20请求%20(CI%20强校验)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-29%2F29%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Tests](https://img.shields.io/badge/tests-33%2F33%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
 [![Package Size](https://img.shields.io/badge/gzip-70%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
@@ -245,7 +245,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 打开双语 TUI 与自由排版设计器
 npm run doctor     # 一键环境与渲染耗时体检
-npm test           # 29 项单元测试与零网络隐私审计
+npm test           # 33 项单元测试与零网络隐私审计
 npm run benchmark  # 复现 30 天配额回测对比（支持 --synthetic）
 ```
 

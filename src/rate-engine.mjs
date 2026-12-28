@@ -7,8 +7,11 @@ const DAY_SEC = 86400;
 const FIVE_H_SEC = 5 * 3600;
 const WEEK_SEC = 7 * DAY_SEC;
 const MAX_WEEKLY_HOURS = 336; // 14 days rolling flow ledger
-// Physical upper bound for a single normalized 5h step (400%/h) to block sub-second snapshot jump explosions.
-const MAX_FIVE_H_RATE = 4.0 / 3600;
+// Physical upper bounds to block impossible phantom bursts from oscillation or sub-second jumps.
+const MAX_FIVE_H_RATE = 4.0 / 3600; // 400%/h normalized 5h step cap
+const MAX_WEEKLY_PRIOR_RATE = 0.05; // 120%/d max frozen weekly prior
+const MAX_WEEKLY_HOUR_BURN = 0.50; // 50% max weekly burn attributed to a single hour bucket
+const WEEKLY_PRIOR_HOURS = 12;
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
@@ -75,13 +78,138 @@ function updateHedgeWeights(weights, predictions, actual, eta = 0.4, floor = 0.1
   return normalizeWeights(next, floor);
 }
 
+/**
+ * Self-heals physically impossible values continuously AND runs a stricter one-shot cleanup
+ * when upgrading from pre-conservation engines (`_meta.engineRev < 1`, e.g. v0.1.0–v0.1.3)
+ * so both severe (1339%/d) and mild ping-pong corruption are purged while clean history stays intact.
+ */
+const ENGINE_REV = 1;
+
+export function sanitizeRateStore(store) {
+  if (!store || typeof store !== 'object') return {};
+  const hasMeta = Boolean(store._meta && typeof store._meta === 'object');
+  const isLegacyRev = !hasMeta || (store._meta.engineRev ?? 0) < ENGINE_REV;
+  const maxHour = isLegacyRev ? 0.15 : MAX_WEEKLY_HOUR_BURN;
+  const maxPrior = isLegacyRev ? 0.025 : MAX_WEEKLY_PRIOR_RATE;
+
+  for (const [key, entry] of Object.entries(store)) {
+    if (key === '_meta' || !entry || typeof entry !== 'object') continue;
+    if (/-5h$/i.test(key)) {
+      const fastRate = entry.fastSec > 0 ? entry.fastBurn / entry.fastSec : 0;
+      const medRate = entry.medSec > 0 ? entry.medBurn / entry.medSec : 0;
+      const absurdTotal = isLegacyRev
+        ? entry.totalBurn > 1.2 && entry.totalActiveSec < 7200
+        : entry.totalBurn > 3.0 && entry.totalActiveSec < 3600;
+      const poisonedRates = isLegacyRev
+        ? fastRate > 0.0003 || medRate > 0.0002
+        : fastRate > MAX_FIVE_H_RATE || medRate > MAX_FIVE_H_RATE;
+      if (absurdTotal || poisonedRates) {
+        entry.fastBurn = 0;
+        entry.fastSec = 0;
+        entry.medBurn = 0;
+        entry.medSec = 0;
+        entry.totalActiveSec = 0;
+        entry.totalBurn = 0;
+        entry.pendingUp = null;
+        entry.evalPreds = null;
+      } else if (entry.pendingUp && typeof entry.pendingUp.hits !== 'number') {
+        entry.pendingUp = null;
+      }
+    } else if (/-week(?:ly)?$/i.test(key)) {
+      let purgedSpike = false;
+      if (Array.isArray(entry.hourly)) {
+        const beforeLen = entry.hourly.length;
+        entry.hourly = entry.hourly.filter(
+          (p) => Array.isArray(p) && Number.isFinite(p[0]) && p[1] > 0 && p[1] <= maxHour,
+        );
+        purgedSpike = entry.hourly.length < beforeLen;
+      }
+      if (
+        purgedSpike ||
+        (typeof entry.priorRate === 'number' && (entry.priorRate < 0 || entry.priorRate > maxPrior))
+      ) {
+        entry.priorRate = 0;
+      }
+      const used = typeof entry.lastRem === 'number' ? Math.max(0, 1 - entry.lastRem) : 1;
+      const badCycleBurn = isLegacyRev
+        ? purgedSpike || (typeof entry.cycBurn === 'number' && entry.cycBurn > used + 0.05)
+        : typeof entry.cycBurn === 'number' && entry.cycBurn > 1.05;
+      if (badCycleBurn) {
+        entry.cycBurn = 0;
+        entry.cycPhi = 0;
+        entry.hasBurned = false;
+      }
+      if (entry.pendingUp && typeof entry.pendingUp.hits !== 'number') {
+        entry.pendingUp = null;
+      }
+    }
+  }
+
+  if (isLegacyRev) {
+    if (!store._meta || typeof store._meta !== 'object') {
+      store._meta = { planTier: null, sessions: {}, kappa: {}, savedCircadian: null };
+    }
+    store._meta.engineRev = ENGINE_REV;
+  }
+  return store;
+}
+
 export function loadRateStore(filePath) {
   try {
     const raw = fs.readFileSync(filePath, 'utf8');
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    return parsed && typeof parsed === 'object' ? sanitizeRateStore(parsed) : {};
   } catch {
     return {};
+  }
+}
+
+/**
+ * Non-blocking advisory lockfile (`O_CREAT | O_EXCL` with 250ms stale takeover).
+ * Prevents concurrent multi-window 300ms redraws from clobbering `pendingUp` or `lastResetAtMs`.
+ * Returns `false` immediately if busy so statusline rendering never blocks.
+ */
+export function withRateStoreLock(filePath, fn) {
+  const lockPath = `${filePath}.lock`;
+  let fd = null;
+  try {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        fd = fs.openSync(lockPath, 'wx');
+        break;
+      } catch (err) {
+        if (err?.code !== 'EEXIST') throw err;
+        try {
+          const st = fs.statSync(lockPath);
+          if (Date.now() - st.mtimeMs > 250) {
+            fs.unlinkSync(lockPath);
+            continue;
+          }
+        } catch {
+          continue;
+        }
+        return false; // Lock held by active peer redraw -> fail-open skip write
+      }
+    }
+    if (fd === null) return false;
+    fn();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (fd !== null) {
+      try {
+        fs.closeSync(fd);
+      } catch {
+        // Ignore
+      }
+      try {
+        fs.unlinkSync(lockPath);
+      } catch {
+        // Ignore
+      }
+    }
   }
 }
 
@@ -125,20 +253,28 @@ function resolvePoolKey(fiveHKey, weeklyKey, model) {
 function updateSessionRegistry(store, ctxMeta, nowMs) {
   let dirty = false;
   if (!store._meta || typeof store._meta !== 'object') {
-    store._meta = { planTier: null, sessions: {}, kappa: {} };
+    store._meta = { planTier: null, sessions: {}, kappa: {}, savedCircadian: null, engineRev: ENGINE_REV };
     dirty = true;
   }
   const meta = store._meta;
   if (!meta.sessions || typeof meta.sessions !== 'object') meta.sessions = {};
   if (!meta.kappa || typeof meta.kappa !== 'object') meta.kappa = {};
-  // Drop dead legacy key if present
   if ('modelStats' in meta) {
     delete meta.modelStats;
     dirty = true;
   }
+  if ('capacity' in meta) {
+    delete meta.capacity;
+    dirty = true;
+  }
 
-  // Only a capacity unit change (plan tier upgrade/downgrade) invalidates flow statistics.
+  // Explicit capacity unit change (e.g. Pro -> Ultra, or future Ultra 5x -> Ultra 20x):
+  // Reset burn magnitudes cleanly while preserving the dimensionless 24h personal sleep/wake profile!
   if (ctxMeta.planTier && meta.planTier && ctxMeta.planTier !== meta.planTier) {
+    const weekEntry = store[`${ctxMeta.pool}-weekly`];
+    if (weekEntry?.hourly?.length > 0) {
+      meta.savedCircadian = buildCircadianProfile(weekEntry.hourly, meta.savedCircadian);
+    }
     for (const key of Object.keys(store)) {
       if (key !== '_meta') delete store[key];
     }
@@ -165,7 +301,13 @@ function updateSessionRegistry(store, ctxMeta, nowMs) {
     nowMs - prev.ts >= 30_000;
 
   if (sessionChanged) {
-    meta.sessions[sid] = { ts: nowMs, active: mainActive, subagents: subCount, tasks: taskCount, pool };
+    meta.sessions[sid] = {
+      ts: nowMs,
+      active: mainActive,
+      subagents: subCount,
+      tasks: taskCount,
+      pool,
+    };
     dirty = true;
   }
 
@@ -180,54 +322,72 @@ function updateSessionRegistry(store, ctxMeta, nowMs) {
       dirty = true;
       continue;
     }
-    // Isolate concurrency aggregation strictly to sessions sharing the same quota pool (`gemini` vs `3p`).
     if ((info.pool || 'gemini') !== pool) continue;
     const subs = Math.max(0, info.subagents || 0);
     const tasks = Math.max(0, info.tasks || 0);
     if (info.active || subs > 0) anyActive = true;
     if (subs > 0 || tasks > 0) anyUnattended = true;
     totalSubagents += subs;
-    totalEffectiveWorkers += (info.active ? 1 : 0) + subs;
+    // Weight subagents conservatively (0.5x vs 1.0x main window) to avoid instant over-amplification on lightweight readers.
+    totalEffectiveWorkers += (info.active ? 1 : 0) + subs * 0.5;
   }
 
-  return { meta, anyActive, anyUnattended, totalSubagents, kEff: Math.max(1, totalEffectiveWorkers), dirty };
+  return {
+    meta,
+    anyActive,
+    anyUnattended,
+    totalSubagents,
+    kEff: Math.max(1, totalEffectiveWorkers),
+    dirty,
+  };
 }
 
 function concurrencyScale(kEff) {
-  return clamp(Math.pow(Math.max(1, kEff), 0.65), 1.0, 5.0);
+  return clamp(Math.pow(Math.max(1, kEff), 0.65), 1.0, 4.5);
 }
 
 /**
- * Stock-Flow Demultiplexer with hysteresis confirmation:
- * Separates server-side stock jumps (scheduled resets, holiday/mid-cycle resets, silent partial top-ups)
- * from transient out-of-order stale reads. Confirmed stock jumps NEVER wipe flow intensity estimators.
+ * Conservation-Guaranteed Stock-Flow Demultiplexer:
+ * 1. Irreversible Epoch Monotonicity: stale packets with older `resetAtMs` are rejected outright.
+ *    Genuine epoch resets require >= 25% of period length (`1.25h` on 5h, `42h` on 7d) or full refresh.
+ * 2. Cycle Watermark Conservation: `pendingUp` tracks `{ rem, ts, hits }`. Any reading returning near
+ *    `lastRem` clears `pendingUp`, mathematically proving 0.0000% phantom energy under bistable ping-pong.
  */
-function classifyStockTransition(entry, curRem, resetAtMs, nowMs) {
+function classifyStockTransition(entry, curRem, resetAtMs, periodSec, nowMs) {
   const dtMs = Math.max(0, nowMs - entry.lastTs);
+  if (Number.isFinite(resetAtMs) && Number.isFinite(entry.lastResetAtMs) && resetAtMs < entry.lastResetAtMs - 120_000) {
+    return { kind: 'stale', isEpochReset: false, nextPending: entry.pendingUp ?? null };
+  }
+
+  const minResetJumpMs = periodSec * 0.25 * 1000;
   const resetMovedForward =
     Number.isFinite(resetAtMs) &&
     Number.isFinite(entry.lastResetAtMs) &&
-    resetAtMs > entry.lastResetAtMs + 120_000;
+    resetAtMs > entry.lastResetAtMs + minResetJumpMs;
   const fastFullReset = curRem >= 0.995 && entry.lastRem < 0.98 && dtMs > 15_000;
   const isUp = curRem > entry.lastRem + 0.0001;
 
   if (resetMovedForward || fastFullReset) {
-    return { kind: 'jump', nextPending: null };
+    return { kind: 'jump', isEpochReset: true, nextPending: null };
   }
   if (!isUp) {
-    return { kind: 'flow', nextPending: null };
+    return { kind: 'flow', isEpochReset: false, nextPending: null };
+  }
+
+  // Huge sustained upward jump after >=10m silence (genuine offline refill / bonus grant)
+  if (curRem > entry.lastRem + 0.05 && dtMs > 600_000) {
+    return { kind: 'jump', isEpochReset: false, nextPending: null };
   }
 
   const prev = entry.pendingUp;
-  // Confirm persistent upward jump (silent refill / partial holiday reset without reset_time advance).
-  if (prev && curRem >= prev.rem - 0.005 && nowMs - prev.ts >= 30_000) {
-    return { kind: 'jump', nextPending: null };
+  if (prev && curRem >= prev.rem - 0.005) {
+    const hits = (prev.hits || 1) + 1;
+    if (hits >= 3 && nowMs - prev.ts >= 120_000) {
+      return { kind: 'jump', isEpochReset: false, nextPending: null };
+    }
+    return { kind: 'stale', isEpochReset: false, nextPending: { rem: prev.rem, ts: prev.ts, hits } };
   }
-  if (curRem > entry.lastRem + 0.02 && dtMs > 180_000) {
-    return { kind: 'jump', nextPending: null };
-  }
-  const nextPending = prev && curRem >= prev.rem - 0.005 ? prev : { rem: curRem, ts: nowMs };
-  return { kind: 'stale', nextPending };
+  return { kind: 'stale', isEpochReset: false, nextPending: { rem: curRem, ts: nowMs, hits: 1 } };
 }
 
 function computeRemainingStaySec(avgSessionSec, elapsedSessionSec, continuousAutoSec, anyUnattended) {
@@ -270,7 +430,7 @@ function integrateFiveHourContinuous(rem, rActive, rLong, recency, tauRemSec) {
   return (lo + hi) * 0.5;
 }
 
-function buildCircadianProfile(hourly) {
+function buildCircadianProfile(hourly, priorProfile = null) {
   const rawHour = new Array(24).fill(0);
   let total = 0;
   for (const [hEpoch, burn] of hourly) {
@@ -282,8 +442,13 @@ function buildCircadianProfile(hourly) {
   const smoothHour = rawHour.map(
     (_, h) => 0.2 * rawHour[(h + 23) % 24] + 0.6 * rawHour[h] + 0.2 * rawHour[(h + 1) % 24],
   );
+  const hasSaved = Array.isArray(priorProfile) && priorProfile.length === 24;
   const alphaH = Math.max(0.25, total * 0.6);
-  const hourMults = smoothHour.map((s) => clamp(((s + alphaH / 24) / (total + alphaH)) * 24, 0.5, 1.75));
+  const hourMults = smoothHour.map((s, h) => {
+    const priorVal = hasSaved ? priorProfile[h] : 1.0;
+    const post = (s + (alphaH / 24) * priorVal) / (total + alphaH);
+    return clamp(post * 24, 0.5, 1.75);
+  });
   const meanH = hourMults.reduce((a, b) => a + b, 0) / 24 || 1;
   return hourMults.map((m) => m / meanH);
 }
@@ -367,8 +532,12 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
     store[bucketKey] = entry;
     dirty = true;
   } else {
-    const tr = classifyStockTransition(entry, curRem, resetAtMs, nowMs);
-    if (Boolean(tr.nextPending) !== Boolean(entry.pendingUp) || tr.nextPending?.ts !== entry.pendingUp?.ts) {
+    const tr = classifyStockTransition(entry, curRem, resetAtMs, FIVE_H_SEC, nowMs);
+    if (
+      Boolean(tr.nextPending) !== Boolean(entry.pendingUp) ||
+      tr.nextPending?.ts !== entry.pendingUp?.ts ||
+      tr.nextPending?.hits !== entry.pendingUp?.hits
+    ) {
       entry.pendingUp = tr.nextPending;
       dirty = true;
     }
@@ -377,7 +546,13 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
       // Pure Stock Jump: re-anchor balance & cycle expiry; keep ALL flow statistics intact (0.00% plunge).
       isJump = true;
       entry.lastRem = curRem;
-      if (Number.isFinite(resetAtMs)) entry.lastResetAtMs = resetAtMs;
+      if (Number.isFinite(resetAtMs)) {
+        entry.lastResetAtMs = tr.isEpochReset
+          ? resetAtMs
+          : Number.isFinite(entry.lastResetAtMs)
+            ? Math.max(entry.lastResetAtMs, resetAtMs)
+            : resetAtMs;
+      }
       entry.lastTs = nowMs;
       entry.censored = curRem <= 0.005;
       entry.evalTs = nowMs;
@@ -495,7 +670,12 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
         entry.lastTs = nowMs;
         entry.lastRem = curRem;
         entry.lastKEff = kEff;
-        if (Number.isFinite(resetAtMs)) entry.lastResetAtMs = resetAtMs;
+        // Monotonic high-water mark: NEVER allow resetAtMs to regress backward during normal flow!
+        if (Number.isFinite(resetAtMs)) {
+          entry.lastResetAtMs = Number.isFinite(entry.lastResetAtMs)
+            ? Math.max(entry.lastResetAtMs, resetAtMs)
+            : resetAtMs;
+        }
         entry.lastState = isIdle ? 'idle' : 'active';
         dirty = true;
       }
@@ -514,8 +694,11 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
   const idleSec = Math.max(0, (nowMs - (entry.lastActiveTs ?? entry.lastTs)) / 1000);
   const recency = isAutonomous ? 1.0 : idleSec <= 900 ? 1.0 : Math.exp(-(idleSec - 900) / 3600);
 
-  const rFast = entry.fastSec > 0 && entry.fastBurn > 0 ? kScaleNow * (entry.fastBurn / entry.fastSec) : null;
-  const rMed = entry.medSec > 0 && entry.medBurn > 0 ? kScaleNow * (entry.medBurn / entry.medSec) : null;
+  const obsScale = concurrencyScale(Math.max(1, entry.lastKEff || 1));
+  // Damp unvalidated instantaneous concurrency surge (e.g. dispatching 3 lightweight readers) until real du confirms it.
+  const predScale = kScaleNow > obsScale ? Math.min(kScaleNow, obsScale * 1.8) : kScaleNow;
+  const rFast = entry.fastSec > 0 && entry.fastBurn > 0 ? predScale * (entry.fastBurn / entry.fastSec) : null;
+  const rMed = entry.medSec > 0 && entry.medBurn > 0 ? predScale * (entry.medBurn / entry.medSec) : null;
   const rWin = elapsed >= 600 && used >= 0.005 ? used / elapsed : null;
 
   const evalDt = (nowMs - (entry.evalTs ?? nowMs)) / 1000;
@@ -631,8 +814,6 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
  * 3. Rolling-24h Upward Surge Lift:
  *    One exact circadian cycle (24h, zero diurnal aliasing) smoothly lifts λ during genuine crunches.
  */
-const WEEKLY_PRIOR_HOURS = 12;
-
 function computeWeeklyBaseRate(entry, curH, hourMults) {
   const { priorRate, cycBurn, cycPhi, hourly, firstTrackedMs } = entry;
   let base = priorRate > 0 ? (priorRate * WEEKLY_PRIOR_HOURS + cycBurn) / (WEEKLY_PRIOR_HOURS + cycPhi) : cycPhi > 0 ? cycBurn / cycPhi : 0;
@@ -673,7 +854,7 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
     const cleanHourly = Array.isArray(prev?.hourly)
       ? prev.hourly.filter((p) => Array.isArray(p) && p[0] >= minHour && p[0] <= curH && p[1] > 0 && p[1] <= 0.15)
       : [];
-    const hourMultsMig = buildCircadianProfile(cleanHourly);
+    const hourMultsMig = buildCircadianProfile(cleanHourly, meta.savedCircadian);
     const priorRate =
       typeof prev?.histRate === 'number' && prev.histRate > 0 && prev.histRate * 3600 < 0.05
         ? prev.histRate * 3600
@@ -715,7 +896,7 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
     store[bucketKey] = entry;
     dirty = true;
   } else {
-    const hourMultsPre = buildCircadianProfile(entry.hourly);
+    const hourMultsPre = buildCircadianProfile(entry.hourly, meta.savedCircadian);
     if (curH > entry.lastPhiH) {
       if (entry.hasBurned && !entry.censored) {
         const startH = Math.max(entry.lastPhiH + 1, curH - MAX_WEEKLY_HOURS);
@@ -727,29 +908,37 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
       dirty = true;
     }
 
-    const tr = classifyStockTransition(entry, curRem, resetAtMs, nowMs);
-    if (Boolean(tr.nextPending) !== Boolean(entry.pendingUp) || tr.nextPending?.ts !== entry.pendingUp?.ts) {
+    const tr = classifyStockTransition(entry, curRem, resetAtMs, WEEK_SEC, nowMs);
+    if (
+      Boolean(tr.nextPending) !== Boolean(entry.pendingUp) ||
+      tr.nextPending?.ts !== entry.pendingUp?.ts ||
+      tr.nextPending?.hits !== entry.pendingUp?.hits
+    ) {
       entry.pendingUp = tr.nextPending;
       dirty = true;
     }
 
     if (tr.kind === 'jump') {
-      const resetMoved =
-        Number.isFinite(resetAtMs) &&
-        Number.isFinite(entry.lastResetAtMs) &&
-        resetAtMs > entry.lastResetAtMs + 120_000;
-      const fullReset = curRem >= 0.995 && entry.lastRem < 0.98;
-      if (resetMoved || fullReset) {
-        // Freeze exact live posterior λ(t^-) as the new cycle's Gamma prior => 1.0000x continuity!
-        const livePost = computeWeeklyBaseRate(entry, curH, hourMultsPre);
-        if (livePost > 0) entry.priorRate = livePost;
+      if (tr.isEpochReset) {
+        // Non-amplifying frozen prior: freeze ONLY the calm cycle rate (never r24-lifted spikes),
+        // requiring >= 6h bio-exposure & >= 1% burn, strictly bounded by MAX_WEEKLY_PRIOR_RATE.
+        if (entry.cycPhi >= 6 && entry.cycBurn >= 0.01) {
+          const calmRate = entry.cycBurn / entry.cycPhi;
+          if (calmRate > 0) entry.priorRate = Math.min(calmRate, MAX_WEEKLY_PRIOR_RATE);
+        }
         entry.cycBurn = 0;
         entry.cycPhi = 0;
         entry.hasBurned = false;
       }
       // Silent partial refill keeps (priorRate, cycBurn, cycPhi) untouched!
       entry.lastRem = curRem;
-      if (Number.isFinite(resetAtMs)) entry.lastResetAtMs = resetAtMs;
+      if (Number.isFinite(resetAtMs)) {
+        entry.lastResetAtMs = tr.isEpochReset
+          ? resetAtMs
+          : Number.isFinite(entry.lastResetAtMs)
+            ? Math.max(entry.lastResetAtMs, resetAtMs)
+            : resetAtMs;
+      }
       entry.lastTs = nowMs;
       entry.censored = curRem <= 0.005;
       dirty = true;
@@ -776,16 +965,17 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
           meta.kappa[group] = typeof prevK === 'number' ? prevK * 0.8 + ratio * 0.2 : ratio;
         }
 
-        // Guard cold-start snapshot jumps from poisoning the 14-day flow ledger & circadian curve.
+        // Guard cold-start snapshot jumps & physically impossible single-step spikes from poisoning weekly ledger.
         const isColdJump = du >= 0.03 && dtSec < 60 && nowMs - entry.firstTrackedMs < 120_000;
-        if (du > 0 && !isColdJump) {
+        const isImpossibleStep = du > 0.05 && dtSec < 60;
+        if (du > 0 && !isColdJump && !isImpossibleStep) {
           if (!entry.hasBurned) {
             entry.hasBurned = true;
             const hourFrac = clamp(1 - (nowMs / HOUR_MS - curH), 0.25, 1);
             entry.cycPhi += hourFrac * hourMultsPre[new Date(curH * HOUR_MS).getHours()];
             entry.lastPhiH = curH;
           }
-          entry.cycBurn += du;
+          entry.cycBurn = Math.min(1.0, entry.cycBurn + du);
 
           const prevH = Math.floor(entry.lastTs / HOUR_MS);
           const rawSpan = Math.max(1, curH - prevH + 1);
@@ -796,9 +986,9 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
           for (let hEpoch = startH; hEpoch <= curH; hEpoch++) {
             const lastBucket = entry.hourly[entry.hourly.length - 1];
             if (lastBucket && lastBucket[0] === hEpoch) {
-              lastBucket[1] += perHour;
+              lastBucket[1] = Math.min(MAX_WEEKLY_HOUR_BURN, lastBucket[1] + perHour);
             } else {
-              entry.hourly.push([hEpoch, perHour]);
+              entry.hourly.push([hEpoch, Math.min(MAX_WEEKLY_HOUR_BURN, perHour)]);
             }
           }
         }
@@ -808,7 +998,12 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
 
         entry.lastTs = nowMs;
         entry.lastRem = curRem;
-        if (Number.isFinite(resetAtMs)) entry.lastResetAtMs = resetAtMs;
+        // Monotonic high-water mark: NEVER allow resetAtMs to regress backward during normal flow!
+        if (Number.isFinite(resetAtMs)) {
+          entry.lastResetAtMs = Number.isFinite(entry.lastResetAtMs)
+            ? Math.max(entry.lastResetAtMs, resetAtMs)
+            : resetAtMs;
+        }
         dirty = true;
       }
     }
@@ -818,7 +1013,7 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
   const elapsed = Number.isFinite(resetSec) && resetSec > 0 && resetSec < WEEK_SEC ? WEEK_SEC - resetSec : 0;
   const used = Math.max(0, 1 - effectiveRem);
 
-  const hourMults = buildCircadianProfile(entry.hourly);
+  const hourMults = buildCircadianProfile(entry.hourly, meta.savedCircadian);
   let ratePerHour = computeWeeklyBaseRate(entry, curH, hourMults);
 
   // Brand-new user cold-start shrinkage ONLY before any prior exists and tracked cycle exposure < 12h.
@@ -909,8 +1104,14 @@ export function evaluateQuotaRates(store, { fiveH, weekly }, metaInput, nowMs) {
         : null,
   };
 
+  let preDirty = false;
+  if (store._meta && typeof store._meta === 'object' && (store._meta.engineRev ?? 0) < ENGINE_REV) {
+    sanitizeRateStore(store);
+    preDirty = true;
+  }
+
   const sessionInfo = updateSessionRegistry(store, ctxMeta, nowMs);
-  let dirty = sessionInfo.dirty;
+  let dirty = preDirty || sessionInfo.dirty;
 
   let prevWeeklyCalendarRate = null;
   const we = weekly?.key ? store[weekly.key] : null;

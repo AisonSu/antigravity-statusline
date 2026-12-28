@@ -11,7 +11,13 @@ import {
 import { readTranscriptTelemetry } from './cost-estimator.mjs';
 import { resolveCustomWidgets } from './custom-widgets.mjs';
 import { loadPlugins, loadUserThemes, runPluginWidget } from './plugins.mjs';
-import { evaluateQuotaRates, loadRateStore, resolveResetTiming, saveRateStore } from './rate-engine.mjs';
+import {
+  evaluateQuotaRates,
+  loadRateStore,
+  resolveResetTiming,
+  saveRateStore,
+  withRateStoreLock,
+} from './rate-engine.mjs';
 import {
   B,
   DIM,
@@ -747,24 +753,30 @@ export function collectTelemetrySnapshot(data = {}, cfg = loadConfig(), nowMs = 
   const cacheHitRatio = cacheTotal >= 20_000 ? (cu?.cache_read_input_tokens ?? 0) / cacheTotal : null;
 
   const { fiveH, weekly } = pickQuotaPair(data.quota, data.model);
-  const rateStore = externalStore ?? loadRateStore(cfg.rateStateFile);
-  const rateRes = evaluateQuotaRates(
-    rateStore,
-    { fiveH, weekly },
-    {
-      sessionId: data.conversation_id || data.session_id || 'default',
-      agentState: data.agent_state,
-      model: data.model,
-      planTier: data.plan_tier,
-      runningSubagents,
-      taskCount: data.task_count ?? 0,
-      ctxTokens: ctxData.usedTokens,
-      cacheHitRatio,
-    },
-    nowMs,
-  );
-  if (!externalStore && rateRes.dirty) {
-    saveRateStore(cfg.rateStateFile, rateStore);
+  const metaInput = {
+    sessionId: data.conversation_id || data.session_id || 'default',
+    agentState: data.agent_state,
+    model: data.model,
+    planTier: data.plan_tier,
+    runningSubagents,
+    taskCount: data.task_count ?? 0,
+    ctxTokens: ctxData.usedTokens,
+    cacheHitRatio,
+  };
+
+  let rateRes;
+  if (externalStore) {
+    rateRes = evaluateQuotaRates(externalStore, { fiveH, weekly }, metaInput, nowMs);
+  } else {
+    // Non-blocking advisory lock prevents concurrent 300ms multi-window redraws from clobbering state.
+    const locked = withRateStoreLock(cfg.rateStateFile, () => {
+      const store = loadRateStore(cfg.rateStateFile);
+      rateRes = evaluateQuotaRates(store, { fiveH, weekly }, metaInput, nowMs);
+      if (rateRes.dirty) saveRateStore(cfg.rateStateFile, store);
+    });
+    if (!locked) {
+      rateRes = evaluateQuotaRates(loadRateStore(cfg.rateStateFile), { fiveH, weekly }, metaInput, nowMs);
+    }
   }
 
   const quotaItems = [

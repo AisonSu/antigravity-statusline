@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { evaluateQuotaRates } from '../src/rate-engine.mjs';
+import { evaluateQuotaRates, sanitizeRateStore } from '../src/rate-engine.mjs';
 
 const HOUR_MS = 3600_000;
 const DAY_MS = 86400_000;
@@ -399,7 +399,7 @@ test('rate-engine: mid-5h reset before 20m keeps live intensity with zero plunge
   assert.ok(after.fiveH.etaSec > before.fiveH.etaSec, 'Higher stock after reset should lengthen ETA while keeping rate intact');
 });
 
-test('rate-engine: hysteresis confirms silent partial refill & rapid <60s full reset without deadlock', () => {
+test('rate-engine: hysteresis confirms silent partial refill (>=3 hits, >=2m) & rapid <60s full reset without deadlock', () => {
   const store = {};
   const t0 = new Date('2026-12-25T10:00:00').getTime();
   const sameReset = new Date(t0 + 5 * DAY_MS).toISOString();
@@ -409,7 +409,7 @@ test('rate-engine: hysteresis confirms silent partial refill & rapid <60s full r
     { sessionId: 'a', agentState: 'working' },
     t0,
   );
-  // 1st upward reading (0.95) after 10s -> held in pendingUp (guards against 1-poll stale snapshot)
+  // 1st upward reading (0.95) after 10s -> held in pendingUp (hits=1)
   evaluateQuotaRates(
     store,
     { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.95, reset_time: sameReset } } },
@@ -417,14 +417,24 @@ test('rate-engine: hysteresis confirms silent partial refill & rapid <60s full r
     t0 + 10_000,
   );
   assert.equal(store['gemini-weekly'].lastRem, 0.47);
-  assert.ok(store['gemini-weekly'].pendingUp);
+  assert.equal(store['gemini-weekly'].pendingUp.hits, 1);
 
-  // Persistent 2nd upward reading (0.95) 35s later -> confirmed silent refill!
+  // 2nd upward reading (0.95) after 60s -> still held (hits=2, < 120s)
   evaluateQuotaRates(
     store,
     { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.95, reset_time: sameReset } } },
     { sessionId: 'a', agentState: 'working' },
-    t0 + 45_000,
+    t0 + 70_000,
+  );
+  assert.equal(store['gemini-weekly'].lastRem, 0.47);
+  assert.equal(store['gemini-weekly'].pendingUp.hits, 2);
+
+  // 3rd persistent upward reading (0.95) >= 120s after first -> confirmed silent refill!
+  evaluateQuotaRates(
+    store,
+    { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.95, reset_time: sameReset } } },
+    { sessionId: 'a', agentState: 'working' },
+    t0 + 135_000,
   );
   assert.equal(store['gemini-weekly'].lastRem, 0.95);
   assert.equal(store['gemini-weekly'].pendingUp, null);
@@ -434,13 +444,13 @@ test('rate-engine: hysteresis confirms silent partial refill & rapid <60s full r
     store,
     { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.54, reset_time: sameReset } } },
     { sessionId: 'a', agentState: 'working' },
-    t0 + 100_000,
+    t0 + 200_000,
   );
   evaluateQuotaRates(
     store,
     { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 1.0, reset_time: sameReset } } },
     { sessionId: 'a', agentState: 'working' },
-    t0 + 120_000,
+    t0 + 220_000,
   );
   assert.equal(store['gemini-weekly'].lastRem, 1.0);
 });
@@ -522,4 +532,137 @@ test('rate-engine: one-shot v6 -> v7 migration preserves clean history & purges 
   assert.equal(store['gemini-weekly'].hourly.length, 3, 'Poisoned 0.2785 spike should be dropped while keeping 3 clean buckets');
   assert.ok(out.fiveH.ratePerHourPct > 3, `Expected preserved 5h rate, got ${out.fiveH.ratePerHourPct}`);
   assert.ok(out.weekly.ratePerDayPct > 18 && out.weekly.ratePerDayPct < 30, `Expected preserved ~24%/d weekly prior, got ${out.weekly.ratePerDayPct}`);
+});
+
+test('rate-engine: monotonic epoch & watermark conservation eliminate bistable ping-pong & 1339%/d explosions', () => {
+  const store = {};
+  const t0 = new Date('2026-12-28T00:00:00Z').getTime();
+  const base5 = t0 + 5 * HOUR_MS;
+  const baseW = t0 + 6 * DAY_MS;
+
+  // Seed clean baseline
+  evaluateQuotaRates(
+    store,
+    {
+      fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: 0.96, reset_time: new Date(base5).toISOString() } },
+      weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.97, reset_time: new Date(baseW).toISOString() } },
+    },
+    { sessionId: 'win-a', agentState: 'working', planTier: 'Google AI Ultra' },
+    t0,
+  );
+
+  // Alternate 50 rounds of bistable fork (0.96/base vs 0.985/base+180s) simulating two conflicting windows!
+  for (let i = 1; i <= 50; i++) {
+    const isB = i % 2 === 1;
+    const t = t0 + i * 20_000;
+    evaluateQuotaRates(
+      store,
+      {
+        fiveH: {
+          key: 'gemini-5h',
+          bucket: { remaining_fraction: isB ? 0.985 : 0.96, reset_time: new Date(base5 + (isB ? 180_000 : 0)).toISOString() },
+        },
+        weekly: {
+          key: 'gemini-weekly',
+          bucket: { remaining_fraction: isB ? 0.985 : 0.97, reset_time: new Date(baseW + (isB ? 180_000 : 0)).toISOString() },
+        },
+      },
+      { sessionId: isB ? 'win-b' : 'win-a', agentState: 'working', planTier: 'Google AI Ultra' },
+      t,
+    );
+  }
+
+  // ZERO phantom energy created, ZERO priorRate amplification, monotonic high-water resetAtMs!
+  assert.equal(store['gemini-5h'].totalBurn, 0, 'Ping-pong must fabricate 0% 5h burn');
+  assert.equal(store['gemini-weekly'].cycBurn, 0, 'Ping-pong must fabricate 0% weekly burn');
+  assert.equal(store['gemini-weekly'].priorRate, 0, '3m reset jitter must never freeze priorRate');
+  assert.equal(store['gemini-weekly'].lastResetAtMs, baseW, 'Stale jittered packet must never overwrite lastResetAtMs');
+});
+
+test('rate-engine: sanitizeRateStore self-heals live poisoned 1088%/h & 1339%/d state', () => {
+  const poisoned = {
+    _meta: { planTier: 'Google AI Ultra', sessions: {}, kappa: {} },
+    'gemini-5h': {
+      v: 7,
+      fastBurn: 0.068,
+      fastSec: 625,
+      medBurn: 0.078,
+      medSec: 1392,
+      totalActiveSec: 1911,
+      totalBurn: 4.43,
+      pendingUp: { rem: 0.95 },
+    },
+    'gemini-weekly': {
+      v: 7,
+      hourly: [[499538, 0.002], [499560, 10.878]],
+      priorRate: 0.5579,
+      cycBurn: 0.002,
+      cycPhi: 0.6,
+      pendingUp: { rem: 0.976 },
+    },
+  };
+  sanitizeRateStore(poisoned);
+  assert.equal(poisoned['gemini-5h'].totalBurn, 0);
+  assert.equal(poisoned['gemini-weekly'].hourly.length, 1);
+  assert.equal(poisoned['gemini-weekly'].priorRate, 0);
+  assert.equal(poisoned['gemini-weekly'].pendingUp, null);
+});
+
+test('rate-engine: explicit planTier upgrade resets burn magnitude while preserving 24h circadian shape', () => {
+  const store = {};
+  const t0 = new Date('2026-12-27T14:00:00Z').getTime();
+  let rem = 1.0;
+  for (let h = 0; h < 24; h++) {
+    rem -= h % 24 < 12 ? 0.01 : 0.001;
+    evaluateQuotaRates(
+      store,
+      { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: Math.max(0.2, rem), reset_in_seconds: 7 * 86400 - h * 3600 } } },
+      { sessionId: 's1', agentState: 'working', planTier: 'Pro' },
+      t0 + h * HOUR_MS,
+    );
+  }
+  evaluateQuotaRates(
+    store,
+    { weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.99, reset_in_seconds: 7 * 86400 } } },
+    { sessionId: 's1', agentState: 'working', planTier: 'Ultra' },
+    t0 + 25 * HOUR_MS,
+  );
+  assert.equal(store._meta.planTier, 'Ultra');
+  assert.equal(store['gemini-weekly'].cycBurn, 0);
+  assert.equal(store['gemini-weekly'].priorRate, 0);
+  assert.ok(Array.isArray(store._meta.savedCircadian) && store._meta.savedCircadian.length === 24);
+});
+
+test('rate-engine: v0.1.3 -> v0.1.4 one-shot engineRev cleanup heals mild ping-pong while preserving clean history', () => {
+  // Mild corruption below ongoing hard caps (0.22/h, 84%/d prior, 0.35 cycBurn vs 0.03 used, 1.4 totalBurn in 30m)
+  const mild = {
+    _meta: { planTier: 'Google AI Ultra', sessions: {}, kappa: {} }, // missing engineRev
+    'gemini-5h': {
+      v: 7,
+      fastBurn: 0.05,
+      fastSec: 300,
+      medBurn: 0.08,
+      medSec: 1200,
+      totalActiveSec: 1800,
+      totalBurn: 1.4,
+      pendingUp: { rem: 0.96, ts: 1000 }, // legacy pendingUp without hits
+    },
+    'gemini-weekly': {
+      v: 7,
+      lastRem: 0.97,
+      hourly: [[499500, 0.015], [499520, 0.02], [499560, 0.22]],
+      priorRate: 0.035,
+      cycBurn: 0.35,
+      cycPhi: 4,
+      hasBurned: true,
+      pendingUp: { rem: 0.98, ts: 1000 },
+    },
+  };
+  sanitizeRateStore(mild);
+  assert.equal(mild._meta.engineRev, 1);
+  assert.equal(mild['gemini-5h'].totalBurn, 0);
+  assert.equal(mild['gemini-5h'].pendingUp, null);
+  assert.equal(mild['gemini-weekly'].hourly.length, 2, 'Clean buckets survive while 0.22 spike is purged');
+  assert.equal(mild['gemini-weekly'].priorRate, 0, 'Prior frozen alongside poisoned spike is reset');
+  assert.equal(mild['gemini-weekly'].cycBurn, 0, 'Inflated cycBurn > used + 0.05 is reset');
 });
