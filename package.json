@@ -30,6 +30,7 @@
     "./rate-engine": "./src/rate-engine.mjs",
     "./fact-log": "./src/fact-log.mjs",
     "./i18n": "./src/i18n.mjs",
+    "./tui-i18n": "./src/tui-i18n.mjs",
     "./themes": "./src/themes.mjs",
     "./config": "./src/config.mjs",
     "./plugins": "./src/plugins.mjs"
@@ -44,6 +45,9 @@
     "config": "node src/setup.mjs",
     "setup": "node src/setup.mjs",
     "doctor": "node src/doctor.mjs",
+    "svgs": "node scripts/generate-svgs.mjs",
+    "vhs": "node scripts/generate-vhs.mjs",
+    "vhs-embeds": "node scripts/generate-vhs-embeds.mjs",
     "preview": "node src/preview.mjs --all",
     "benchmark": "node benchmarks/benchmark.mjs"
   },

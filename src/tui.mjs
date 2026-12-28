@@ -15,6 +15,7 @@ import {
 } from './config.mjs';
 import { LANGUAGE_NAMES } from './i18n.mjs';
 import { displayWidth, renderStatusLine } from './statusline.mjs';
+import { TUI_I18N as UI_TEXT } from './tui-i18n.mjs';
 import {
   B,
   CAP_PRESETS,
@@ -50,105 +51,6 @@ const TAB_BADGE_BG = '\x1b[48;2;28;33;54m';
 const TITLE_KEYS = Object.keys(TITLE_PRESETS);
 const ARROW_KEYS = Object.keys(POWERLINE_ARROW_PRESETS);
 const CAP_KEYS = Object.keys(CAP_PRESETS);
-
-const UI_TEXT = {
-  zh: {
-    header: 'antigravity-statusline · 交互式实时配置器',
-    headerTag: '零闪烁原生 TUI',
-    scene: '预览场景 [p]',
-    tabTitle: '标签页标题',
-    leftPaneTitle: '配置项',
-    leftHintActive: '←/→ 切换',
-    leftHintIdle: 'Tab 聚焦',
-    rightTitleLayout: '可视化自由排版设计器 [v]',
-    rightTitleWidgets: '挂件开关与配色 [w]',
-    rightSwitchToWidgets: '[w] 挂件',
-    rightSwitchToLayout: '[v] 排版',
-    rows: {
-      preset: '布局预设',
-      theme: '配色主题',
-      styleMode: '视觉风格',
-      decor: '边角/箭头',
-      barStyle: '进度条样式',
-      separator: '分隔符',
-      layout: '排版模式',
-      quotaMode: '配额模式',
-      language: '界面语言',
-      titlePreset: '窗口标题模板',
-      costScope: '费用统计范围',
-      vcsDirty: 'Git 脏状态',
-      vcsPathStyle: '目录路径样式',
-      globalBold: '全局加粗',
-      layoutEditor: '自由排版设计器...',
-      widgets: '挂件开关与配色...',
-    },
-    decorAuto: '自动',
-    layoutEditorHint: 'Enter / v 自定义 1-3 行',
-    widgetsHint: (n) => `Enter / w 开关 ${n} 个挂件`,
-    mainHelp:
-      '[↑/↓] 移动   [←/→] 切换   [Tab / v / w] 切右栏   [p] 场景   [s] 保存安装   [r] 重置   [q] 退出',
-    widgetsTitle: '挂件开关与单挂件配色（Space 开关 · c 切换配色 · Tab/Esc 返回）',
-    widgetsHelp: '[↑/↓] 移动   [Space] 开关   [c] 配色   [v] 排版   [Tab/b] 左栏   [s] 保存   [q] 退出',
-    layoutTitle: '可视化自由排版设计器（1-3 行 · 左右挪动 · 排序 · 单挂件配色）',
-    layoutHelp:
-      '[↑/↓] 选中   [[/]] 排序   [←/→] 左↔右   [1/2/3] 跨行   [a/d] 增删   [c] 配色   [Tab/b] 左栏   [s] 保存',
-    rowLabel: (i) => `第 ${i + 1} 行`,
-    emptySlot: '(空)',
-    defaultColor: 'theme',
-    on: '开启',
-    off: '关闭',
-    savedMsg: '已保存并写入配置！按 q 退出。',
-    resetMsg: '已恢复默认配置（按 s 保存生效）。',
-  },
-  en: {
-    header: 'antigravity-statusline · Interactive Configurator',
-    headerTag: 'Zero-Flicker Live TUI',
-    scene: 'Preview [p]',
-    tabTitle: 'Tab Title',
-    leftPaneTitle: 'Settings',
-    leftHintActive: '←/→ change',
-    leftHintIdle: 'Tab focus',
-    rightTitleLayout: 'Visual Layout Designer [v]',
-    rightTitleWidgets: 'Widgets & Colors [w]',
-    rightSwitchToWidgets: '[w] Widgets',
-    rightSwitchToLayout: '[v] Layout',
-    rows: {
-      preset: 'Preset',
-      theme: 'Theme',
-      styleMode: 'Style Mode',
-      decor: 'Caps / Arrows',
-      barStyle: 'Progress Bar',
-      separator: 'Separator',
-      layout: 'Layout',
-      quotaMode: 'Quota Mode',
-      language: 'Language',
-      titlePreset: 'Title Template',
-      costScope: 'Cost Rollup',
-      vcsDirty: 'Git Dirty',
-      vcsPathStyle: 'VCS Path',
-      globalBold: 'Global Bold',
-      layoutEditor: 'Layout Designer...',
-      widgets: 'Widgets & Colors...',
-    },
-    decorAuto: 'auto',
-    layoutEditorHint: 'Enter / v customize 1-3 rows',
-    widgetsHint: (n) => `Enter / w toggle ${n} widgets`,
-    mainHelp:
-      '[↑/↓] Move   [←/→] Change   [Tab / v / w] Right Pane   [p] Scene   [s] Save   [r] Reset   [q] Quit',
-    widgetsTitle: 'Widgets & Per-Widget Colors (Space toggle · c color · Tab/Esc back)',
-    widgetsHelp: '[↑/↓] Move   [Space] Toggle   [c] Color   [v] Layout   [Tab/b] Left   [s] Save   [q] Quit',
-    layoutTitle: 'Visual Multi-Row Layout Designer (1-3 rows · reorder · align · colors)',
-    layoutHelp:
-      '[↑/↓] Select   [[/]] Order   [←/→] L↔R   [1/2/3] Row   [a/d] Add/Del   [c] Color   [Tab/b] Left   [s] Save',
-    rowLabel: (i) => `Row ${i + 1}`,
-    emptySlot: '(empty)',
-    defaultColor: 'theme',
-    on: 'on',
-    off: 'off',
-    savedMsg: 'Saved & installed! Press q to exit.',
-    resetMsg: 'Reset to defaults (press s to save).',
-  },
-};
 
 export function createPreviewScenes(now = Date.now()) {
   const curHour = Math.floor(now / 3600_000);

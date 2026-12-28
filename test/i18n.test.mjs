@@ -6,6 +6,8 @@ import { LANGUAGE_NAMES, normalizeLanguage, STATUS_I18N, TITLE_I18N, VALID_LANGU
 import { displayWidth, renderStatusLine, stripAnsi } from '../src/statusline.mjs';
 import { getTheme } from '../src/themes.mjs';
 import { renderTitle } from '../src/title.mjs';
+import { createPreviewScenes, renderTuiFrame } from '../src/tui.mjs';
+import { TUI_I18N } from '../src/tui-i18n.mjs';
 
 const EXPECTED_STATE_KEYS = [
   'confirm',
@@ -36,6 +38,22 @@ test('all 10 languages have clean, unpadded, modern dictionaries with coherent u
     assert.ok(dict.weeklyLabel && dict.empty && dict.emptyShort && dict.plenty && dict.cacheCold && dict.cacheLabel && dict.todayLabel);
     assert.ok(dict.etaPrefix || dict.etaSuffix, `Missing etaPrefix/etaSuffix for ${lang}`);
     assert.ok(TITLE_I18N[lang].confirm && TITLE_I18N[lang].error);
+
+    // Verify full 10-language TUI menu dictionary completeness
+    const t = TUI_I18N[lang];
+    assert.ok(t && t.header && t.headerTag && t.mainHelp && t.widgetsHelp && t.layoutHelp && t.defaultColor, `Missing TUI_I18N[${lang}]`);
+    assert.equal(typeof t.rowLabel, 'function');
+    assert.equal(typeof t.widgetsHint, 'function');
+    for (const k of Object.keys(TUI_I18N.en.rows)) {
+      assert.ok(t.rows?.[k], `Missing TUI_I18N[${lang}].rows.${k}`);
+    }
+    const scenes = createPreviewScenes(Date.UTC(2026, 11, 20, 14, 0, 0));
+    for (const page of ['main', 'layout', 'widgets']) {
+      const frame = renderTuiFrame({ cfg: { ...DEFAULT_CONFIG, language: lang }, scenes, sceneIdx: 0, page, cursor: 0 }, 126, 36);
+      assert.ok(stripAnsi(frame).includes(t.header), `TUI header missing for ${lang}/${page}`);
+      const help = page === 'main' ? t.mainHelp : page === 'layout' ? t.layoutHelp : t.widgetsHelp;
+      assert.ok(displayWidth(help) <= 104, `TUI help too wide for 104-col split pane in ${lang}/${page}: ${displayWidth(help)}`);
+    }
 
     if (ISO_7D_LANGS.has(lang)) {
       assert.equal(dict.weeklyLabel, '7d', `${lang} must use ISO '7d' matching '3d7h' and '%/d'`);
@@ -129,5 +147,20 @@ test('all 10 languages maintain symmetric capsules, 0px exterior-slot jitter, an
     const alertBg = getTheme(pillCfg.theme).pill.alertBg;
     const alertBgCount = pillRaw.split(alertBg).length - 1;
     assert.ok(alertBgCount >= 2, `Expected theme alertBg (${JSON.stringify(alertBg)}) for BOTH error state and cold cache in ${lang}, got ${alertBgCount}`);
+
+    // Verify 0 horizontal overflow across narrow-to-wide panes in all 5 styles
+    for (const styleMode of ['plain', 'pill', 'blocks', 'powerline', 'capsule']) {
+      for (const cols of [72, 84, 100, 130]) {
+        const out = renderStatusLine(
+          { ...coldPayload, terminal_width: cols, tool_confirmation_pending: true },
+          { ...cfg, styleMode, quotaMode: 'hybrid', layout: 'auto' },
+          now,
+          {},
+        );
+        for (const line of out.trimEnd().split('\n')) {
+          assert.ok(displayWidth(line) <= cols - 2, `Overflow for ${lang}/${styleMode} at cols=${cols}: width=${displayWidth(line)}`);
+        }
+      }
+    }
   }
 });
