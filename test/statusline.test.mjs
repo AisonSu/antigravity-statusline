@@ -487,3 +487,65 @@ test('setup: detects ephemeral npx/dlx/bunx cache paths vs permanent local clone
   assert.equal(isEphemeralCachePath('/home/u/.npm/_npx/abc/node_modules/agy-statusline/src'), true);
   assert.equal(isEphemeralCachePath('D:\\code\\agy-statusline\\src'), false);
 });
+
+test('v0.2.0 HUD: cold-cache USD loss, silent refill badge, turns-to-compact, and circadian TZ alignment', async () => {
+  // 1. Cold-cache USD loss badge when >= 80K context & < 25% hit
+  const coldLossPayload = {
+    ...samplePayload,
+    terminal_width: 140,
+    model: { id: 'gemini-4-neon', display_name: 'Gemini 4 Neon' },
+    context_window: {
+      total_input_tokens: 600_000,
+      context_window_size: 1_048_576,
+      used_percentage: 76,
+      current_usage: { input_tokens: 580_000, cache_read_input_tokens: 20_000, output_tokens: 500 },
+    },
+  };
+  const coldJson = renderStatusLineJson(coldLossPayload, { ...DEFAULT_CONFIG, language: 'zh' }, now, makeStore());
+  assert.equal(coldJson.cache.cold, true);
+  assert.ok(coldJson.cache.coldLossUsd > 1.0, `Expected coldLossUsd > $1, got ${coldJson.cache.coldLossUsd}`);
+  const coldLine = stripAnsi(renderStatusLine(coldLossPayload, { ...DEFAULT_CONFIG, language: 'zh', styleMode: 'plain' }, now, makeStore()));
+  assert.match(coldLine, /缓存冷! -\$\d/);
+
+  // 2. Silent partial refill badge (`↑+X%`) from hysteresis-confirmed store jump
+  const { evaluateQuotaRates, buildCircadianProfile } = await import('../src/rate-engine.mjs');
+  const rstW = now + 5 * 86400_000;
+  const store = {};
+  const qIn = (rem) => ({ weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: rem, reset_time: new Date(rstW).toISOString() } } });
+  evaluateQuotaRates(store, qIn(0.80), { sessionId: 'r1', agentState: 'working', timeZone: 'Asia/Shanghai' }, now - 300_000);
+  evaluateQuotaRates(store, qIn(0.88), { sessionId: 'r1', agentState: 'working', timeZone: 'Asia/Shanghai' }, now - 180_000);
+  evaluateQuotaRates(store, qIn(0.88), { sessionId: 'r1', agentState: 'working', timeZone: 'Asia/Shanghai' }, now - 100_000);
+  const confirmed = evaluateQuotaRates(store, qIn(0.88), { sessionId: 'r1', agentState: 'working', timeZone: 'Asia/Shanghai' }, now - 10_000);
+  assert.equal(confirmed.weekly.refillBadge?.deltaPct, 8);
+  const refillLine = stripAnsi(
+    renderStatusLine({ ...samplePayload, terminal_width: 140, quota: { 'gemini-weekly': { remaining_fraction: 0.88, reset_time: new Date(rstW).toISOString() } } }, { ...DEFAULT_CONFIG, language: 'zh', styleMode: 'plain' }, now, store),
+  );
+  assert.ok(refillLine.includes('↑+8%'), `Expected silent refill badge ↑+8%, got: ${refillLine}`);
+
+  // 3. Circadian profile respects explicit timeZone shift (UTC-8 vs UTC+8)
+  const hEpoch = Math.floor(Date.UTC(2026, 11, 20, 12, 0, 0) / 3600_000);
+  const profLA = buildCircadianProfile([[hEpoch, 0.05]], null, 'America/Los_Angeles');
+  const profSH = buildCircadianProfile([[hEpoch, 0.05]], null, 'Asia/Shanghai');
+  assert.notDeepEqual(profLA, profSH);
+
+  // 4. Context turns-to-compact estimate via incremental transcript tail
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-ctxvel-'));
+  try {
+    const tPath = path.join(tmpDir, 'transcript.jsonl');
+    const lines = [500_000, 520_000, 540_000, 560_000].map((c, idx) =>
+      JSON.stringify({ type: 'PLANNER_RESPONSE', created_at: new Date(now - (4 - idx) * 60_000).toISOString(), input_tokens: 20_000, cache_read_tokens: c - 20_000, output_tokens: 500 }),
+    );
+    fs.writeFileSync(tPath, lines.join('\n') + '\n', 'utf8');
+    const velPayload = {
+      ...samplePayload,
+      terminal_width: 140,
+      transcript_path: tPath,
+      conversation_id: 'ctxvel-test-001',
+      context_window: { total_input_tokens: 560_000, context_window_size: 1_048_576, used_percentage: 71 },
+    };
+    const velLine = stripAnsi(renderStatusLine(velPayload, { ...DEFAULT_CONFIG, language: 'zh', styleMode: 'plain' }, now, makeStore()));
+    assert.match(velLine, /~\d+轮/, `Expected turns-to-compact (~N轮), got: ${velLine}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

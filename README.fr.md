@@ -8,13 +8,13 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-44%2F44%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-170%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-46%2F46%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-182%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · [繁體中文](./README.zh-TW.md) · [日本語](./README.ja.md) · **Français** · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
 
-[Démarrage rapide](#démarrage-rapide) · [Galerie visuelle](#galerie-visuelle-et-titres-donglets-dynamiques) · [Largeur adaptative](#moteur-de-largeur-adaptative-6-niveaux-sans-saccade) · [Moteur de quota](#moteur-intelligent-de-rythme-et-prévision-de-quota) · [TUI en direct](#tui-bilingue-et-concepteur-visuel-multi-lignes) · [Télémétrie](#télémétrie-native-antigravity-18-widgets) · [Plugins et SDK](#extensibilité--plugins-thèmes-json-et-mode-headless---json) · [Analyse de l'algorithme](./docs/DESIGN.md)
+[Démarrage rapide](#démarrage-rapide) · [Galerie visuelle](#galerie-visuelle-et-titres-donglets-dynamiques) · [Largeur adaptative](#moteur-de-largeur-adaptative-6-niveaux-sans-saccade) · [Moteur de quota](#moteur-intelligent-de-rythme-et-prévision-de-quota) · [TUI en direct](#tui-bilingue-et-concepteur-visuel-multi-lignes) · [Télémétrie](#télémétrie-native-antigravity-18-widgets) · [Cockpit stats](#cockpit-interactif-dusage-de-rythme-et-de-cache) · [Plugins et SDK](#extensibilité--plugins-thèmes-json-et-mode-headless---json) · [Analyse de l'algorithme](./docs/DESIGN.md)
 
 </div>
 
@@ -141,12 +141,26 @@ Lancez `npx antigravity-statusline` dans n'importe quel terminal — TUI en mode
 | Catégorie | Widgets intégrés | Points forts |
 | :--- | :--- | :--- |
 | **Identité et VCS** | `state` · `model` · `agent` · `mode` · `vim` · `sandbox` · `vcs` | États en capsules symétriques sans gigue ; lecture disque directe `< 1ms` **Git (incl. worktrees `wt`) / Jujutsu (`jj`) / Mercurial (`hg`)** + état dirty/upstream en cache TTL 10s (`main*↑1`) |
-| **Contexte et quota** | `context` · `cache` · `quota` · `cost` | Barre de contexte alignée sur la compaction (`AGY_CLI_AUTO_COMPACT_OVERRIDE`) ; alerte de cache froid **`FROID !`** ; rythme de quota `rate`/`eta`/`hybrid` ; **estimation USD incrémentale locale (`~$24.5 (auj. $68 · 30d $1.5K)`)** même sur abonnements Pro/Ultra |
+| **Contexte et quota** | `context` · `cache` · `quota` · `cost` | Barre de contexte alignée sur la compaction + **`~Nt` tours avant compaction** ; alerte de perte empirique **`FROID ! -$X`** ; badge de recharge silencieuse **`↑+X%`** ; rythme de quota aligné sur `timeZone` et estimation USD incrémentale locale |
 | **Agent et personnalisé** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | Compteurs d'outils en direct (`edit×6·run×4`) et temps écoulé (`⏱42m`) lus de façon incrémentale dans le transcript ; rôles Swarm (`sub:3(research,test)`) ; badges en ligne `text:PROD` et widgets shell à cache TTL |
 
 > **Pourquoi `context` peut-il afficher `> 100%` (ex. `794/786K 101%`) ou `cache 100%` ?**
 > - **Contexte `> 100%`** : le dénominateur (`786K`) est votre **plafond d'auto-compaction** (ex. `0.75 × 1,048,576` lorsque `AGY_CLI_AUTO_COMPACT_OVERRIDE=75%`), et non la fenêtre physique complète de `1,048K`. Les jetons utilisés reprennent `total_input_tokens` (avec repli sur la somme des champs `current_usage`), et le HUD ne borne volontairement **pas** `pct` à `100%`, afin d'afficher honnêtement tout dépassement bref avant le déclenchement de l'auto-compaction.
 > - **Cache `100%`** : le taux de réussite vaut `cache_read_input_tokens / (input_tokens + cache_read_input_tokens)` arrondi via `Math.round()` ; sur un grand contexte chaud, tout tour atteignant `>= 99.5%` s'affiche à `100%`.
+
+---
+
+## Cockpit interactif d'usage, de rythme et de cache
+
+Lancez `npx antigravity-statusline stats` pour ouvrir un **tableau de bord analytique interactif en 10 langues et sans dépendance** basé sur vos fichiers locaux `transcript.jsonl` et `quota-log.jsonl` (aucune lecture de vos prompts ou sorties, titres `node:sqlite` en lecture seule avec raccourci `[h]` pour les masquer, sélecteur de fuseau horaire IANA/`UTC±N` avec recherche, et édition numérique stricte du budget et du forfait) :
+
+<p align="center">
+  <img src="./assets/fr/stats-cache.png" alt="Cockpit stats interactif : efforts de raisonnement, courbe de survie du cache froid et taux quotidien de cache froid (3–30 min)" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./assets/fr/stats-rhythm.png" alt="Cockpit stats interactif : matrice circadienne 24h × 7d, pouvoir d'achat empirique du quota et habitudes d'outils de l'agent" width="100%" />
+</p>
 
 ---
 
@@ -216,6 +230,7 @@ Requiert **Node.js ≥ 18** (`0` dépendance d'exécution).
 | `npx antigravity-statusline` | Lancer la TUI bilingue interactive et installer durablement |
 | `npx antigravity-statusline update [--check]` | Vérifier ou mettre à jour le runtime répliqué / clone git sans toucher à votre configuration |
 | `npx antigravity-statusline replay` | Supprimer la vue jetable `quota-view.json` et rejouer de façon déterministe `quota-log.jsonl` (14d) |
+| `npx antigravity-statusline stats [--tab 1-4] [--tz <IANA>]` | Cockpit interactif en 10 langues : usage, rythme circadien, survie du cache et valeur du quota |
 | `npx antigravity-statusline doctor` | Diagnostiquer Node, `settings.json`, l'échappement Windows `cmd /c`, le plafond de compaction et la latence de rendu |
 | `npx antigravity-statusline config --preset hud-2line --theme tokyo-night --mode hybrid` | Configuration non interactive par options CLI |
 | `npx antigravity-statusline config --export hud.json` / `--import hud.json` | Partager ou restaurer votre configuration HUD complète |
@@ -250,7 +265,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # TUI bilingue interactive et concepteur de mise en page
 npm run doctor     # diagnostics d'environnement et de latence de rendu
-npm test           # 44 tests unitaires et d'audit de confidentialité zéro réseau
+npm test           # 46 tests unitaires et d'audit de confidentialité zéro réseau
 npm run benchmark  # reproduire les benchmarks quota 30 jours (--synthetic accepté)
 ```
 

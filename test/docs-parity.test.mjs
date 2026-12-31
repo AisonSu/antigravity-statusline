@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { countStaticTests, measureGzipKb } from '../scripts/sync-badges.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 
@@ -47,14 +48,11 @@ test('docs-parity: all 10 READMEs stay structurally aligned with golden template
   const expectedH2 = (enTxt.match(/^## /gm) || []).length;
   const expectedDetails = (enTxt.match(/<details>/g) || []).length;
 
-  // Count actual static test(...) declarations across test/*.test.mjs so the README badge stays truthful.
-  let actualTestCount = 0;
-  for (const f of fs.readdirSync(path.join(ROOT, 'test'))) {
-    if (!f.endsWith('.test.mjs')) continue;
-    const src = fs.readFileSync(path.join(ROOT, 'test', f), 'utf8');
-    actualTestCount += (src.match(/^test\(/gm) || []).length;
-  }
+  // Dynamically verify test count & gzip size via scripts/sync-badges.mjs (zero hardcoded constants).
+  const actualTestCount = countStaticTests(ROOT);
   const expectedBadge = `${actualTestCount}%2F${actualTestCount}%20passing`;
+  const actualGzipKb = measureGzipKb(ROOT);
+  const seenGzipBadges = new Set();
 
   // Verify standalone design doc pairs exist.
   for (const rel of ['docs/DESIGN.md', 'docs/DESIGN.zh-CN.md', 'docs/I18N_LAYOUT.md', 'docs/I18N_LAYOUT.zh-CN.md', 'AGENTS.md']) {
@@ -66,9 +64,16 @@ test('docs-parity: all 10 READMEs stay structurally aligned with golden template
     assert.equal(countLines(txt), expectedLines, `${file}: line count drifted from README.md (${expectedLines})`);
     assert.equal((txt.match(/^## /gm) || []).length, expectedH2, `${file}: h2 section count drifted`);
     assert.equal((txt.match(/<details>/g) || []).length, expectedDetails, `${file}: <details> count drifted`);
-    assert.ok(txt.includes(expectedBadge), `${file}: missing synced test badge ${expectedBadge}`);
-    assert.ok(txt.includes('170%20kB'), `${file}: missing synced package size badge 170%20kB`);
-    assert.equal(/(?<![0-9])(?:33%2F33|70%20kB|108%20kB|130%20kB|135%20kB|146%20kB|166%20kB)/.test(txt), false, `${file}: stale legacy badge detected`);
+    assert.ok(txt.includes(expectedBadge), `${file}: missing synced test badge ${expectedBadge} (run npm run sync-badges)`);
+    const commentMatch = txt.match(/^npm test\s+#\s*(\d+)/m);
+    assert.ok(commentMatch && Number(commentMatch[1]) === actualTestCount, `${file}: npm test comment drifted from ${actualTestCount} (run npm run sync-badges)`);
+    const gzipMatch = txt.match(/badge\/gzip-(\d+)%20kB-/);
+    assert.ok(gzipMatch, `${file}: missing gzip size badge`);
+    const badgeKb = Number(gzipMatch[1]);
+    seenGzipBadges.add(badgeKb);
+    if (actualGzipKb !== null) {
+      assert.ok(Math.abs(badgeKb - actualGzipKb) <= 5, `${file}: gzip badge ${badgeKb} kB drifted >5 kB from actual ${actualGzipKb} kB (run npm run sync-badges)`);
+    }
     assert.ok(txt.includes(`**${selfLabel}**`), `${file}: own language label **${selfLabel}** must be bolded`);
     assert.equal((txt.match(SWITCHER_RE) || []).length, 1, `${file}: switcher bar must bold exactly one language`);
     assert.equal(/[\uFF61-\uFF9F]/.test(txt), false, `${file}: half-width katakana is forbidden`);
@@ -88,4 +93,5 @@ test('docs-parity: all 10 READMEs stay structurally aligned with golden template
       assert.ok(headings.includes(m[1]), `${file}: nav anchor #${m[1]} does not match any heading`);
     }
   }
+  assert.equal(seenGzipBadges.size, 1, `All 10 READMEs must share the same gzip badge value, got: ${[...seenGzipBadges]}`);
 });

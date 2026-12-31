@@ -430,13 +430,30 @@ function integrateFiveHourContinuous(rem, rActive, rLong, recency, tauRemSec) {
   return (lo + hi) * 0.5;
 }
 
-export function buildCircadianProfile(hourly, priorProfile = null) {
+const TZ_HOUR_FMT_CACHE = new Map();
+
+function getHourInTimeZone(ms, timeZone = '') {
+  if (!timeZone) return new Date(ms).getHours();
+  let fmt = TZ_HOUR_FMT_CACHE.get(timeZone);
+  if (!fmt) {
+    try {
+      fmt = new Intl.DateTimeFormat('en-US', { timeZone, hour: '2-digit', hour12: false });
+      TZ_HOUR_FMT_CACHE.set(timeZone, fmt);
+    } catch {
+      return new Date(ms).getHours();
+    }
+  }
+  const val = Number(fmt.formatToParts(new Date(ms)).find((p) => p.type === 'hour')?.value);
+  return Number.isFinite(val) ? (val === 24 ? 0 : val) : new Date(ms).getHours();
+}
+
+export function buildCircadianProfile(hourly, priorProfile = null, timeZone = '') {
   const rawHour = new Array(24).fill(0);
   let total = 0;
   for (const [hEpoch, burn] of hourly) {
     if (!(burn > 0)) continue;
     const capped = Math.min(burn, 0.08);
-    rawHour[new Date(hEpoch * HOUR_MS).getHours()] += capped;
+    rawHour[getHourInTimeZone(hEpoch * HOUR_MS, timeZone)] += capped;
     total += capped;
   }
   const smoothHour = rawHour.map(
@@ -453,12 +470,11 @@ export function buildCircadianProfile(hourly, priorProfile = null) {
   return hourMults.map((m) => m / meanH);
 }
 
-function integrateWeeklyNHPP(rem, ratePerHour, hourMults, nowMs) {
+function integrateWeeklyNHPP(rem, ratePerHour, hourMults, nowMs, timeZone = '') {
   if (!(rem > 0)) return 0;
   if (!(ratePerHour > 0)) return null;
-  const startDate = new Date(nowMs);
-  const startHour = startDate.getHours();
-  const minuteFrac = startDate.getMinutes() / 60;
+  const startHour = getHourInTimeZone(nowMs, timeZone);
+  const minuteFrac = new Date(nowMs).getMinutes() / 60;
   const maxSteps = 31 * 24;
   let remaining = rem;
   let elapsedHours = 0;
@@ -545,6 +561,11 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
     if (tr.kind === 'jump') {
       // Pure Stock Jump: re-anchor balance & cycle expiry; keep ALL flow statistics intact (0.00% plunge).
       isJump = true;
+      if (!tr.isEpochReset && curRem > entry.lastRem + 0.01) {
+        entry.lastRefill = { ts: nowMs, deltaPct: Math.round((curRem - entry.lastRem) * 100) };
+      } else if (tr.isEpochReset) {
+        entry.lastRefill = null;
+      }
       entry.lastRem = curRem;
       if (Number.isFinite(resetAtMs)) {
         entry.lastResetAtMs = tr.isEpochReset
@@ -782,6 +803,10 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
 
   const etaSec = integrateFiveHourContinuous(effectiveRem, safeActiveRate, rLong, recency, tauRemSec);
   const uncertain = sigmaLog > 0.5;
+  const refillBadge =
+    entry.lastRefill && nowMs - entry.lastRefill.ts <= 1800_000 && entry.lastRefill.deltaPct >= 1
+      ? entry.lastRefill
+      : null;
   return {
     etaSec,
     etaRange: computeEtaRange(etaSec, sigmaLog, uncertain),
@@ -792,6 +817,7 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
     recency,
     tauRemSec,
     deltaBurn,
+    refillBadge,
     dirty,
   };
 }
@@ -814,7 +840,7 @@ function updateFiveHour(store, bucketKey, curRem, resetSec, resetAtMs, ctxMeta, 
  * 3. Rolling-24h Upward Surge Lift:
  *    One exact circadian cycle (24h, zero diurnal aliasing) smoothly lifts λ during genuine crunches.
  */
-function computeWeeklyBaseRate(entry, curH, hourMults) {
+function computeWeeklyBaseRate(entry, curH, hourMults, timeZone = '') {
   const { priorRate, cycBurn, cycPhi, hourly, firstTrackedMs } = entry;
   let base = priorRate > 0 ? (priorRate * WEEKLY_PRIOR_HOURS + cycBurn) / (WEEKLY_PRIOR_HOURS + cycPhi) : cycPhi > 0 ? cycBurn / cycPhi : 0;
 
@@ -829,7 +855,7 @@ function computeWeeklyBaseRate(entry, curH, hourMults) {
     }
     for (let h = startH; h <= curH; h++) {
       b24 += map.get(h) || 0;
-      p24 += hourMults[new Date(h * HOUR_MS).getHours()];
+      p24 += hourMults[getHourInTimeZone(h * HOUR_MS, timeZone)];
     }
     const r24 = p24 > 0 ? b24 / p24 : 0;
     if (p24 >= 12 && r24 > base * Math.exp(0.30)) {
@@ -840,7 +866,7 @@ function computeWeeklyBaseRate(entry, curH, hourMults) {
   return base;
 }
 
-function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContext, sessionInfo, nowMs) {
+function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContext, sessionInfo, nowMs, timeZone = '') {
   const { meta, anyUnattended } = sessionInfo;
   const curH = Math.floor(nowMs / HOUR_MS);
   let entry = store[bucketKey];
@@ -854,7 +880,7 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
     const cleanHourly = Array.isArray(prev?.hourly)
       ? prev.hourly.filter((p) => Array.isArray(p) && p[0] >= minHour && p[0] <= curH && p[1] > 0 && p[1] <= 0.15)
       : [];
-    const hourMultsMig = buildCircadianProfile(cleanHourly, meta.savedCircadian);
+    const hourMultsMig = buildCircadianProfile(cleanHourly, meta.savedCircadian, timeZone);
     const priorRate =
       typeof prev?.histRate === 'number' && prev.histRate > 0 && prev.histRate * 3600 < 0.05
         ? prev.histRate * 3600
@@ -869,7 +895,7 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
       if (cycBurn > 0) {
         hasBurned = true;
         for (let h = Math.max(prev.cycleFirstHour, minHour); h <= curH; h++) {
-          cycPhi += hourMultsMig[new Date(h * HOUR_MS).getHours()];
+          cycPhi += hourMultsMig[getHourInTimeZone(h * HOUR_MS, timeZone)];
         }
       }
     }
@@ -896,12 +922,12 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
     store[bucketKey] = entry;
     dirty = true;
   } else {
-    const hourMultsPre = buildCircadianProfile(entry.hourly, meta.savedCircadian);
+    const hourMultsPre = buildCircadianProfile(entry.hourly, meta.savedCircadian, timeZone);
     if (curH > entry.lastPhiH) {
       if (entry.hasBurned && !entry.censored) {
         const startH = Math.max(entry.lastPhiH + 1, curH - MAX_WEEKLY_HOURS);
         for (let h = startH; h <= curH; h++) {
-          entry.cycPhi += hourMultsPre[new Date(h * HOUR_MS).getHours()];
+          entry.cycPhi += hourMultsPre[getHourInTimeZone(h * HOUR_MS, timeZone)];
         }
       }
       entry.lastPhiH = curH;
@@ -929,6 +955,9 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
         entry.cycBurn = 0;
         entry.cycPhi = 0;
         entry.hasBurned = false;
+        entry.lastRefill = null;
+      } else if (curRem > entry.lastRem + 0.01) {
+        entry.lastRefill = { ts: nowMs, deltaPct: Math.round((curRem - entry.lastRem) * 100) };
       }
       // Silent partial refill keeps (priorRate, cycBurn, cycPhi) untouched!
       entry.lastRem = curRem;
@@ -972,7 +1001,7 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
           if (!entry.hasBurned) {
             entry.hasBurned = true;
             const hourFrac = clamp(1 - (nowMs / HOUR_MS - curH), 0.25, 1);
-            entry.cycPhi += hourFrac * hourMultsPre[new Date(curH * HOUR_MS).getHours()];
+            entry.cycPhi += hourFrac * hourMultsPre[getHourInTimeZone(curH * HOUR_MS, timeZone)];
             entry.lastPhiH = curH;
           }
           entry.cycBurn = Math.min(1.0, entry.cycBurn + du);
@@ -1013,8 +1042,8 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
   const elapsed = Number.isFinite(resetSec) && resetSec > 0 && resetSec < WEEK_SEC ? WEEK_SEC - resetSec : 0;
   const used = Math.max(0, 1 - effectiveRem);
 
-  const hourMults = buildCircadianProfile(entry.hourly, meta.savedCircadian);
-  let ratePerHour = computeWeeklyBaseRate(entry, curH, hourMults);
+  const hourMults = buildCircadianProfile(entry.hourly, meta.savedCircadian, timeZone);
+  let ratePerHour = computeWeeklyBaseRate(entry, curH, hourMults, timeZone);
 
   // Brand-new user cold-start shrinkage ONLY before any prior exists and tracked cycle exposure < 12h.
   if (entry.priorRate <= 0 && entry.cycPhi < 12 && elapsed >= 3600 && used >= 0.01) {
@@ -1046,7 +1075,7 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
 
   // Forward NHPP integration starting strictly from Stock.rem.
   // Low-balance urgency gating blends active 5h burst ONLY when weekly remaining <= 30%.
-  let etaSec = integrateWeeklyNHPP(effectiveRem, ratePerHour, hourMults, nowMs);
+  let etaSec = integrateWeeklyNHPP(effectiveRem, ratePerHour, hourMults, nowMs, timeZone);
   const urgencyGate = clamp((0.30 - effectiveRem) / 0.18, 0, 1);
   if (etaSec !== null && urgencyGate > 0.05 && fiveHContext?.activeRate > 0 && fiveHContext?.recency > 0.05) {
     const group = bucketKey.replace(/-weekly$/i, '');
@@ -1055,9 +1084,8 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
     const rawActiveDaily = (fiveHContext.activeRate / kappa) * DAY_SEC;
     const activeHourly = (Math.min(rawActiveDaily, Math.max(dailyRate * 1.5, 0.25)) * urgencyGate) / 24;
     const stayTauHours = anyUnattended ? 8.0 : clamp((fiveHContext.tauRemSec ?? 2.5 * 3600) / 3600, 1.5, 6.0);
-    const startDate = new Date(nowMs);
-    const startHour = startDate.getHours();
-    const minuteFrac = startDate.getMinutes() / 60;
+    const startHour = getHourInTimeZone(nowMs, timeZone);
+    const minuteFrac = new Date(nowMs).getMinutes() / 60;
     let remaining = effectiveRem;
     let elapsedHours = 0;
     for (let step = 0; step < 31 * 24; step++) {
@@ -1078,6 +1106,10 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
   }
 
   const uncertain = sigmaLog > 0.5;
+  const refillBadge =
+    entry.lastRefill && nowMs - entry.lastRefill.ts <= 1800_000 && entry.lastRefill.deltaPct >= 1
+      ? entry.lastRefill
+      : null;
   return {
     etaSec,
     etaRange: computeEtaRange(etaSec, sigmaLog, uncertain),
@@ -1085,6 +1117,7 @@ function updateWeekly(store, bucketKey, curRem, resetSec, resetAtMs, fiveHContex
     sigmaLog,
     uncertain,
     calendarRate: ratePerHour / 3600,
+    refillBadge,
     dirty,
   };
 }
@@ -1152,6 +1185,7 @@ export function evaluateQuotaRates(store, { fiveH, weekly }, metaInput, nowMs) {
       ratePerHourPct: res.ratePerHourPct,
       sigmaLog: res.sigmaLog,
       uncertain: res.uncertain,
+      refillBadge: res.refillBadge ?? null,
       resetSec,
     };
     fiveHContext = {
@@ -1166,7 +1200,7 @@ export function evaluateQuotaRates(store, { fiveH, weekly }, metaInput, nowMs) {
   if (weekly?.bucket && typeof weekly.bucket.remaining_fraction === 'number') {
     const rem = clamp(weekly.bucket.remaining_fraction, 0, 1);
     const { resetSec, resetAtMs } = resolveResetTiming(weekly.bucket, nowMs);
-    const res = updateWeekly(store, weekly.key, rem, resetSec, resetAtMs, fiveHContext, sessionInfo, nowMs);
+    const res = updateWeekly(store, weekly.key, rem, resetSec, resetAtMs, fiveHContext, sessionInfo, nowMs, metaInput.timeZone || '');
     dirty = dirty || res.dirty;
     weeklyOut = {
       etaSec: res.etaSec,
@@ -1174,6 +1208,7 @@ export function evaluateQuotaRates(store, { fiveH, weekly }, metaInput, nowMs) {
       ratePerDayPct: res.ratePerDayPct,
       sigmaLog: res.sigmaLog,
       uncertain: res.uncertain,
+      refillBadge: res.refillBadge ?? null,
       resetSec,
     };
   }

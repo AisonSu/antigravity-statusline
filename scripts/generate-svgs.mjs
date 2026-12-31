@@ -49,7 +49,7 @@ function clampText(str, maxCols) {
 const SVG_COPY = {
   en: {
     tabDemo: 'Build interactive TUI',
-    bannerSub: 'Zero-jitter adaptive terminal HUD, sleep-aware quota engine & live 10-language TUI',
+    bannerSub: 'Zero-jitter terminal HUD, sleep-aware quota engine, live TUI & stats cockpit',
     pills: ['0 Deps', '6-Tier Responsive', 'Smart Quota', 'Live TUI'],
     previewTag: 'LIVE HUD PREVIEW  ·  Tokyo Night  ·  126 col',
     previewRight: '< 1ms VCS · 0px Jitter',
@@ -94,7 +94,7 @@ const SVG_COPY = {
   },
   zh: {
     tabDemo: '构建交互式 TUI',
-    bannerSub: '零抖动自适应状态栏、懂作息的配额速率引擎与 10 语言实时 TUI 配置器',
+    bannerSub: '零抖动自适应状态栏、懂作息的配额引擎、10 语言 TUI 与统计看板',
     pills: ['零依赖', '6 档自适应', '精准配额', '实时 TUI'],
     previewTag: '实时状态栏预览  ·  Tokyo Night  ·  126 列',
     previewRight: '< 1ms VCS · 0px 零抖动',
@@ -139,7 +139,7 @@ const SVG_COPY = {
   },
   'zh-TW': {
     tabDemo: '建置互動式 TUI',
-    bannerSub: '零抖動自適應狀態列、懂作息的配額速率引擎與 10 語言即時 TUI 設定器',
+    bannerSub: '零抖動自適應狀態列、懂作息的配額引擎、10 語言 TUI 與統計儀表板',
     pills: ['零相依', '6 檔自適應', '精準配額', '即時 TUI'],
     previewTag: '即時狀態列預覽  ·  Tokyo Night  ·  126 欄',
     previewRight: '< 1ms VCS · 0px 零抖動',
@@ -184,7 +184,7 @@ const SVG_COPY = {
   },
   ja: {
     tabDemo: '対話型 TUI を構築',
-    bannerSub: '横揺れゼロの適応型 HUD、生活リズム対応クォータ予測＆10 言語ライブ TUI',
+    bannerSub: '横揺れゼロ HUD、生活リズム予測、10 言語 TUI ＆統計コックピット',
     pills: ['依存 0', '6 段階適応', '精密予測', 'ライブ TUI'],
     previewTag: 'ライブ HUD プレビュー  ·  Tokyo Night  ·  126 列',
     previewRight: '< 1ms VCS · 横揺れ 0px',
@@ -229,7 +229,7 @@ const SVG_COPY = {
   },
   ko: {
     tabDemo: '대화형 TUI 구축',
-    bannerSub: '흔들림 제로 적응형 HUD, 생활 리듬 인식 쿼터 엔진 & 10개 언어 라이브 TUI',
+    bannerSub: '흔들림 제로 HUD, 리듬 인식 쿼터 엔진, 10개 언어 TUI 및 통계 대시보드',
     pills: ['의존성 0', '6단계 적응', '정밀 예측', '라이브 TUI'],
     previewTag: '실시간 HUD 미리보기  ·  Tokyo Night  ·  126열',
     previewRight: '< 1ms VCS · 0px 흔들림',
@@ -274,7 +274,7 @@ const SVG_COPY = {
   },
   fr: {
     tabDemo: 'Construire TUI',
-    bannerSub: 'HUD adaptatif sans gigue, moteur de quota intelligent et TUI en 10 langues',
+    bannerSub: 'HUD sans gigue, moteur de quota, TUI live et cockpit stats en 10 langues',
     pills: ['0 Dép.', '6 Niveaux', 'Quota Fin', 'TUI Live'],
     previewTag: 'APERÇU HUD LIVE  ·  Tokyo Night  ·  126 col',
     previewRight: '< 1ms VCS · 0px Gigue',
@@ -319,7 +319,7 @@ const SVG_COPY = {
   },
   es: {
     tabDemo: 'Crear TUI vivo',
-    bannerSub: 'HUD adaptativo sin saltos, motor inteligente de cuota y TUI en 10 idiomas',
+    bannerSub: 'HUD sin saltos, motor de cuota, TUI en vivo y panel stats en 10 idiomas',
     pills: ['0 Deps', '6 Niveles', 'Cuota Real', 'TUI Vivo'],
     previewTag: 'VISTA PREVIA HUD  ·  Tokyo Night  ·  126 col',
     previewRight: '< 1ms VCS · 0px Salto',
@@ -364,7 +364,7 @@ const SVG_COPY = {
   },
   de: {
     tabDemo: 'TUI erstellen',
-    bannerSub: 'Adaptives Terminal-HUD ohne Wackeln, Quota-Engine & Live-TUI in 10 Sprachen',
+    bannerSub: 'Terminal-HUD ohne Wackeln, Quota-Engine, Live-TUI & Stats-Cockpit',
     pills: ['0 Deps', '6 Stufen', 'Smart Quota', 'Live-TUI'],
     previewTag: 'LIVE-HUD-VORSCHAU  ·  Tokyo Night  ·  126 Sp.',
     previewRight: '< 1ms VCS · 0px Jitter',
@@ -409,7 +409,7 @@ const SVG_COPY = {
   },
   'pt-BR': {
     tabDemo: 'Criar TUI vivo',
-    bannerSub: 'HUD adaptativo sem tremor, motor inteligente de cota e TUI em 10 idiomas',
+    bannerSub: 'HUD sem tremor, motor de cota, TUI ao vivo e painel stats em 10 idiomas',
     pills: ['0 Deps', '6 Níveis', 'Cota Real', 'TUI Vivo'],
     previewTag: 'PRÉVIA HUD LIVE  ·  Tokyo Night  ·  126 col',
     previewRight: '< 1ms VCS · 0px Tremor',
@@ -454,7 +454,7 @@ const SVG_COPY = {
   },
   ru: {
     tabDemo: 'Живой TUI',
-    bannerSub: 'Адаптивный HUD без дёрганья, точный движок квоты и TUI на 10 языках',
+    bannerSub: 'HUD без дёрганья, движок квоты, live TUI и панель stats (10 языков)',
     pills: ['0 Завис.', '6 Уровней', 'Квота #1', 'Live TUI'],
     previewTag: 'ПРЕВЬЮ HUD  ·  Tokyo Night  ·  126 кол.',
     previewRight: '< 1ms VCS · 0px Дрожание',

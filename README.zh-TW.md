@@ -8,13 +8,13 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20請求%20(CI%20強驗證)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-44%2F44%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-170%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-46%2F46%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-182%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · **繁體中文** · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
 
-[一鍵上手](#一鍵上手) · [視覺畫廊](#視覺畫廊與動態分頁標題) · [自適應排版](#零抖動-6-檔自適應寬度引擎) · [精準配額預估](#精準配額速率與耗盡預估) · [即時 TUI](#零相依雙語-tui-與視覺化多行排版設計器) · [18 項遙測](#antigravity-原生深度遙測18-個內建小工具) · [外掛與擴充](#輕量擴充外掛json-主題與-headless---json) · [演算法原理詳解](./docs/DESIGN.zh-CN.md)
+[一鍵上手](#一鍵上手) · [視覺畫廊](#視覺畫廊與動態分頁標題) · [自適應排版](#零抖動-6-檔自適應寬度引擎) · [精準配額預估](#精準配額速率與耗盡預估) · [即時 TUI](#零相依雙語-tui-與視覺化多行排版設計器) · [18 項遙測](#antigravity-原生深度遙測18-個內建小工具) · [統計儀表板](#互動式用量作息與快取統計儀表板) · [外掛與擴充](#輕量擴充外掛json-主題與-headless---json) · [演算法原理詳解](./docs/DESIGN.zh-CN.md)
 
 </div>
 
@@ -141,12 +141,26 @@ npx antigravity-statusline
 | 分組 | 內建小工具 | 核心亮點 |
 | :--- | :--- | :--- |
 | **身分與 VCS** | `state` · `model` · `agent` · `mode` · `vim` · `sandbox` · `vcs` | 等寬零抖動狀態位；`< 1ms` 讀碟支援 **Git（含 Worktree `wt`）/ Jujutsu (`jj`) / Mercurial (`hg`)** + 10s TTL 快取髒狀態（`main*↑1`） |
-| **上下文與配額** | `context` · `cache` · `quota` · `cost` | 對齊真實壓縮上限（同步 `AGY_CLI_AUTO_COMPACT_OVERRIDE`）；**`快取冷!`** 警示；`rate`/`eta`/`hybrid` 配額預估；**訂閱帳號本機增量等效美元估算（`~$24.5(今日 $68·30d $1.5K)`）** |
+| **上下文與配額** | `context` · `cache` · `quota` · `cost` | 壓縮門檻對齊 + **`~N輪` 壓縮倒數**；**`快取冷! -$X`** 實測損失警示；**`↑+X%`** 靜默回填徽章；`timeZone` 對齊作息預估與訂閱帳號本機增量 `$` 估算 |
 | **Agent 與擴充** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | 重用增量讀碟即時顯示工具活動（`edit×6·run×4`）與工作階段時長（`⏱42m`）；Swarm 角色透視；行內 `text:PROD` 與 TTL 快取外部指令小工具 |
 
 > **為什麼 `context` 會出現 `> 100%`（例如 `794/786K 101%`）或 `快取 100%`？**
 > - **上下文 `> 100%`**：分母（`786K`）是**自動壓縮門檻**（例如設定 `AGY_CLI_AUTO_COMPACT_OVERRIDE=75%` 時為 `0.75 × 1,048,576`），而非模型 `1,048K` 的物理上限。已用 token 優先取 `total_input_tokens`（缺省時加總 `current_usage` 欄位），狀態列**刻意不將 `pct` 截斷在 `100%`**，以便在自動壓縮觸發前如實提示輕微越線。
 > - **快取 `100%`**：命中率按 `cache_read_input_tokens / (input_tokens + cache_read_input_tokens)` 計算並以 `Math.round()` 四捨五入；在大型暖快取上下文中，當輪新增 `input_tokens` 極少（`>= 99.5%`）時就會顯示 `100%`。
+
+---
+
+## 互動式用量、作息與快取統計儀表板
+
+執行 `npx antigravity-statusline stats` 即可開啟**零相依、10 語言互動式分析駕駛艙**，直接依據本機 `transcript.jsonl` 與 `quota-log.jsonl` 計算（絕不讀取對話內文/提示詞，標題僅透過唯讀 `node:sqlite` 讀取並支援 `[h]` 一鍵隱藏；內建 IANA/`UTC±N` 時區模糊搜尋下拉選單與數字輸入即時攔截）：
+
+<p align="center">
+  <img src="./assets/zh-TW/stats-cache.png" alt="互動式統計儀表板：推理檔位、Gemini 快取存活曲線與近 10 日 3–30m 冷淘汰率" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./assets/zh-TW/stats-rhythm.png" alt="互動式統計儀表板：24h × 7d 作息矩陣、1% 配額實測購買力與 Agent 工作方式" width="100%" />
+</p>
 
 ---
 
@@ -216,6 +230,7 @@ agy-payload | npx antigravity-statusline render --json
 | `npx antigravity-statusline` | 開啟雙語即時 TUI 並自動鏡像固定安裝 |
 | `npx antigravity-statusline update [--check]` | 按需檢查或更新鏡像執行階段 / 本機存放庫（保留使用者設定） |
 | `npx antigravity-statusline replay` | 丟棄可重建檢視 `quota-view.json`，從 14 天不可變事實日誌 `quota-log.jsonl` 確定性重播 |
+| `npx antigravity-statusline stats [--tab 1-4] [--tz <IANA>]` | 開啟 10 語言互動式用量、作息、快取存活率與配額實測儀表板 |
 | `npx antigravity-statusline doctor` | 一鍵健檢 Node、`settings.json`、Windows `cmd /c` 引號、壓縮上限與單幀耗時 |
 | `npx antigravity-statusline config --preset hud-2line --theme tokyo-night --mode hybrid` | 命令列非互動一鍵安裝設定 |
 | `npx antigravity-statusline config --export hud.json` / `--import hud.json` | 匯出 / 匯入整套狀態列設定包 |
@@ -250,7 +265,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 開啟雙語 TUI 與自由排版設計器
 npm run doctor     # 一鍵環境與繪製耗時健檢
-npm test           # 44 項單元測試與零網路隱私稽核
+npm test           # 46 項單元測試與零網路隱私稽核
 npm run benchmark  # 重現 30 天配額回測對比（支援 --synthetic）
 ```
 

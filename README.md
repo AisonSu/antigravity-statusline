@@ -8,13 +8,13 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-44%2F44%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-170%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-46%2F46%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-182%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 **English** · [简体中文](./README.zh-CN.md) · [繁體中文](./README.zh-TW.md) · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
 
-[Quick Start](#quick-start) · [Visual Gallery](#visual-gallery--dynamic-tab-titles) · [Adaptive Layout](#zero-jitter-6-tier-adaptive-width-engine) · [Smart Quota Engine](#smart-quota-pace--run-out-engine) · [Live TUI](#bilingual-tui--visual-multi-row-layout-designer) · [Telemetry](#antigravity-native-telemetry-18-widgets) · [Plugins & SDK](#extensibility-plugins-json-themes--headless---json) · [Algorithm Deep Dive](./docs/DESIGN.md)
+[Quick Start](#quick-start) · [Visual Gallery](#visual-gallery--dynamic-tab-titles) · [Adaptive Layout](#zero-jitter-6-tier-adaptive-width-engine) · [Smart Quota Engine](#smart-quota-pace--run-out-engine) · [Live TUI](#bilingual-tui--visual-multi-row-layout-designer) · [Telemetry](#antigravity-native-telemetry-18-widgets) · [Stats Cockpit](#interactive-usage-rhythm--cache-cockpit) · [Plugins & SDK](#extensibility-plugins-json-themes--headless---json) · [Algorithm Deep Dive](./docs/DESIGN.md)
 
 </div>
 
@@ -141,12 +141,26 @@ Run `npx antigravity-statusline` in any terminal — pure Node.js raw-mode TUI w
 | Category | Built-In Widgets | Highlights |
 | :--- | :--- | :--- |
 | **Identity & VCS** | `state` · `model` · `agent` · `mode` · `vim` · `sandbox` · `vcs` | Fixed-width states; `< 1ms` disk-direct **Git (incl. worktrees `wt`) / Jujutsu (`jj`) / Mercurial (`hg`)** + 10s TTL-cached dirty/upstream (`main*↑1`) |
-| **Context & Quota** | `context` · `cache` · `quota` · `cost` | Compaction-aligned context bar (`AGY_CLI_AUTO_COMPACT_OVERRIDE`); **`COLD!`** cache miss alarm; `rate`/`eta`/`hybrid` quota pace; **local incremental USD fallback (`~$24.5 (today $68 · 30d $1.5K)`)** even on Pro/Ultra subscriptions |
+| **Context & Quota** | `context` · `cache` · `quota` · `cost` | Compaction-aligned context bar + **`~Nt` turns-to-compact**; **`COLD! -$X`** loss alarm; **`↑+X%`** silent refill badge; `timeZone`-aligned quota pace & local incremental USD fallback |
 | **Agent & Custom** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | Live tool counts (`edit×6·run×4`) & elapsed time (`⏱42m`) from incremental transcript reads; Swarm roles (`sub:3(research,test)`); inline `text:PROD` badges & TTL-cached shell widgets |
 
 > **Why can `context` show `> 100%` (e.g. `794/786K 101%`) or `cache 100%`?**
 > - **Context `> 100%`**: The denominator (`786K`) is your **auto-compact ceiling** (e.g. `0.75 × 1,048,576` when `AGY_CLI_AUTO_COMPACT_OVERRIDE=75%`), not the full `1,048K` physical window. Used tokens take `total_input_tokens` (falling back to summing `current_usage` fields), and the HUD intentionally does **not** clamp `pct` to `100%`, so brief overshoot before auto-compaction triggers is shown honestly.
 > - **Cache `100%`**: Hit rate is `cache_read_input_tokens / (input_tokens + cache_read_input_tokens)` rounded with `Math.round()`; on a large warm context, any turn hitting `>= 99.5%` displays as `100%`.
+
+---
+
+## Interactive Usage, Rhythm & Cache Cockpit
+
+Run `npx antigravity-statusline stats` for a **zero-dependency, 10-language interactive analytics dashboard** over your local `transcript.jsonl` and `quota-log.jsonl` (zero prompt/output reading, read-only `node:sqlite` titles with `[h]` hide toggle, searchable IANA/`UTC±N` timezone picker, and strict numeric budget/plan editing):
+
+<p align="center">
+  <img src="./assets/stats-cache.png" alt="Interactive stats cockpit: reasoning efforts, cold-cache survival curve, and 3-30m daily cold rate" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./assets/stats-rhythm.png" alt="Interactive stats cockpit: 24h x 7d circadian matrix, empirical quota purchasing power, and agent tool habits" width="100%" />
+</p>
 
 ---
 
@@ -216,6 +230,7 @@ Requires **Node.js ≥ 18** (`0` runtime dependencies).
 | `npx antigravity-statusline` | Launch interactive bilingual TUI & install permanently |
 | `npx antigravity-statusline update [--check]` | Check or update mirrored runtime / git clone without touching user config |
 | `npx antigravity-statusline replay` | Discard disposable `quota-view.json` & deterministically replay 14d `quota-log.jsonl` |
+| `npx antigravity-statusline stats [--tab 1-4] [--tz <IANA>]` | Interactive 10-language usage, circadian rhythm, cache survival & quota value cockpit |
 | `npx antigravity-statusline doctor` | Diagnose Node, `settings.json`, Windows `cmd /c` quoting, compaction ceiling & render latency |
 | `npx antigravity-statusline config --preset hud-2line --theme tokyo-night --mode hybrid` | Non-interactive setup via CLI flags |
 | `npx antigravity-statusline config --export hud.json` / `--import hud.json` | Share or restore your complete HUD configuration |
@@ -250,7 +265,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # interactive bilingual TUI & layout designer
 npm run doctor     # environment & render latency diagnostics
-npm test           # 44 unit & zero-network privacy audit tests
+npm test           # 46 unit & zero-network privacy audit tests
 npm run benchmark  # reproduce 30-day quota benchmarks (--synthetic supported)
 ```
 

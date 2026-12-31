@@ -305,8 +305,12 @@ export async function runInteractiveStats(cfg, initialOpts = {}) {
         state.hideTitles = !state.hideTitles;
       } else if (key === 'l') {
         state.lang = cycleItem(VALID_LANGUAGES, state.lang);
+        saveConfig({ language: state.lang });
+        state.statusMsg = getL().appliedMsg('language', state.lang);
       } else if (key === 'c' || key === 'C') {
         state.themeId = cycleItem(VALID_THEMES, state.themeId);
+        saveConfig({ theme: state.themeId });
+        state.statusMsg = L.appliedMsg('theme', state.themeId);
       } else if (key === 'i' || key === 'p') {
         openEditor();
       } else if (key === 'r') {

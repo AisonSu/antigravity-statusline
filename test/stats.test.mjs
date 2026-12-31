@@ -137,6 +137,8 @@ test('stats: deduplicates mirrored sessions, computes all signature metrics & re
     assert.ok(shStats.circadian.activeCells > 0);
     assert.ok(shStats.circadian.peakCell.tokens > 0);
     assert.equal(shStats.circadian.weekdayTotals.length, 7);
+    assert.equal(shStats.cache.survival.length, 8);
+    assert.ok(Array.isArray(shStats.cache.dailyCold3to30));
     assert.ok(shStats.efforts.some((e) => e.name === 'XHigh'));
     assert.equal(laStats.tzShort, 'UTC-8');
     assert.equal(shStats.tzShort, 'UTC+8');

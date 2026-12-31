@@ -8,13 +8,13 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Зависимости](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Без сетевых вызовов](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Тесты](https://img.shields.io/badge/tests-44%2F44%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Размер пакета](https://img.shields.io/badge/gzip-170%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Тесты](https://img.shields.io/badge/tests-46%2F46%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Размер пакета](https://img.shields.io/badge/gzip-182%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![Лицензия](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · [繁體中文](./README.zh-TW.md) · [日本語](./README.ja.md) · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · **Русский**
 
-[Быстрый старт](#быстрый-старт) · [Галерея тем](#визуальная-галерея-и-динамические-заголовки-вкладок) · [Адаптивная ширина](#6-уровневый-адаптивный-движок-ширины-без-дрожания) · [Движок квоты](#умный-расчёт-темпа-и-прогноза-расхода-квоты) · [Живой TUI](#двуязычный-tui-и-визуальный-конструктор-многострочного-макета) · [Телеметрия](#нативная-телеметрия-antigravity-18-виджетов) · [Плагины и SDK](#расширяемость-плагины-json-темы-и-headless-json) · [Разбор алгоритма](./docs/DESIGN.md)
+[Быстрый старт](#быстрый-старт) · [Галерея тем](#визуальная-галерея-и-динамические-заголовки-вкладок) · [Адаптивная ширина](#6-уровневый-адаптивный-движок-ширины-без-дрожания) · [Движок квоты](#умный-расчёт-темпа-и-прогноза-расхода-квоты) · [Живой TUI](#двуязычный-tui-и-визуальный-конструктор-многострочного-макета) · [Телеметрия](#нативная-телеметрия-antigravity-18-виджетов) · [Панель статистики](#интерактивная-панель-расхода-ритма-и-кэша) · [Плагины и SDK](#расширяемость-плагины-json-темы-и-headless-json) · [Разбор алгоритма](./docs/DESIGN.md)
 
 </div>
 
@@ -141,12 +141,26 @@ npx antigravity-statusline
 | Категория | Встроенные виджеты | Возможности |
 | :--- | :--- | :--- |
 | **Идентификация и VCS** | `state` · `model` · `agent` · `mode` · `vim` · `sandbox` · `vcs` | Симметричные состояния с внешним выравниванием; чтение напрямую с диска за `< 1 мс` для **Git (вкл. worktrees `wt`) / Jujutsu (`jj`) / Mercurial (`hg`)** + TTL-кэш 10 с для dirty/upstream (`main*↑1`) |
-| **Контекст и квота** | `context` · `cache` · `quota` · `cost` | Шкала контекста по лимиту компакции (`AGY_CLI_AUTO_COMPACT_OVERRIDE`); тревога промаха кэша **`ПРОМАХ!`**; режимы темпа квоты `rate`/`eta`/`hybrid`; **локальный инкрементальный расчёт USD (`~$24.5 (сегодня $68 · 30d $1.5K)`)** даже на подписках Pro/Ultra |
+| **Контекст и квота** | `context` · `cache` · `quota` · `cost` | Шкала контекста по лимиту компакции + **`~Nх` до компакции**; тревога потерь кэша **`ПРОМАХ! -$X`**; бейдж тихого пополнения **`↑+X%`**; расчёт темпа квоты с учётом `timeZone` и локальная инкрементальная оценка USD |
 | **Агент и пользовательские** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | Живые счётчики инструментов (`edit×6·run×4`) и время (`⏱42m`) из инкрементального чтения транскрипта; роли Swarm (`sub:3(research,test)`); встроенные бейджи `text:PROD` и shell-виджеты с TTL-кэшем |
 
 > **Почему `context` может показывать `> 100%` (например, `794/786K 101%`) или `cache 100%`?**
 > - **Контекст `> 100%`**: знаменатель (`786K`) — это **потолок автокомпакции** (например, `0.75 × 1,048,576` при `AGY_CLI_AUTO_COMPACT_OVERRIDE=75%`), а не всё физическое окно `1,048K`. Использованные токены берутся из `total_input_tokens` (с запасным вариантом суммирования полей `current_usage`), и HUD намеренно **не** ограничивает `pct` значением `100%`, чтобы честно показывать кратковременное превышение до запуска автокомпакции.
 > - **Кэш `100%`**: доля попаданий вычисляется как `cache_read_input_tokens / (input_tokens + cache_read_input_tokens)` с округлением через `Math.round()`; на большом прогретом контексте любой ход с показателем `>= 99.5%` отображается как `100%`.
+
+---
+
+## Интерактивная панель расхода, ритма и кэша
+
+Запустите `npx antigravity-statusline stats`, чтобы открыть **интерактивную 10-язычную панель аналитики без зависимостей** по локальным `transcript.jsonl` и `quota-log.jsonl` (без чтения промптов и ответов, заголовки из `node:sqlite` строго в режиме чтения с переключением скрытия `[h]`, выбор часового пояса IANA/`UTC±N` с поиском и строгий числовой ввод бюджета/тарифа):
+
+<p align="center">
+  <img src="./assets/ru/stats-cache.png" alt="Интерактивная панель статистики: уровни рассуждений, кривая выживаемости холодного кэша и дневная доля холодных стартов 3–30 мин" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./assets/ru/stats-rhythm.png" alt="Интерактивная панель статистики: суточная матрица 24×7, реальная покупательная способность квоты и привычки вызова инструментов" width="100%" />
+</p>
 
 ---
 
@@ -216,6 +230,7 @@ agy-payload | npx antigravity-statusline render --json
 | `npx antigravity-statusline` | Запустить интерактивный двуязычный TUI и установить на постоянной основе |
 | `npx antigravity-statusline update [--check]` | Проверить или обновить скопированный рантайм / git-клон, не затрагивая пользовательский конфиг |
 | `npx antigravity-statusline replay` | Сбросить временный `quota-view.json` и детерминированно пересчитать 14-дневный `quota-log.jsonl` |
+| `npx antigravity-statusline stats [--tab 1-4] [--tz <IANA>]` | Интерактивная 10-язычная панель расхода, суточного ритма, выживаемости кэша и ценности квоты |
 | `npx antigravity-statusline doctor` | Диагностика Node, `settings.json`, экранирования `cmd /c` в Windows, лимита компакции и задержки рендера |
 | `npx antigravity-statusline config --preset hud-2line --theme tokyo-night --mode hybrid` | Неинтерактивная настройка через флаги CLI |
 | `npx antigravity-statusline config --export hud.json` / `--import hud.json` | Поделиться полной конфигурацией HUD или восстановить её из файла |
@@ -250,7 +265,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # интерактивный двуязычный TUI и конструктор макета
 npm run doctor     # диагностика окружения и задержки рендера
-npm test           # 44 модульных теста и аудит приватности без сетевых вызовов
+npm test           # 46 модульных тестов и аудит приватности без сетевых вызовов
 npm run benchmark  # воспроизвести 30-дневные бенчмарки квоты (поддерживается --synthetic)
 ```
 

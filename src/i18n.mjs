@@ -62,6 +62,7 @@ export const STATUS_I18N = {
     cacheCold: 'COLD!',
     cacheLabel: 'cache',
     todayLabel: 'today',
+    turnsUnit: 't',
   },
   zh: {
     states: {
@@ -85,6 +86,7 @@ export const STATUS_I18N = {
     cacheCold: '缓存冷!',
     cacheLabel: '缓存',
     todayLabel: '今日',
+    turnsUnit: '轮',
   },
   'zh-TW': {
     states: {
@@ -108,6 +110,7 @@ export const STATUS_I18N = {
     cacheCold: '快取冷!',
     cacheLabel: '快取',
     todayLabel: '今日',
+    turnsUnit: '輪',
   },
   ja: {
     states: {
@@ -131,6 +134,7 @@ export const STATUS_I18N = {
     cacheCold: '低ヒット!',
     cacheLabel: 'キャッシュ',
     todayLabel: '本日',
+    turnsUnit: '回',
   },
   ko: {
     states: {
@@ -154,6 +158,7 @@ export const STATUS_I18N = {
     cacheCold: '캐시 미스!',
     cacheLabel: '캐시',
     todayLabel: '오늘',
+    turnsUnit: '턴',
   },
   fr: {
     states: {
@@ -177,6 +182,7 @@ export const STATUS_I18N = {
     cacheCold: 'FROID !',
     cacheLabel: 'cache',
     todayLabel: 'auj.',
+    turnsUnit: 't',
   },
   es: {
     states: {
@@ -200,6 +206,7 @@ export const STATUS_I18N = {
     cacheCold: '¡FRÍO!',
     cacheLabel: 'caché',
     todayLabel: 'hoy',
+    turnsUnit: 't',
   },
   de: {
     states: {
@@ -223,6 +230,7 @@ export const STATUS_I18N = {
     cacheCold: 'KALT!',
     cacheLabel: 'Cache',
     todayLabel: 'heute',
+    turnsUnit: 't',
   },
   'pt-BR': {
     states: {
@@ -246,6 +254,7 @@ export const STATUS_I18N = {
     cacheCold: 'FRIO!',
     cacheLabel: 'cache',
     todayLabel: 'hoje',
+    turnsUnit: 't',
   },
   ru: {
     states: {
@@ -269,6 +278,7 @@ export const STATUS_I18N = {
     cacheCold: 'ПРОМАХ!',
     cacheLabel: 'кэш',
     todayLabel: 'сегодня',
+    turnsUnit: 'х',
   },
 };
 

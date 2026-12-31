@@ -8,7 +8,7 @@ import {
   VALID_LANGUAGES,
   VALID_QUOTA_MODES,
 } from './config.mjs';
-import { readTranscriptTelemetry } from './cost-estimator.mjs';
+import { computeStepUsd, readTranscriptTelemetry } from './cost-estimator.mjs';
 import { resolveCustomWidgets } from './custom-widgets.mjs';
 import { evaluateWithFactLog } from './fact-log.mjs';
 import { normalizeLanguage, STATUS_I18N } from './i18n.mjs';
@@ -205,6 +205,7 @@ function buildQuotaItem(label, kind, picked, rateOut, nowMs) {
     ratePct: kind === '5h' ? (rateOut?.ratePerHourPct ?? null) : (rateOut?.ratePerDayPct ?? null),
     rateUnit: kind === '5h' ? 'h' : 'd',
     uncertain: Boolean(rateOut?.uncertain),
+    refillDeltaPct: rateOut?.refillBadge?.deltaPct ?? 0,
   };
 }
 
@@ -260,13 +261,14 @@ function renderQuotaItem(item, theme, { quotaMode = 'rate', lang = 'zh', compact
 
   const pctColor = pct <= 15 ? c.danger : pct <= 40 ? c.warn : c.ok;
   const pctText = `${pctColor}${B}${pct}%${R}`;
+  const refillText = !dropSuffix && item.refillDeltaPct >= 1 ? `${c.ok}↑+${item.refillDeltaPct}%${R}` : '';
 
   const innerParts = [];
   if (resetStr) innerParts.push(`${c.muted}${resetStr}${R}`);
   if (metricFormatted) innerParts.push(metricFormatted);
   const tail = innerParts.length > 0 ? `${c.muted}(${R}${innerParts.join(joiner)}${c.muted})${R}` : '';
 
-  return `${c.muted}${label} ${R}${pctText}${tail}`;
+  return `${c.muted}${label} ${R}${pctText}${refillText}${tail}`;
 }
 
 function getMaxStateWidth(lang = 'zh') {
@@ -391,13 +393,14 @@ function formatVimMode(vim, theme, colorOverride = '') {
   return `${colorOverride || c.text}${upper.slice(0, 3)}${R}`;
 }
 
-function formatCacheHealth(cacheHitRatio, ctxTokens, theme, lang, compact = false) {
+function formatCacheHealth(cacheHitRatio, ctxTokens, theme, lang, compact = false, coldExtraUsd = 0) {
   if (cacheHitRatio === null || !Number.isFinite(cacheHitRatio)) return '';
   const c = theme.fg;
   const dict = I18N[lang] || I18N.zh;
   const pct = Math.round(cacheHitRatio * 100);
   if (cacheHitRatio < 0.25 && ctxTokens >= 80_000) {
-    return { text: `${c.danger}${B}${dict.cacheCold}${R}`, alert: true };
+    const lossStr = coldExtraUsd >= 0.05 ? ` -${formatUsdShort(coldExtraUsd)}` : '';
+    return { text: `${c.danger}${B}${dict.cacheCold}${lossStr}${R}`, alert: true };
   }
   const color = pct >= 80 ? c.ok : pct >= 50 ? c.warn : c.danger;
   return compact ? `${c.muted}c${color}${pct}%${R}` : `${c.muted}${dict.cacheLabel} ${color}${pct}%${R}`;
@@ -508,8 +511,9 @@ function resolveContextData(ctx) {
   return { usedTokens, compactWindow, pct };
 }
 
-function renderContext(ctxData, theme, barStyle, barLen = 8, colorOverride = '', customBar = null) {
+function renderContext(ctxData, theme, barStyle, barLen = 8, colorOverride = '', customBar = null, turnsToCompact = null, lang = 'zh') {
   const c = theme.fg;
+  const dict = I18N[lang] || I18N.zh;
   const { usedTokens, compactWindow, pct } = ctxData;
   const barColor = pct >= 90 ? c.danger : pct >= 60 ? c.warn : colorOverride || c.info;
   const pctColor = pct >= 90 ? c.danger : pct >= 60 ? c.warn : c.muted;
@@ -517,8 +521,12 @@ function renderContext(ctxData, theme, barStyle, barLen = 8, colorOverride = '',
   const totalStr = compactWindow > 0 ? formatTokens(compactWindow) : '?';
   const usedStr = totalStr.endsWith('K') && usedRaw.endsWith('K') ? usedRaw.slice(0, -1) : usedRaw;
   const pctStr = pct >= 10 || pct === 0 ? `${Math.round(pct)}%` : `${pct.toFixed(1).replace(/\.0$/, '')}%`;
+  const etaTail =
+    barLen >= 6 && Number.isInteger(turnsToCompact) && turnsToCompact >= 1 && turnsToCompact <= 20
+      ? ` ${turnsToCompact <= 2 ? c.danger : c.warn}~${turnsToCompact}${dict.turnsUnit || 't'}${R}`
+      : '';
 
-  const nums = `${c.text}${usedStr}${c.muted}/${totalStr}${R} ${pctColor}${pctStr}${R}`;
+  const nums = `${c.text}${usedStr}${c.muted}/${totalStr}${R} ${pctColor}${pctStr}${R}${etaTail}`;
   const bar = renderProgressBar(pct, barLen, barStyle, barColor, c.muted, customBar);
   return bar ? `${bar} ${nums}` : nums;
 }
@@ -734,6 +742,11 @@ export function collectTelemetrySnapshot(data = {}, cfg = loadConfig(), nowMs = 
   const cu = data.context_window?.current_usage;
   const cacheTotal = (cu?.input_tokens ?? 0) + (cu?.cache_read_input_tokens ?? 0);
   const cacheHitRatio = cacheTotal >= 20_000 ? (cu?.cache_read_input_tokens ?? 0) / cacheTotal : null;
+  const modelId = data.model?.id || data.model?.display_name || '';
+  const coldExtraUsd =
+    cacheHitRatio !== null && cacheHitRatio < 0.25 && ctxData.usedTokens >= 80_000 && (cu?.input_tokens ?? 0) > 0
+      ? Math.max(0, computeStepUsd(modelId, cu.input_tokens, 0, 0) - computeStepUsd(modelId, 0, cu.input_tokens, 0))
+      : 0;
 
   const { fiveH, weekly } = pickQuotaPair(data.quota, data.model);
   const metaInput = {
@@ -745,6 +758,7 @@ export function collectTelemetrySnapshot(data = {}, cfg = loadConfig(), nowMs = 
     taskCount: data.task_count ?? 0,
     ctxTokens: ctxData.usedTokens,
     cacheHitRatio,
+    timeZone: cfg.timeZone || '',
   };
 
   let rateRes;
@@ -776,8 +790,13 @@ export function collectTelemetrySnapshot(data = {}, cfg = loadConfig(), nowMs = 
       ? resolveCustomWidgets(cfg.customWidgets, nowMs)
       : [];
 
-  const needTranscript = enabled.cost !== false || enabled.activity !== false || enabled.duration !== false;
+  const needTranscript = enabled.cost !== false || enabled.activity !== false || enabled.duration !== false || enabled.context !== false;
   const telemetry = needTranscript ? readTranscriptTelemetry(data, nowMs) : null;
+  const deltaPerTurn = telemetry?.ctxDeltaPerTurn || 0;
+  const turnsToCompact =
+    ctxData.compactWindow > 0 && ctxData.pct >= 65 && ctxData.pct < 100 && deltaPerTurn >= 500
+      ? Math.max(1, Math.ceil((ctxData.compactWindow - ctxData.usedTokens) / deltaPerTurn))
+      : null;
 
   let resolvedCost = null;
   if (enabled.cost !== false) {
@@ -805,7 +824,9 @@ export function collectTelemetrySnapshot(data = {}, cfg = loadConfig(), nowMs = 
     runningSubagents,
     pendingInput,
     ctxData,
+    turnsToCompact,
     cacheHitRatio,
+    coldExtraUsd,
     rateRes,
     quotaItems,
     customResolved,
@@ -861,10 +882,12 @@ export function renderStatusLineJson(data = {}, cfg = loadConfig(), nowMs = Date
       usedTokens: snap.ctxData.usedTokens,
       compactWindow: snap.ctxData.compactWindow,
       usedPct: snap.ctxData.pct,
+      turnsToCompact: snap.turnsToCompact,
     },
     cache: {
       hitRatio: snap.cacheHitRatio,
       cold: Boolean(snap.cacheHitRatio !== null && snap.cacheHitRatio < 0.25 && snap.ctxData.usedTokens >= 80_000),
+      coldLossUsd: snap.coldExtraUsd > 0 ? Number(snap.coldExtraUsd.toFixed(4)) : 0,
     },
     quota: {
       fiveH: formatQuota(fiveHItem),
@@ -904,7 +927,9 @@ export function renderStatusLine(
     gitDirty,
     pendingInput,
     ctxData,
+    turnsToCompact,
     cacheHitRatio,
+    coldExtraUsd,
     quotaItems,
     customResolved,
     resolvedCost,
@@ -973,9 +998,9 @@ export function renderStatusLine(
       case 'vcs':
         return wrapBold(renderVcs(dirLabel, vcsInfo, gitDirty, theme, opt.maxVcs, colOverride));
       case 'context':
-        return wrapBold(renderContext(ctxData, theme, cfg.barStyle, opt.barLen, colOverride, customBar));
+        return wrapBold(renderContext(ctxData, theme, cfg.barStyle, opt.barLen, colOverride, customBar, turnsToCompact, cfg.language));
       case 'cache':
-        return wrapBold(formatCacheHealth(cacheHitRatio, ctxData.usedTokens, theme, cfg.language, opt.compactBadges));
+        return wrapBold(formatCacheHealth(cacheHitRatio, ctxData.usedTokens, theme, cfg.language, opt.compactBadges, opt.dropSuffix ? 0 : coldExtraUsd));
       case 'quota': {
         if (cfg.quotaMode === 'off') return '';
         const dot = `${c.muted} · ${R}`;

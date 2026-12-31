@@ -674,6 +674,18 @@ export function computeStatsFromDataset(
   const tools = {};
   const hourBuckets = new Array(24).fill(0);
   const coldByHour = Array.from({ length: 24 }, () => ({ count: 0, usd: 0 }));
+  const survivalDefs = [
+    ['0–1m', 0, 60],
+    ['1–3m', 60, 180],
+    ['3–5m', 180, 300],
+    ['5–10m', 300, 600],
+    ['10–15m', 600, 900],
+    ['15–30m', 900, 1800],
+    ['30–60m', 1800, 3600],
+    ['1h+', 3600, Infinity],
+  ];
+  const survivalBuckets = survivalDefs.map(([label]) => ({ label, n: 0, cold: 0 }));
+  const dailyCold3to30Map = new Map();
   const matrix7x24 = Array.from({ length: 7 }, () => new Array(24).fill(0));
   const weekdayTotals = new Array(7).fill(0);
   const hourlyForCircadian = new Map();
@@ -704,6 +716,7 @@ export function computeStatsFromDataset(
     let prevTs = 0;
     let runStart = 0;
     let prevCtx = 0;
+    let prevModelLower = '';
 
     for (const ev of sorted) {
       const p = extract(ev.tsMs);
@@ -735,7 +748,32 @@ export function computeStatsFromDataset(
       if (prevCtx >= 200_000 && ctxTotal < prevCtx * 0.65) {
         compactTriggers.push(Math.round((prevCtx / 786_432) * 100));
       }
+      const curModelLower = String(ev.model || '').toLowerCase();
+      if (
+        prevTs > 0 &&
+        prevCtx >= 80_000 &&
+        ctxTotal >= 80_000 &&
+        prevModelLower === curModelLower &&
+        !/(claude|opus|sonnet|haiku|gpt|\bo[134]\b)/.test(curModelLower)
+      ) {
+        const gapSec = (ev.tsMs - prevTs) / 1000;
+        if (gapSec >= 0) {
+          const isCold = ev.cacheRead / ctxTotal < 0.25 ? 1 : 0;
+          const bi = survivalDefs.findIndex(([, lo, hi]) => gapSec >= lo && gapSec < hi);
+          if (bi >= 0) {
+            survivalBuckets[bi].n++;
+            survivalBuckets[bi].cold += isCold;
+          }
+          if (gapSec >= 180 && gapSec < 1800) {
+            const dc = dailyCold3to30Map.get(p.key) || { key: p.key, n: 0, cold: 0 };
+            dc.n++;
+            dc.cold += isCold;
+            dailyCold3to30Map.set(p.key, dc);
+          }
+        }
+      }
       prevCtx = ctxTotal;
+      prevModelLower = curModelLower;
 
       // Flow blocks (split when gap > 10m)
       if (prevTs === 0) {
@@ -963,7 +1001,7 @@ export function computeStatsFromDataset(
   const hasHours = hourBuckets.some((x) => x > 0);
   const maxUsdH = Math.max(...hourlyForCircadian.values(), 1e-9);
   const synthHourly = [...hourlyForCircadian.entries()].map(([h, u]) => [h, (u / maxUsdH) * 0.05]);
-  const circadianProfile = synthHourly.length > 0 ? buildCircadianProfile(synthHourly, null) : new Array(24).fill(1);
+  const circadianProfile = synthHourly.length > 0 ? buildCircadianProfile(synthHourly, null, tzInfo.tz) : new Array(24).fill(1);
   const peakWindow = findWindow(hasHours ? hourBuckets : circadianProfile, 4, 'max');
   const sleepWindow = findWindow(hasHours ? hourBuckets : circadianProfile, 6, 'min');
   const totalHourTokens = hourBuckets.reduce((a, b) => a + b, 0) || 0;
@@ -1009,6 +1047,17 @@ export function computeStatsFromDataset(
     .filter((m) => m.total > 0)
     .sort((a, b) => b.total - a.total);
   const effortRows = [...efforts.values()].sort((a, b) => b.cost - a.cost);
+  const survival = survivalBuckets.map((b) => ({
+    label: b.label,
+    n: b.n,
+    cold: b.cold,
+    coldPct: b.n > 0 ? Math.round((b.cold / b.n) * 100) : null,
+  }));
+  const dailyCold3to30 = [...dailyCold3to30Map.values()]
+    .filter((d) => d.n >= 5)
+    .sort((a, b) => a.key.localeCompare(b.key))
+    .slice(-10)
+    .map((d) => ({ ...d, coldPct: Math.round((d.cold / d.n) * 100) }));
 
   return {
     nowMs,
@@ -1039,7 +1088,7 @@ export function computeStatsFromDataset(
       bestStreak,
       busiestWeekdayIdx: weekdayTotals.indexOf(Math.max(...weekdayTotals)),
     },
-    cache: { savedUsd: cacheSavedUsd, coldMisses, coldExtraUsd, coldByHour, worstColdHour },
+    cache: { savedUsd: cacheSavedUsd, coldMisses, coldExtraUsd, coldByHour, worstColdHour, survival, dailyCold3to30 },
     pace: {
       activeDays,
       days,
@@ -1463,9 +1512,49 @@ export function renderStatsDashboard(
     else out.push(...effortLines.map((l) => `  ${l}`), '', ...coldLines.map((l) => `  ${l}`));
 
     out.push('');
+    const survLines = sectionHeader(L.cacheSurvivalTitle, `${c.muted}${L.coldLegendHint}${R}`, leftW, c.info, hairline);
+    const hasSurv = stats.cache.survival.some((b) => b.n > 0);
+    if (hasSurv) {
+      for (const b of stats.cache.survival) {
+        if (b.n === 0) {
+          survLines.push(splitRow(`${c.muted}${padL(b.label, 7)}${R}`, `${c.muted}--${R}`, leftW));
+          continue;
+        }
+        const barCol = b.coldPct >= 40 ? c.danger : b.coldPct >= 15 ? c.warn : c.ok;
+        const barLen = leftW >= 46 ? 12 : 8;
+        const bar = renderProgressBar(b.coldPct, barLen, barStyle, barCol, c.muted);
+        survLines.push(
+          `${c.text}${padL(b.label, 7)}${R} ${bar} ${barCol}${padR(`${b.coldPct}%`, 4)}${R} ${c.muted}${padR(`n=${b.n}`, Math.max(5, leftW - 14 - barLen))}${R}`,
+        );
+      }
+    } else {
+      survLines.push(`${c.muted}${L.noData}${R}`);
+    }
+
+    const dailyLines = sectionHeader(L.dailyColdTitle, `${c.muted}${stats.displayTz}${R}`, rightW, c.warn, hairline);
+    if (stats.cache.dailyCold3to30.length > 0) {
+      for (const d of stats.cache.dailyCold3to30.slice(-8)) {
+        const [, mm, dd] = d.key.split('-').map(Number);
+        const dayLbl = `${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+        const barCol = d.coldPct >= 40 ? c.danger : d.coldPct >= 15 ? c.warn : c.ok;
+        const barLen = rightW >= 46 ? 12 : 8;
+        const bar = renderProgressBar(d.coldPct, barLen, barStyle, barCol, c.muted);
+        dailyLines.push(
+          `${c.text}${padL(dayLbl, 6)}${R} ${bar} ${barCol}${padR(`${d.coldPct}%`, 4)}${R} ${c.muted}${padR(`n=${d.n}`, Math.max(5, rightW - 13 - barLen))}${R}`,
+        );
+      }
+    } else {
+      dailyLines.push(`${c.muted}${L.noData}${R}`);
+    }
+
+    if (wide) out.push(...joinColumns(survLines, dailyLines, leftW, rightW));
+    else out.push(...survLines.map((l) => `  ${l}`), '', ...dailyLines.map((l) => `  ${l}`));
+
+    out.push('');
     const fullModLines = sectionHeader(L.modelsTitle(stats.days), `${c.muted}${padR(L.totalCol, 7)} ${padR(L.shareCol, 5)} ${padR(L.costCol, 9)}${R}`, totalW, c.accent, hairline);
     const totTok = stats.modelTotals.total || 1;
-    for (const r of stats.models) {
+    const modRows = stats.models.slice(0, 6);
+    for (const r of modRows) {
       const dot = r.pool === '3p' ? `${c.warn}●${R}` : `${c.accent}◆${R}`;
       const sh = (r.total / totTok) * 100;
       const shStr = sh > 0 && sh < 1 ? '<1%' : `${Math.round(sh)}%`;

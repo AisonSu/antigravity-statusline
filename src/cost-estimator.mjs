@@ -118,10 +118,23 @@ function saveCache(cacheFile, cache) {
   }
 }
 
+function computeCtxDeltaPerTurn(recentCtx) {
+  if (!Array.isArray(recentCtx) || recentCtx.length < 3) return 0;
+  const deltas = [];
+  for (let i = 1; i < recentCtx.length; i++) {
+    const prev = recentCtx[i - 1];
+    const cur = recentCtx[i];
+    if (prev > 0 && cur > prev && cur - prev < 200_000) deltas.push(cur - prev);
+  }
+  if (deltas.length < 2) return 0;
+  deltas.sort((a, b) => a - b);
+  return deltas[Math.floor(deltas.length / 2)];
+}
+
 function scanTranscriptRange(filePath, startOffset, endOffset, fallbackModel, nowMs) {
   const len = endOffset - startOffset;
   if (len <= 0) {
-    return { deltaUsd: 0, deltaDaily: {}, toolCounts: {}, firstTsMs: null, lastTool: '', consumedOffset: startOffset };
+    return { deltaUsd: 0, deltaDaily: {}, toolCounts: {}, firstTsMs: null, lastTool: '', ctxSamples: [], consumedOffset: startOffset };
   }
 
   const buf = Buffer.allocUnsafe(len);
@@ -131,7 +144,7 @@ function scanTranscriptRange(filePath, startOffset, endOffset, fallbackModel, no
     fd = fs.openSync(filePath, 'r');
     bytesRead = fs.readSync(fd, buf, 0, len, startOffset);
   } catch {
-    return { deltaUsd: 0, deltaDaily: {}, toolCounts: {}, firstTsMs: null, lastTool: '', consumedOffset: startOffset };
+    return { deltaUsd: 0, deltaDaily: {}, toolCounts: {}, firstTsMs: null, lastTool: '', ctxSamples: [], consumedOffset: startOffset };
   } finally {
     if (fd !== undefined) {
       try {
@@ -143,18 +156,19 @@ function scanTranscriptRange(filePath, startOffset, endOffset, fallbackModel, no
   }
 
   if (bytesRead <= 0) {
-    return { deltaUsd: 0, deltaDaily: {}, toolCounts: {}, firstTsMs: null, lastTool: '', consumedOffset: startOffset };
+    return { deltaUsd: 0, deltaDaily: {}, toolCounts: {}, firstTsMs: null, lastTool: '', ctxSamples: [], consumedOffset: startOffset };
   }
   const slice = buf.subarray(0, bytesRead);
   const lastNewline = slice.lastIndexOf(0x0a); // '\n'
   if (lastNewline === -1) {
-    return { deltaUsd: 0, deltaDaily: {}, toolCounts: {}, firstTsMs: null, lastTool: '', consumedOffset: startOffset };
+    return { deltaUsd: 0, deltaDaily: {}, toolCounts: {}, firstTsMs: null, lastTool: '', ctxSamples: [], consumedOffset: startOffset };
   }
 
   const text = slice.subarray(0, lastNewline).toString('utf8');
   let deltaUsd = 0;
   const deltaDaily = {};
   const toolCounts = {};
+  const ctxSamples = [];
   let firstTsMs = null;
   let lastTool = '';
 
@@ -173,13 +187,12 @@ function scanTranscriptRange(filePath, startOffset, endOffset, fallbackModel, no
       }
 
       if (isCostLine) {
-        const stepUsd = computeStepUsd(
-          j.model || fallbackModel,
-          j.input_tokens || 0,
-          j.cache_read_tokens || 0,
-          j.output_tokens || 0,
-        );
+        const inp = Math.max(0, Number(j.input_tokens) || 0);
+        const cr = Math.max(0, Number(j.cache_read_tokens) || 0);
+        const out = Math.max(0, Number(j.output_tokens) || 0);
+        const stepUsd = computeStepUsd(j.model || fallbackModel, inp, cr, out);
         deltaUsd += stepUsd;
+        if (inp + cr > 0) ctxSamples.push(inp + cr);
         const dKey = localDayKey(Number.isFinite(parsedMs) && parsedMs > 1e12 ? parsedMs : nowMs);
         deltaDaily[dKey] = (deltaDaily[dKey] || 0) + stepUsd;
       }
@@ -205,7 +218,7 @@ function scanTranscriptRange(filePath, startOffset, endOffset, fallbackModel, no
     }
   }
 
-  return { deltaUsd, deltaDaily, toolCounts, firstTsMs, lastTool, consumedOffset: startOffset + lastNewline + 1 };
+  return { deltaUsd, deltaDaily, toolCounts, firstTsMs, lastTool, ctxSamples: ctxSamples.slice(-6), consumedOffset: startOffset + lastNewline + 1 };
 }
 
 /**
@@ -247,6 +260,7 @@ export function readTranscriptTelemetry(data, nowMs = Date.now(), cacheFile = DE
   let firstTsMs = null;
   let toolCounts = {};
   let lastTool = '';
+  let recentCtx = [];
 
   if (prev && prev.path === transcriptPath && typeof prev.offset === 'number' && prev.offset <= stat.size) {
     offset = prev.offset;
@@ -254,6 +268,7 @@ export function readTranscriptTelemetry(data, nowMs = Date.now(), cacheFile = DE
     firstTsMs = typeof prev.firstTsMs === 'number' ? prev.firstTsMs : null;
     toolCounts = prev.toolCounts && typeof prev.toolCounts === 'object' ? { ...prev.toolCounts } : {};
     lastTool = typeof prev.lastTool === 'string' ? prev.lastTool : '';
+    recentCtx = Array.isArray(prev.recentCtx) ? prev.recentCtx.slice(-6) : [];
   }
 
   if (stat.size > offset) {
@@ -267,11 +282,12 @@ export function readTranscriptTelemetry(data, nowMs = Date.now(), cacheFile = DE
       toolCounts[b] = (toolCounts[b] || 0) + cnt;
     }
     if (scan.lastTool) lastTool = scan.lastTool;
+    if (scan.ctxSamples.length > 0) recentCtx = [...recentCtx, ...scan.ctxSamples].slice(-6);
     for (const [dKey, val] of Object.entries(scan.deltaDaily)) {
       cache._daily[dKey] = (cache._daily[dKey] || 0) + val;
     }
     offset = scan.consumedOffset;
-    cache[key] = { path: transcriptPath, offset, usd, firstTsMs, toolCounts, lastTool, ts: nowMs };
+    cache[key] = { path: transcriptPath, offset, usd, firstTsMs, toolCounts, lastTool, recentCtx, ts: nowMs };
     saveCache(cacheFile, cache);
   }
 
@@ -292,6 +308,7 @@ export function readTranscriptTelemetry(data, nowMs = Date.now(), cacheFile = DE
     durationSec,
     toolCounts,
     lastTool,
+    ctxDeltaPerTurn: computeCtxDeltaPerTurn(recentCtx),
   };
 }
 

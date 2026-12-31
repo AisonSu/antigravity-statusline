@@ -8,13 +8,13 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-9ece6a?style=flat-square&labelColor=161826&logo=node.js&logoColor=9ece6a)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dcfff?style=flat-square&labelColor=161826)](./package.json)
 [![Zero Network](https://img.shields.io/badge/network-0%20calls%20(CI%20enforced)-7dcfff?style=flat-square&labelColor=161826)](./test/privacy-audit.test.mjs)
-[![Tests](https://img.shields.io/badge/tests-44%2F44%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
-[![Package Size](https://img.shields.io/badge/gzip-170%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-46%2F46%20passing-9ece6a?style=flat-square&labelColor=161826)](./test)
+[![Package Size](https://img.shields.io/badge/gzip-182%20kB-bb9af7?style=flat-square&labelColor=161826)](./package.json)
 [![License](https://img.shields.io/badge/license-MITNC--1.0--Strict-f7768e?style=flat-square&labelColor=161826)](./LICENSE)
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · [繁體中文](./README.zh-TW.md) · **日本語** · [Français](./README.fr.md) · [Español](./README.es.md) · [한국어](./README.ko.md) · [Deutsch](./README.de.md) · [Português](./README.pt-BR.md) · [Русский](./README.ru.md)
 
-[クイックスタート](#クイックスタート) · [ビジュアル](#ビジュアルギャラリーと動的タブタイトル) · [適応レイアウト](#ゼロジッター-6-段階適応幅エンジン) · [スマートクォータ予測](#スマートクォータ消費ペース--枯渇予測) · [ライブ TUI](#バイリンガル-tui--ビジュアル複数行レイアウトデザイナー) · [テレメトリ](#antigravity-ネイティブテレメトリ18-ウィジェット) · [プラグイン & SDK](#拡張性プラグインjson-テーマ--headless---json) · [アルゴリズム詳解](./docs/DESIGN.md)
+[クイックスタート](#クイックスタート) · [ビジュアル](#ビジュアルギャラリーと動的タブタイトル) · [適応レイアウト](#ゼロジッター-6-段階適応幅エンジン) · [スマートクォータ予測](#スマートクォータ消費ペース--枯渇予測) · [ライブ TUI](#バイリンガル-tui--ビジュアル複数行レイアウトデザイナー) · [テレメトリ](#antigravity-ネイティブテレメトリ18-ウィジェット) · [統計コックピット](#対話型の利用状況とリズム--キャッシュコックピット) · [プラグイン & SDK](#拡張性プラグインjson-テーマ--headless---json) · [アルゴリズム詳解](./docs/DESIGN.md)
 
 </div>
 
@@ -141,12 +141,26 @@ npx antigravity-statusline
 | カテゴリ | 内蔵ウィジェット | 主な特長 |
 | :--- | :--- | :--- |
 | **ID & VCS** | `state` · `model` · `agent` · `mode` · `vim` · `sandbox` · `vcs` | 固定幅スロット状態、`< 1ms` ディスク直読みの **Git（worktree `wt` 対応）/ Jujutsu (`jj`) / Mercurial (`hg`)** + 10s TTL キャッシュの dirty / upstream（`main*↑1`） |
-| **コンテキスト & クォータ** | `context` · `cache` · `quota` · `cost` | 自動圧縮上限に連動したコンテキストバー（`AGY_CLI_AUTO_COMPACT_OVERRIDE`）、**`低ヒット!`**（`COLD!`）キャッシュミス警告、`rate`/`eta`/`hybrid` クォータペース、Pro / Ultra サブスクリプションでも使える**ローカル増分 USD 換算（`~$24.5 (本日 $68 · 30d $1.5K)`）** |
+| **コンテキスト & クォータ** | `context` · `cache` · `quota` · `cost` | 自動圧縮上限連動のコンテキストバー + **`~N回` 圧縮までの残りターン**、**`低ヒット! -$X`** 実測損失警告、**`↑+X%`** サイレント補充バッジ、`timeZone` 基準のクォータペース & ローカル増分 USD 換算 |
 | **Agent & カスタム** | `activity` · `subagents` · `artifacts` · `queued` · `duration` · `clock` · `custom` | トランスクリプト増分読取によるリアルタイムツール回数（`edit×6·run×4`）と経過時間（`⏱42m`）、Swarm ロール（`sub:3(research,test)`）、インライン `text:PROD` バッジ & TTL キャッシュ外部コマンド |
 
 > **なぜ `context` が `> 100%`（例: `794/786K 101%`）や `cache 100%` と表示されることがあるのですか？**
 > - **コンテキスト `> 100%`**: 分母（`786K`）は物理ウィンドウ全体（`1,048K`）ではなく、**自動圧縮上限**（例: `AGY_CLI_AUTO_COMPACT_OVERRIDE=75%` の場合は `0.75 × 1,048,576`）です。使用トークン数は `total_input_tokens`（欠落時は `current_usage` 各フィールドの合算へフォールバック）を採用し、HUD は意図的に `pct` を `100%` で丸め込まないため、自動圧縮が発火する直前の一時的な超過をありのまま表示します。
 > - **キャッシュ `100%`**: ヒット率は `cache_read_input_tokens / (input_tokens + cache_read_input_tokens)` を `Math.round()` で四捨五入した値です。大きなウォームコンテキストでは、`>= 99.5%` に達したターンはすべて `100%` として表示されます。
+
+---
+
+## 対話型の利用状況とリズム & キャッシュコックピット
+
+`npx antigravity-statusline stats` を実行すると、ローカルの `transcript.jsonl` と `quota-log.jsonl` を対象とした**ゼロ依存・10 言語対応の対話型分析ダッシュボード**が起動します（プロンプト / 出力本文は一切読取なし、`[h]` 非表示切替付きの読取専用 `node:sqlite` タイトル表示、検索可能な IANA / `UTC±N` タイムゾーン選択、厳格な数値予算 / プラン編集対応）。
+
+<p align="center">
+  <img src="./assets/ja/stats-cache.png" alt="対話型統計コックピット: 推論負荷分布・コールドキャッシュ生存曲線・3〜30 分の日別コールド率" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./assets/ja/stats-rhythm.png" alt="対話型統計コックピット: 24h × 7d 概日リズム行列・実測クォータ購買力・エージェントツール習慣" width="100%" />
+</p>
 
 ---
 
@@ -216,6 +230,7 @@ agy-payload | npx antigravity-statusline render --json
 | `npx antigravity-statusline` | 対話型バイリンガル TUI を起動して永続インストール |
 | `npx antigravity-statusline update [--check]` | ユーザー設定に触れずミラーランタイム / Git クローンを更新・確認 |
 | `npx antigravity-statusline replay` | 破棄可能な `quota-view.json` を破棄し、14 日分の `quota-log.jsonl` を決定論的にリプレイ再構築 |
+| `npx antigravity-statusline stats [--tab 1-4] [--tz <IANA>]` | 利用状況・概日リズム・キャッシュ維持率・クォータ価値を表示する 10 言語対応の対話型コックピット |
 | `npx antigravity-statusline doctor` | Node、`settings.json`、Windows `cmd /c` クォート、圧縮上限、描画レイテンシを診断 |
 | `npx antigravity-statusline config --preset hud-2line --theme tokyo-night --mode hybrid` | CLI フラグによる非対話セットアップ |
 | `npx antigravity-statusline config --export hud.json` / `--import hud.json` | HUD 設定全体のエクスポート / インポート |
@@ -250,7 +265,7 @@ git clone https://github.com/AisonSu/antigravity-statusline.git
 cd antigravity-statusline
 npm run config     # 対話型バイリンガル TUI & レイアウトデザイナー
 npm run doctor     # 環境・描画レイテンシ診断
-npm test           # 44 件のユニットテスト & ゼロ通信プライバシー監査
+npm test           # 46 件のユニットテスト & ゼロ通信プライバシー監査
 npm run benchmark  # 30 日間クォータベンチマークの再現（--synthetic 対応）
 ```
 

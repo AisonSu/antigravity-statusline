@@ -14,7 +14,10 @@ import { evaluateQuotaRates, loadRateStore, sanitizeRateStore, withRateStoreLock
 export const ENGINE_ID = 'v8-cgp-frp-1';
 const LOG_MAX_AGE_MS = 14 * 86400_000;
 const LOG_COMPACT_BYTES = 256 * 1024;
-const HEARTBEAT_MS = 120_000;
+const COMPACT_COOLDOWN_MS = 3600_000;
+const COMPACT_GROWTH_BYTES = 256 * 1024;
+const HEARTBEAT_ACTIVE_MS = 120_000;
+const HEARTBEAT_IDLE_MS = 600_000;
 const MAX_LAST_FACTS = 24;
 const LAST_SID_CACHE = new Map();
 
@@ -80,13 +83,13 @@ export function encodeFact({
 
 export function shouldAppendFact(prev, next) {
   if (!prev) return true;
-  if (next[0] - prev[0] >= HEARTBEAT_MS) return true;
   if (next[2] !== prev[2] || next[3] !== prev[3]) return true; // pool or planTier
   if (next[8] !== prev[8] || next[9] !== prev[9] || next[10] !== prev[10]) return true; // active/subs/tasks
   const moved = (a, b, eps) => (a === null) !== (b === null) || (a !== null && b !== null && Math.abs(a - b) >= eps);
   if (moved(next[4], prev[4], 0.0005) || moved(next[6], prev[6], 0.0005)) return true; // rem5/remW
   if (moved(next[5], prev[5], 60_000) || moved(next[7], prev[7], 60_000)) return true; // reset5/resetW
-  return false;
+  const isIdle = next[8] === 0 && (next[9] || 0) === 0 && (next[10] || 0) === 0;
+  return next[0] - prev[0] >= (isIdle ? HEARTBEAT_IDLE_MS : HEARTBEAT_ACTIVE_MS);
 }
 
 export function appendFact(logFile, fact, force = false) {
@@ -126,28 +129,49 @@ export function readFacts(logFile, minTsMs = 0) {
   return facts;
 }
 
+function coalesceIdleHeartbeats(facts) {
+  if (facts.length <= 2) return facts;
+  const isSameIdleState = (a, b) => {
+    if (a[1] !== b[1] || a[2] !== b[2] || a[3] !== b[3]) return false;
+    if (a[8] !== 0 || b[8] !== 0 || (a[9] || 0) !== 0 || (b[9] || 0) !== 0 || (a[10] || 0) !== 0 || (b[10] || 0) !== 0) return false;
+    const eq = (x, y, eps) => (x === null && y === null) || (x !== null && y !== null && Math.abs(x - y) < eps);
+    return eq(a[4], b[4], 0.0005) && eq(a[6], b[6], 0.0005) && eq(a[5], b[5], 60_000) && eq(a[7], b[7], 60_000);
+  };
+  const out = [];
+  for (let i = 0; i < facts.length; i++) {
+    const f = facts[i];
+    if (out.length >= 2 && isSameIdleState(out[out.length - 1], f) && isSameIdleState(out[out.length - 2], f)) {
+      out[out.length - 1] = f; // Keep first and latest of any unchanged idle span
+    } else {
+      out.push(f);
+    }
+  }
+  return out;
+}
+
 export function compactFactLog(logFile, nowMs = Date.now(), maxAgeMs = LOG_MAX_AGE_MS) {
   let st;
   try {
     st = fs.statSync(logFile);
   } catch {
-    return { compacted: false, kept: 0 };
+    return { compacted: false, kept: 0, size: 0 };
   }
-  if (st.size < LOG_COMPACT_BYTES) return { compacted: false, kept: 0 };
+  if (st.size < LOG_COMPACT_BYTES) return { compacted: false, kept: 0, size: st.size };
 
-  const facts = readFacts(logFile, nowMs - maxAgeMs);
+  const facts = coalesceIdleHeartbeats(readFacts(logFile, nowMs - maxAgeMs));
+  const payload = facts.map((f) => JSON.stringify(f)).join('\n') + (facts.length ? '\n' : '');
   const tmp = `${logFile}.${process.pid}.tmp`;
   try {
-    fs.writeFileSync(tmp, facts.map((f) => JSON.stringify(f)).join('\n') + (facts.length ? '\n' : ''), 'utf8');
+    fs.writeFileSync(tmp, payload, 'utf8');
     fs.renameSync(tmp, logFile);
-    return { compacted: true, kept: facts.length };
+    return { compacted: true, kept: facts.length, size: Buffer.byteLength(payload, 'utf8') };
   } catch {
     try {
       fs.unlinkSync(tmp);
     } catch {
       // Ignore
     }
-    return { compacted: false, kept: facts.length };
+    return { compacted: false, kept: facts.length, size: st.size };
   }
 }
 
@@ -220,6 +244,8 @@ export function loadViewEnvelope(viewFile, engineId = ENGINE_ID) {
       return {
         store: sanitizeRateStore(parsed.store),
         lastFacts: pruneLastFacts(parsed.lastFacts),
+        lastCompactTs: Number.isFinite(parsed.lastCompactTs) ? parsed.lastCompactTs : 0,
+        lastCompactSize: Number.isFinite(parsed.lastCompactSize) ? parsed.lastCompactSize : 0,
       };
     }
     return null;
@@ -232,7 +258,7 @@ export function loadView(viewFile, engineId = ENGINE_ID) {
   return loadViewEnvelope(viewFile, engineId)?.store || null;
 }
 
-export function saveView(viewFile, store, logFile = null, engineId = ENGINE_ID, lastFacts = null) {
+export function saveView(viewFile, store, logFile = null, engineId = ENGINE_ID, lastFacts = null, compactMeta = null) {
   let logSize = 0;
   if (logFile) {
     try {
@@ -245,6 +271,8 @@ export function saveView(viewFile, store, logFile = null, engineId = ENGINE_ID, 
     engineId,
     logSize,
     updatedAt: Date.now(),
+    lastCompactTs: Number.isFinite(compactMeta?.ts) ? compactMeta.ts : 0,
+    lastCompactSize: Number.isFinite(compactMeta?.size) ? compactMeta.size : 0,
     lastFacts: pruneLastFacts(lastFacts),
     store,
   });
@@ -312,6 +340,7 @@ export function evaluateWithFactLog(rateStateFile, { fiveH, weekly }, metaInput,
 
     const sid = fact[1];
     let appended = false;
+    let compactMeta = { ts: env?.lastCompactTs || 0, size: env?.lastCompactSize || 0 };
     // Upgrade guard: if an existing view predates `lastFacts`, seed from the log tail once before throttling.
     if (!lastFacts[sid] && env && fs.existsSync(logFile)) {
       const tailFacts = readFacts(logFile, nowMs - LOG_MAX_AGE_MS);
@@ -328,14 +357,28 @@ export function evaluateWithFactLog(rateStateFile, { fiveH, weekly }, metaInput,
       }
     }
 
+    if (appended) {
+      try {
+        const curSize = fs.statSync(logFile).size;
+        const cooldownExpired = nowMs - compactMeta.ts >= COMPACT_COOLDOWN_MS;
+        const grewEnough = curSize - compactMeta.size >= COMPACT_GROWTH_BYTES;
+        if (curSize >= LOG_COMPACT_BYTES && (cooldownExpired || grewEnough)) {
+          const comp = compactFactLog(logFile, nowMs);
+          compactMeta = { ts: nowMs, size: comp.size };
+          needsSave = true;
+        }
+      } catch {
+        // Ignore transient stat errors
+      }
+    }
+
     rateRes = replayed
       ? evaluateQuotaRates(structuredClone(store), { fiveH, weekly }, metaInput, nowMs)
       : evaluateQuotaRates(store, { fiveH, weekly }, metaInput, nowMs);
 
     if (needsSave || rateRes.dirty) {
-      saveView(viewFile, store, logFile, engineId, lastFacts);
+      saveView(viewFile, store, logFile, engineId, lastFacts, compactMeta);
     }
-    if (appended) compactFactLog(logFile, nowMs);
   });
 
   if (!locked) {

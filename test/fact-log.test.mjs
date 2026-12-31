@@ -9,6 +9,7 @@ import {
   ENGINE_ID,
   evaluateWithFactLog,
   loadView,
+  loadViewEnvelope,
   readFacts,
   replayLogToView,
   resolveLogPaths,
@@ -58,10 +59,20 @@ test('shouldAppendFact throttles identical snapshots and triggers on deltas or 1
   noise[4] = 0.8998; // delta 0.0002 < 0.0005
   assert.equal(shouldAppendFact(base, noise), false);
 
-  // Heartbeat after 120s -> triggers
+  // Heartbeat after 120s while active -> triggers
   const beat = [...base];
   beat[0] = t0 + 120_000;
   assert.equal(shouldAppendFact(base, beat), true);
+
+  // Idle unchanged snapshot throttles until 10m (600s) heartbeat
+  const idleBase = [...base];
+  idleBase[8] = 0;
+  const idle2m = [...idleBase];
+  idle2m[0] = t0 + 120_000;
+  assert.equal(shouldAppendFact(idleBase, idle2m), false);
+  const idle10m = [...idleBase];
+  idle10m[0] = t0 + 600_000;
+  assert.equal(shouldAppendFact(idleBase, idle10m), true);
 
   // Quota fraction change >= 0.0005 -> triggers
   const burn = [...base];
@@ -117,10 +128,13 @@ test('readFacts isolates corrupt lines and compactFactLog prunes >14d history wh
     const skipRes = compactFactLog(logFile, now);
     assert.equal(skipRes.compacted, false);
 
-    // Grow past 256 KiB with expired (>14d) entries + 1 fresh entry
+    // Grow past 256 KiB with expired (>14d) entries + 4 redundant unchanged idle heartbeats
     const bigLines = [];
     for (let i = 0; i < 4200; i++) {
       bigLines.push(JSON.stringify([now - 15 * 86400_000 - i * 1000, 'expired1', 'g', 'Google AI Ultra', 0.9, now, 0.8, now, 1, 0, 0, 50, 88]));
+    }
+    for (let k = 0; k < 4; k++) {
+      bigLines.push(JSON.stringify([now - (40 - k * 10) * 60_000, 'idle0001', 'g', 'Ultra', 0.9, now + 3600_000, 0.8, now + 86400_000, 0, 0, 0, 50, 90]));
     }
     bigLines.push(JSON.stringify(freshFact));
     fs.writeFileSync(logFile, bigLines.join('\n') + '\n', 'utf8');
@@ -128,10 +142,10 @@ test('readFacts isolates corrupt lines and compactFactLog prunes >14d history wh
 
     const compRes = compactFactLog(logFile, now);
     assert.equal(compRes.compacted, true);
-    assert.equal(compRes.kept, 1);
+    assert.equal(compRes.kept, 3); // first+last of 4 idle heartbeats + freshFact
     const after = readFacts(logFile, 0);
-    assert.equal(after.length, 1);
-    assert.equal(after[0][1], 'new12345');
+    assert.equal(after.length, 3);
+    assert.equal(after[2][1], 'new12345');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -352,6 +366,50 @@ test('evaluateWithFactLog throttles across fresh cold-start processes via persis
 
     runChild(t0 + 125_000, 0.8998); // past 120s heartbeat -> MUST append!
     assert.equal(readFacts(logFile, 0).length, 2, 'Expected heartbeat past 120s to append');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('evaluateWithFactLog throttles compactFactLog rewrites with 1h cooldown or >=256 KiB growth', () => {
+  const dir = makeTmpDir();
+  try {
+    const rateFile = path.join(dir, 'quota-rate.json');
+    const { logFile, viewFile } = resolveLogPaths(rateFile);
+    const t0 = Date.UTC(2026, 11, 29, 4, 0, 0);
+    const rst5 = t0 + 4 * 3600_000;
+    const rstW = t0 + 6 * 86400_000;
+    const q = (rem5) => ({
+      fiveH: { key: 'gemini-5h', bucket: { remaining_fraction: rem5, reset_time: new Date(rst5).toISOString() } },
+      weekly: { key: 'gemini-weekly', bucket: { remaining_fraction: 0.80, reset_time: new Date(rstW).toISOString() } },
+    });
+
+    // Seed >256 KiB of recent (<14d) active facts so compaction keeps them all above 256 KiB.
+    const rows = [];
+    for (let i = 0; i < 3200; i++) {
+      rows.push(JSON.stringify([t0 - (3200 - i) * 5000, 'bulk0001', 'g', 'Google AI Ultra', 0.90, rst5, 0.80, rstW, 1, 0, 0, 80, 95]));
+    }
+    fs.writeFileSync(logFile, rows.join('\n') + '\n', 'utf8');
+    assert.ok(fs.statSync(logFile).size >= 256 * 1024);
+
+    // First append triggers compaction and records lastCompactTs / lastCompactSize in view.
+    evaluateWithFactLog(rateFile, q(0.89), makeMeta({ fiveHResetAtMs: rst5, weeklyResetAtMs: rstW }), t0);
+    const env1 = loadViewEnvelope(viewFile);
+    assert.equal(env1.lastCompactTs, t0);
+    assert.ok(env1.lastCompactSize >= 256 * 1024);
+    const ino1 = fs.statSync(logFile).ino;
+
+    // Second append 30s later with a real delta appends in place WITHOUT rewriting/renaming the file!
+    evaluateWithFactLog(rateFile, q(0.88), makeMeta({ fiveHResetAtMs: rst5, weeklyResetAtMs: rstW }), t0 + 30_000);
+    const env2 = loadViewEnvelope(viewFile);
+    assert.equal(env2.lastCompactTs, t0, 'compaction must stay throttled inside 1h cooldown');
+    assert.equal(fs.statSync(logFile).ino, ino1, 'log file must NOT be rewritten/renamed during cooldown');
+
+    // Third append after 1h+ triggers compaction again and updates lastCompactTs.
+    const tLater = t0 + 3600_000 + 5_000;
+    evaluateWithFactLog(rateFile, q(0.87), makeMeta({ fiveHResetAtMs: rst5, weeklyResetAtMs: rstW }), tLater);
+    const env3 = loadViewEnvelope(viewFile);
+    assert.equal(env3.lastCompactTs, tLater, 'compaction must re-run once 1h cooldown expires');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

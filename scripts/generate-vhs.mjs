@@ -112,11 +112,18 @@ function main() {
   }
 
   const browserPath = findBrowser();
-  const scenes = [
+  let scenes = [
     { name: 'tui-designer', scene: 'tui', width: 1320, height: 760, fontSize: 14 },
     { name: 'themes-styles', scene: 'themes', width: 1320, height: 590, fontSize: 14 },
     { name: 'adaptive-width', scene: 'adaptive', width: 1320, height: 560, fontSize: 14 },
+    { name: 'stats-cache', scene: 'stats-cache', width: 1320, height: 880, fontSize: 14 },
+    { name: 'stats-rhythm', scene: 'stats-rhythm', width: 1320, height: 670, fontSize: 14 },
   ];
+  const sceneIdx = args.indexOf('--scene');
+  if (sceneIdx >= 0 && args[sceneIdx + 1]) {
+    const wanted = new Set(args[sceneIdx + 1].split(',').map((s) => s.trim()).filter(Boolean));
+    scenes = scenes.filter((s) => wanted.has(s.scene) || wanted.has(s.name));
+  }
 
   let count = 0;
   for (const lang of targets) {
